@@ -11,7 +11,7 @@ import "./styles/tabPager.css";
 
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
-    navigator.serviceWorker.register("/sw.js").catch(() => undefined);
+    navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch((err) => console.warn("[PWA] Service worker registration failed:", err));
   });
 }
 
