@@ -1,5 +1,5 @@
 ﻿import React, { useMemo } from "react";
-import { Layers } from "lucide-react";
+import { Eye, Layers } from "lucide-react";
 import type { PageVerseSlot, SurahInfo } from "../types/quran";
 import type { GradedMasteryLevel, MasteryLevel, VerseProgressRecord } from "../types/memorization";
 import type { DailyLogScopeType } from "../types/dailyLog";
@@ -15,6 +15,7 @@ interface DailyLogGridProps {
   progressByVerse: Record<string, VerseProgressRecord>;
   defaultTapStrength: GradedMasteryLevel;
   onToggleQuickLog: (verseKey: string) => void;
+  onInspectVerse: (verseKey: string) => void;
   onBulkSetLogged: (verseKeys: string[], status: MasteryLevel) => void;
 }
 
@@ -89,6 +90,7 @@ export const DailyLogGrid: React.FC<DailyLogGridProps> = ({
   progressByVerse,
   defaultTapStrength,
   onToggleQuickLog,
+  onInspectVerse,
   onBulkSetLogged,
 }) => {
   const grouped = useMemo(
@@ -118,27 +120,45 @@ export const DailyLogGrid: React.FC<DailyLogGridProps> = ({
             : null;
 
         return (
-          <button
+          <div
             key={`${keyPrefix}:${slot.verseKey}`}
-            type="button"
-            className={`verse-box ${isLoggedToday ? "is-logged" : "is-unlogged"}`}
-            style={{ width: "100%", ...getStyle(status, isLoggedToday) }}
-            onClick={() => onToggleQuickLog(slot.verseKey)}
+            style={{ position: "relative", width: "100%" }}
           >
-            <span>{slot.verseNumber}</span>
-            {!isLoggedToday && masteryDotColor && (
-              <span
-                aria-hidden="true"
-                style={{
-                  width: "7px",
-                  height: "7px",
-                  borderRadius: "999px",
-                  backgroundColor: masteryDotColor,
-                  opacity: 0.9,
-                }}
-              />
-            )}
-          </button>
+            <button
+              type="button"
+              className={`verse-box ${isLoggedToday ? "is-logged" : "is-unlogged"}`}
+              style={{ width: "100%", ...getStyle(status, isLoggedToday) }}
+              onClick={() => onToggleQuickLog(slot.verseKey)}
+              aria-label={`Verse ${slot.verseKey}, ${isLoggedToday ? "logged" : "not logged"}, status ${status}`}
+            >
+              <span>{slot.verseNumber}</span>
+              {!isLoggedToday && masteryDotColor && (
+                <span
+                  aria-hidden="true"
+                  style={{
+                    width: "7px",
+                    height: "7px",
+                    borderRadius: "999px",
+                    backgroundColor: masteryDotColor,
+                    opacity: 0.9,
+                  }}
+                />
+              )}
+            </button>
+
+            <button
+              type="button"
+              className="log-eye-chip"
+              onClick={(e) => {
+                e.stopPropagation();
+                onInspectVerse(slot.verseKey);
+              }}
+              aria-label={`Peek and edit strength for verse ${slot.verseKey}`}
+              title={`Peek ${slot.verseKey}`}
+            >
+              <Eye size={12} />
+            </button>
+          </div>
         );
       })}
     </div>

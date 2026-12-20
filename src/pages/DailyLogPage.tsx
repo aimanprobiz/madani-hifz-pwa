@@ -2,25 +2,39 @@
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { Calendar, ChevronLeft, ChevronRight, Layers } from "lucide-react";
 import type { MadaniDataset } from "../types/quran";
-import type { GradedMasteryLevel, MasteryLevel, VerseProgressRecord } from "../types/memorization";
+import type {
+  ArabicScriptMode,
+  AyatVisibilityMode,
+  GradedMasteryLevel,
+  MasteryLevel,
+  VerseProgressRecord,
+} from "../types/memorization";
 import type { DailyLogEntry, DailyLogScopeType } from "../types/dailyLog";
 import { buildPriorMemorizationMap, toLocalDateKey } from "../domain/dailyLogRollup";
+import { findVerseSlotAcrossDataset, getAdjacentVerseKey } from "../domain/verseNavigation";
 import { DailyLogGrid } from "../components/DailyLogGrid";
+import { VerseStatusSheet } from "../components/VerseStatusSheet";
 
 interface DailyLogPageProps {
   dataset: MadaniDataset;
   progressByVerse: Record<string, VerseProgressRecord>;
   dailyLogsByDate: Record<string, DailyLogEntry>;
+  defaultAyatVisibility: AyatVisibilityMode;
+  arabicScriptMode: ArabicScriptMode;
   onToggleQuickLog: (dateKey: string, verseKey: string, strength: GradedMasteryLevel) => void;
   onApplyBulkDailyLog: (dateKey: string, verseKeys: string[], mode: "log" | "clear") => void;
+  onSaveVerseStatus: (verseKey: string, status: MasteryLevel, note: string, dateKey?: string) => void;
 }
 
 export const DailyLogPage: React.FC<DailyLogPageProps> = ({
   dataset,
   progressByVerse,
   dailyLogsByDate,
+  defaultAyatVisibility,
+  arabicScriptMode,
   onToggleQuickLog,
   onApplyBulkDailyLog,
+  onSaveVerseStatus,
 }) => {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -66,6 +80,20 @@ export const DailyLogPage: React.FC<DailyLogPageProps> = ({
     [activeDateKey, dailyLogsByDate, progressByVerse]
   );
 
+  const activeVerseKey = searchParams.get("verse");
+  const selectedSlot = useMemo(
+    () => findVerseSlotAcrossDataset(dataset, activeVerseKey),
+    [dataset, activeVerseKey]
+  );
+  const prevVerseKey = useMemo(
+    () => (activeVerseKey ? getAdjacentVerseKey(dataset, activeVerseKey, -1) : null),
+    [dataset, activeVerseKey]
+  );
+  const nextVerseKey = useMemo(
+    () => (activeVerseKey ? getAdjacentVerseKey(dataset, activeVerseKey, 1) : null),
+    [dataset, activeVerseKey]
+  );
+
   const setDateParam = (nextDate: string) => {
     const next = new URLSearchParams(searchParams);
     next.set("date", nextDate);
@@ -95,6 +123,25 @@ export const DailyLogPage: React.FC<DailyLogPageProps> = ({
     } else {
       setToast(null);
     }
+  };
+
+  const handleInspectVerse = (verseKey: string) => {
+    const next = new URLSearchParams(searchParams);
+    next.set("verse", verseKey);
+    setSearchParams(next);
+  };
+
+  const handleNavigateVerse = (targetVerseKey: string) => {
+    const next = new URLSearchParams(searchParams);
+    next.set("verse", targetVerseKey);
+    setSearchParams(next, { replace: true });
+  };
+
+  const handleSaveFromSheet = (verseKey: string, status: MasteryLevel, note: string) => {
+    if (!loggedSet.has(verseKey)) {
+      onApplyBulkDailyLog(activeDateKey, [verseKey], "log");
+    }
+    onSaveVerseStatus(verseKey, status, note, activeDateKey);
   };
 
   return (
@@ -256,9 +303,21 @@ export const DailyLogPage: React.FC<DailyLogPageProps> = ({
         progressByVerse={progressByVerse}
         defaultTapStrength={defaultTapStrength}
         onToggleQuickLog={handleQuickLogTap}
+        onInspectVerse={handleInspectVerse}
         onBulkSetLogged={(keys, status: MasteryLevel) =>
           onApplyBulkDailyLog(activeDateKey, keys, status === "unmemorized" ? "clear" : "log")
         }
+      />
+
+      <VerseStatusSheet
+        verseSlot={selectedSlot}
+        record={selectedSlot ? progressByVerse[selectedSlot.verseKey] : undefined}
+        defaultAyatVisibility={defaultAyatVisibility}
+        arabicScriptMode={arabicScriptMode}
+        prevVerseKey={prevVerseKey}
+        nextVerseKey={nextVerseKey}
+        onNavigateVerse={handleNavigateVerse}
+        onSaveStatus={handleSaveFromSheet}
       />
     </div>
   );

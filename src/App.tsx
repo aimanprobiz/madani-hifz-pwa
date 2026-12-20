@@ -355,8 +355,11 @@ export const App: React.FC = () => {
           dataset={dataset}
           progressByVerse={appState.progressByVerse}
           dailyLogsByDate={appState.dailyLogsByDate}
+          defaultAyatVisibility={appState.defaultAyatVisibility}
+          arabicScriptMode={appState.arabicScriptMode}
           onToggleQuickLog={handleToggleQuickLog}
           onApplyBulkDailyLog={handleApplyBulkDailyLog}
+          onSaveVerseStatus={handleSaveVerseStatus}
         />
       ),
     },
@@ -438,6 +441,7 @@ export const App: React.FC = () => {
   );
 };
 export default App;
+
 
 
 
