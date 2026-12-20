@@ -1,4 +1,4 @@
-﻿import React from "react";
+import React from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App";
 import "./styles/tokens.css";
@@ -8,6 +8,8 @@ import "./styles/videoWarmDarkStyle.css";
 import "./styles/themeIsolation.css";
 import "./styles/alQuranTopTabs.css";
 import "./styles/tabPager.css";
+import "./styles/optionAEditorialLight.css";
+import "./styles/extensionSlots.css";
 
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {

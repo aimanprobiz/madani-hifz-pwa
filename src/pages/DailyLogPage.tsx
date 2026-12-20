@@ -1,28 +1,17 @@
-import React, { useMemo, useState } from "react";
+﻿import React, { useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { Calendar, CheckSquare, Eye, Layers } from "lucide-react";
+import { Calendar, ChevronLeft, ChevronRight, Layers } from "lucide-react";
 import type { MadaniDataset } from "../types/quran";
-import type {
-  ArabicScriptMode,
-  AyatVisibilityMode,
-  GradedMasteryLevel,
-  MasteryLevel,
-  VerseProgressRecord,
-} from "../types/memorization";
-import type { DailyLogEntry, DailyLogScopeType, LoggerInteractionMode } from "../types/dailyLog";
+import type { GradedMasteryLevel, MasteryLevel, VerseProgressRecord } from "../types/memorization";
+import type { DailyLogEntry, DailyLogScopeType } from "../types/dailyLog";
 import { buildPriorMemorizationMap, toLocalDateKey } from "../domain/dailyLogRollup";
-import { findVerseSlotAcrossDataset, getAdjacentVerseKey } from "../domain/verseNavigation";
 import { DailyLogGrid } from "../components/DailyLogGrid";
-import { VerseStatusSheet } from "../components/VerseStatusSheet";
 
 interface DailyLogPageProps {
   dataset: MadaniDataset;
   progressByVerse: Record<string, VerseProgressRecord>;
   dailyLogsByDate: Record<string, DailyLogEntry>;
-  defaultAyatVisibility: AyatVisibilityMode;
-  arabicScriptMode: ArabicScriptMode;
   onToggleQuickLog: (dateKey: string, verseKey: string, strength: GradedMasteryLevel) => void;
-  onSaveVerseStatus: (verseKey: string, status: MasteryLevel, note: string, dateKey?: string) => void;
   onApplyBulkDailyLog: (dateKey: string, verseKeys: string[], mode: "log" | "clear") => void;
 }
 
@@ -30,10 +19,7 @@ export const DailyLogPage: React.FC<DailyLogPageProps> = ({
   dataset,
   progressByVerse,
   dailyLogsByDate,
-  defaultAyatVisibility,
-  arabicScriptMode,
   onToggleQuickLog,
-  onSaveVerseStatus,
   onApplyBulkDailyLog,
 }) => {
   const navigate = useNavigate();
@@ -44,9 +30,16 @@ export const DailyLogPage: React.FC<DailyLogPageProps> = ({
 
   const [scopeType, setScopeType] = useState<DailyLogScopeType>("juz");
   const [scopeId, setScopeId] = useState<number>(30);
-  const [mode, setMode] = useState<LoggerInteractionMode>("quick-log");
   const defaultTapStrength: GradedMasteryLevel = "weak";
   const [toast, setToast] = useState<string | null>(null);
+
+  const maxScopeId = scopeType === "page" ? 604 : scopeType === "surah" ? 114 : 30;
+  const canStepPrev = scopeId > 1;
+  const canStepNext = scopeId < maxScopeId;
+
+  const handleStepScope = (delta: -1 | 1) => {
+    setScopeId((prev) => Math.min(maxScopeId, Math.max(1, prev + delta)));
+  };
 
   const scopeVerses = useMemo(() => {
     if (scopeType === "page") {
@@ -73,20 +66,6 @@ export const DailyLogPage: React.FC<DailyLogPageProps> = ({
     [activeDateKey, dailyLogsByDate, progressByVerse]
   );
 
-  const activeVerseKey = searchParams.get("verse");
-  const selectedSlot = useMemo(
-    () => findVerseSlotAcrossDataset(dataset, activeVerseKey),
-    [dataset, activeVerseKey]
-  );
-  const prevVerseKey = useMemo(
-    () => (activeVerseKey ? getAdjacentVerseKey(dataset, activeVerseKey, -1) : null),
-    [dataset, activeVerseKey]
-  );
-  const nextVerseKey = useMemo(
-    () => (activeVerseKey ? getAdjacentVerseKey(dataset, activeVerseKey, 1) : null),
-    [dataset, activeVerseKey]
-  );
-
   const setDateParam = (nextDate: string) => {
     const next = new URLSearchParams(searchParams);
     next.set("date", nextDate);
@@ -108,27 +87,6 @@ export const DailyLogPage: React.FC<DailyLogPageProps> = ({
     );
   };
 
-  const handleInspectVerse = (verseKey: string) => {
-    const slot = findVerseSlotAcrossDataset(dataset, verseKey);
-    if (!slot) {
-      setToast(`Could not locate verse ${verseKey} in dataset.`);
-      return;
-    }
-    setToast(null);
-    setSearchParams((prev) => {
-      const next = new URLSearchParams(prev);
-      next.set("date", activeDateKey);
-      next.set("verse", verseKey);
-      return next;
-    });
-  };
-
-  const handleNavigateVerse = (targetVerseKey: string) => {
-    const next = new URLSearchParams(searchParams);
-    next.set("verse", targetVerseKey);
-    setSearchParams(next, { replace: true });
-  };
-
   const handleQuickLogTap = (verseKey: string) => {
     const prior = priorMap[verseKey];
     onToggleQuickLog(activeDateKey, verseKey, "weak");
@@ -141,41 +99,57 @@ export const DailyLogPage: React.FC<DailyLogPageProps> = ({
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
-      <div className="row-between" style={{ flexWrap: "wrap" }}>
-        <div>
-          <h1 style={{ margin: 0, fontSize: "20px", fontWeight: 700 }}>Daily Hifz Log</h1>
-          <div style={{ fontSize: "12px" }} className="muted">
-            Page &amp; Surah sub-sections by default, tap box to log/unlock, eye to grade
-          </div>
-        </div>
-        <div style={{ display: "inline-flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
-          <label style={{ display: "inline-flex", alignItems: "center", gap: "6px", fontSize: "12px" }}>
-            <span className="muted">Date</span>
-            <input
-              type="date"
-              value={activeDateKey}
-              onChange={(e) => {
-                if (e.target.value) setDateParam(e.target.value);
-              }}
-              style={{
-                minHeight: "38px",
-                borderRadius: "10px",
-                border: "1px solid var(--border-subtle)",
-                background: "var(--bg-surface)",
-                color: "var(--text-primary)",
-                padding: "4px 8px",
-              }}
-            />
-          </label>
+      <div className="row-between" style={{ flexWrap: "wrap", gap: "8px" }}>
+        <h1 style={{ margin: 0, fontSize: "20px", fontWeight: 700 }}>Daily Hifz Log</h1>
+        <div className="log-date-row" data-no-tab-swipe="true">
+          <input
+            type="date"
+            aria-label="Log date"
+            value={activeDateKey}
+            onChange={(e) => {
+              if (e.target.value) setDateParam(e.target.value);
+            }}
+            style={{
+              minHeight: "36px",
+              borderRadius: "10px",
+              border: "1px solid var(--border-subtle)",
+              background: "var(--bg-surface)",
+              color: "var(--text-primary)",
+              padding: "4px 8px",
+              fontSize: "12px",
+            }}
+          />
+          {activeDateKey !== todayKey && (
+            <button
+              type="button"
+              className="btn"
+              style={{ minHeight: "36px", padding: "4px 10px", fontSize: "12px" }}
+              onClick={() => setDateParam(todayKey)}
+            >
+              Today
+            </button>
+          )}
           <button
             type="button"
             className="btn"
-            style={{ minHeight: "38px", padding: "6px 10px", fontSize: "12px" }}
+            style={{ minHeight: "36px", padding: "4px 10px", fontSize: "12px" }}
             onClick={() => navigate(`/dashboard?date=${encodeURIComponent(activeDateKey)}`)}
           >
             <Calendar size={14} />
             <span>Calendar</span>
           </button>
+          {scopeType !== "page" && (
+            <button
+              type="button"
+              className={`btn ${showPageSections ? "btn-primary" : ""}`}
+              style={{ minHeight: "36px", padding: "4px 10px", fontSize: "12px", whiteSpace: "nowrap" }}
+              aria-pressed={showPageSections}
+              onClick={togglePageSections}
+            >
+              <Layers size={14} />
+              <span>Pages: {showPageSections ? "On" : "Off"}</span>
+            </button>
+          )}
         </div>
       </div>
 
@@ -186,43 +160,7 @@ export const DailyLogPage: React.FC<DailyLogPageProps> = ({
       )}
 
       <div className="card" style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
-        <div className="row-between" style={{ flexWrap: "wrap" }}>
-          <div className="mode-segmented" role="group" aria-label="Logger interaction mode">
-            <button
-              type="button"
-              className={`btn ${mode === "quick-log" ? "btn-primary" : ""}`}
-              style={{ minHeight: "36px", padding: "4px 10px", fontSize: "12px" }}
-              onClick={() => setMode("quick-log")}
-            >
-              <CheckSquare size={14} />
-              <span>Quick-Log</span>
-            </button>
-            <button
-              type="button"
-              className={`btn ${mode === "inspect" ? "btn-primary" : ""}`}
-              style={{ minHeight: "36px", padding: "4px 10px", fontSize: "12px" }}
-              onClick={() => setMode("inspect")}
-            >
-              <Eye size={14} />
-              <span>Inspect / Grade</span>
-            </button>
-          </div>
-
-          {scopeType !== "page" && (
-            <button
-              type="button"
-              className={`btn ${showPageSections ? "btn-primary" : ""}`}
-              style={{ minHeight: "36px", padding: "4px 10px", fontSize: "12px" }}
-              aria-pressed={showPageSections}
-              onClick={togglePageSections}
-            >
-              <Layers size={14} />
-              <span>Pages: {showPageSections ? "On" : "Off"}</span>
-            </button>
-          )}
-        </div>
-
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px" }}>
+        <div style={{ display: "grid", gridTemplateColumns: "86px minmax(0, 1fr) auto", gap: "6px", alignItems: "center", width: "100%", minWidth: 0 }}>
           <select
             value={scopeType}
             onChange={(e) => {
@@ -252,6 +190,11 @@ export const DailyLogPage: React.FC<DailyLogPageProps> = ({
             aria-label="Scope selection"
             style={{
               minHeight: "38px",
+              width: "100%",
+              minWidth: 0,
+              maxWidth: "100%",
+              overflow: "hidden",
+              textOverflow: "ellipsis",
               borderRadius: "10px",
               border: "1px solid var(--border-subtle)",
               background: "var(--bg-surface-alt)",
@@ -279,6 +222,27 @@ export const DailyLogPage: React.FC<DailyLogPageProps> = ({
                 </option>
               ))}
           </select>
+
+          <div className="log-stepper-group" data-no-tab-swipe="true">
+            <button
+              type="button"
+              className="log-stepper-btn"
+              disabled={!canStepPrev}
+              onClick={() => handleStepScope(-1)}
+              aria-label="Previous scope"
+            >
+              <ChevronLeft size={16} />
+            </button>
+            <button
+              type="button"
+              className="log-stepper-btn"
+              disabled={!canStepNext}
+              onClick={() => handleStepScope(1)}
+              aria-label="Next scope"
+            >
+              <ChevronRight size={16} />
+            </button>
+          </div>
         </div>
       </div>
 
@@ -286,28 +250,15 @@ export const DailyLogPage: React.FC<DailyLogPageProps> = ({
         verses={scopeVerses}
         surahs={dataset.surahs}
         scopeType={scopeType}
+        scopeId={scopeId}
         showPageSections={showPageSections}
         loggedSet={loggedSet}
         progressByVerse={progressByVerse}
-        priorMap={priorMap}
-        mode={mode}
         defaultTapStrength={defaultTapStrength}
         onToggleQuickLog={handleQuickLogTap}
-        onInspectVerse={handleInspectVerse}
-        onBulkSetLogged={(keys, status) =>
+        onBulkSetLogged={(keys, status: MasteryLevel) =>
           onApplyBulkDailyLog(activeDateKey, keys, status === "unmemorized" ? "clear" : "log")
         }
-      />
-
-      <VerseStatusSheet
-        verseSlot={selectedSlot}
-        record={selectedSlot ? progressByVerse[selectedSlot.verseKey] : undefined}
-        defaultAyatVisibility={defaultAyatVisibility}
-        arabicScriptMode={arabicScriptMode}
-        prevVerseKey={prevVerseKey}
-        nextVerseKey={nextVerseKey}
-        onNavigateVerse={handleNavigateVerse}
-        onSaveStatus={(verseKey, status, note) => onSaveVerseStatus(verseKey, status, note, activeDateKey)}
       />
     </div>
   );

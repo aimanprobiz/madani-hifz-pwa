@@ -63,7 +63,7 @@ export const VerseBoxGrid: React.FC<VerseBoxGridProps> = ({
             <button
               key={slot.verseKey}
               type="button"
-              className="verse-box"
+              className="verse-box ed-verse-box" data-mastery-status={status}
               style={getBoxStyle(status)}
               onClick={() => onSelectVerse(slot.verseKey)}
               aria-label={`Verse ${slot.verseKey}, status ${status}`}

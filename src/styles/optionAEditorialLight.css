@@ -1,0 +1,87 @@
+﻿/* Option A: Crisp Editorial Light — visible layout & hierarchy overrides for data-ui-variant="al-quran".
+ * Preserves dark mode, warm-dark pack, routing, IndexedDB state, and URL-synced VerseStatusSheet.
+ */
+:root[data-theme="light"][data-ui-variant="al-quran"] {
+  --bg-canvas: #f5f7f7;
+  --bg-surface: #ffffff;
+  --bg-surface-alt: #f3f6f6;
+  --bg-pill: #f1f5f4;
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #64748b;
+  --border-subtle: #e2e8f0;
+  --border-strong: #cbd5e1;
+  --aq-emerald: #0f9d76;
+  --aq-emerald-soft: rgba(15, 157, 118, 0.11);
+  --accent-primary: #0f9d76;
+  --accent-soft: rgba(15, 157, 118, 0.11);
+  --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04), 0 6px 18px rgba(15, 23, 42, 0.035);
+}
+
+[data-theme="light"][data-ui-variant="al-quran"] .ed-surah-card {
+  border-radius: 18px !important;
+  border-color: #e2e8f0 !important;
+  box-shadow: var(--shadow-card) !important;
+  padding: 16px 18px !important;
+}
+
+[data-theme="light"][data-ui-variant="al-quran"] .ed-page-section {
+  border-radius: 18px !important;
+  border: 1px solid #e2e8f0 !important;
+  border-left: 1px solid #e2e8f0 !important;
+  box-shadow: var(--shadow-card) !important;
+  padding: 16px 18px !important;
+}
+
+[data-theme="light"][data-ui-variant="al-quran"] .ed-apply-all-btn {
+  min-height: 34px !important;
+  padding: 5px 12px !important;
+  font-size: 12px !important;
+  border-radius: 10px !important;
+  white-space: nowrap !important;
+  flex-shrink: 0 !important;
+  background: #ffffff !important;
+  border-color: #cbd5e1 !important;
+}
+
+[data-theme="light"][data-ui-variant="al-quran"] .ed-pct-pill {
+  white-space: nowrap !important;
+  flex-shrink: 0 !important;
+  background: #f1f5f4 !important;
+  color: #64748b !important;
+  border-color: #e2e8f0 !important;
+  font-variant-numeric: tabular-nums;
+}
+
+[data-theme="light"][data-ui-variant="al-quran"] .ed-verse-box[data-mastery-status="unmemorized"] {
+  background-color: #ffffff !important;
+  border-color: #e2e8f0 !important;
+  border-style: solid !important;
+  border-width: 1px !important;
+  border-radius: 12px !important;
+  min-height: 58px !important;
+}
+
+[data-theme="light"][data-ui-variant="al-quran"] .ed-verse-box:not([data-mastery-status="unmemorized"]) {
+  border-radius: 12px !important;
+  min-height: 58px !important;
+}
+
+/* Option A extension: Juz' section parity */
+[data-theme="light"][data-ui-variant="al-quran"] .ed-page-section {
+  border-radius: 18px !important;
+  border: 1px solid #e2e8f0 !important;
+  box-shadow: var(--shadow-card) !important;
+  padding: 16px 18px !important;
+}
+
+[data-theme="light"][data-ui-variant="al-quran"] .ed-page-section .row-between {
+  gap: 10px;
+  align-items: center;
+}
+
+[data-theme="light"][data-ui-variant="al-quran"] .ed-page-section .ed-pct-pill {
+  white-space: nowrap !important;
+  flex-shrink: 0 !important;
+  font-variant-numeric: tabular-nums;
+}

@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+﻿import React, { useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { ArrowLeft, Check, CheckCheck, ExternalLink, RotateCcw } from "lucide-react";
 import type { MadaniDataset } from "../types/quran";
@@ -130,7 +130,7 @@ export const JuzPage: React.FC<JuzPageProps> = ({
         <div className="row-between">
           <button
             type="button"
-            className="btn"
+            className="btn ed-apply-all-btn"
             style={{ minHeight: "38px", padding: "6px 12px", fontSize: "12px" }}
             onClick={closeFullScreenJuz}
           >
@@ -140,7 +140,7 @@ export const JuzPage: React.FC<JuzPageProps> = ({
 
           <button
             type="button"
-            className="btn"
+            className="btn ed-apply-all-btn"
             style={{ minHeight: "38px", padding: "6px 12px", fontSize: "12px" }}
             onClick={() => setBulkOpen((prev) => !prev)}
           >
@@ -149,7 +149,7 @@ export const JuzPage: React.FC<JuzPageProps> = ({
           </button>
         </div>
 
-        <div className="card" style={{ borderTop: `4px solid ${agg.colorHex}` }}>
+        <div className="card ed-page-section" style={{ borderTop: `4px solid ${agg.colorHex}` }}>
           <div className="row-between" style={{ marginBottom: "8px" }}>
             <div>
               <h1 style={{ margin: 0, fontSize: "20px", fontWeight: 700 }}>
@@ -212,7 +212,7 @@ export const JuzPage: React.FC<JuzPageProps> = ({
             >
               <button
                 type="button"
-                className="btn"
+                className="btn ed-apply-all-btn"
                 style={{ fontSize: "12px", borderColor: "var(--mastery-weak)", color: "var(--mastery-weak)" }}
                 onClick={() => handleBulkSelect(keys, "weak")}
               >
@@ -220,7 +220,7 @@ export const JuzPage: React.FC<JuzPageProps> = ({
               </button>
               <button
                 type="button"
-                className="btn"
+                className="btn ed-apply-all-btn"
                 style={{ fontSize: "12px", borderColor: "var(--mastery-shaky)", color: "var(--mastery-shaky)" }}
                 onClick={() => handleBulkSelect(keys, "shaky")}
               >
@@ -228,7 +228,7 @@ export const JuzPage: React.FC<JuzPageProps> = ({
               </button>
               <button
                 type="button"
-                className="btn"
+                className="btn ed-apply-all-btn"
                 style={{ fontSize: "12px", borderColor: "var(--mastery-solid)", color: "var(--mastery-solid)" }}
                 onClick={() => handleBulkSelect(keys, "solid")}
               >
@@ -236,7 +236,7 @@ export const JuzPage: React.FC<JuzPageProps> = ({
               </button>
               <button
                 type="button"
-                className="btn"
+                className="btn ed-apply-all-btn"
                 style={{ fontSize: "12px" }}
                 onClick={() => handleBulkSelect(keys, "unmemorized")}
               >
@@ -255,7 +255,7 @@ export const JuzPage: React.FC<JuzPageProps> = ({
             return (
               <div
                 key={page.pageNumber}
-                className="card"
+                className="card ed-page-section"
                 style={{ borderLeft: `4px solid ${pAgg.colorHex}` }}
               >
                 <div className="row-between" style={{ marginBottom: "8px" }}>
@@ -267,7 +267,7 @@ export const JuzPage: React.FC<JuzPageProps> = ({
                   </div>
                   <button
                     type="button"
-                    className="btn"
+                    className="btn ed-apply-all-btn"
                     style={{ minHeight: "32px", padding: "4px 10px", fontSize: "11px" }}
                     onClick={() => navigate(`/page/${page.pageNumber}`)}
                   >

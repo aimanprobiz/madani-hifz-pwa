@@ -117,7 +117,7 @@ export const SurahViewPage: React.FC<SurahViewPageProps> = ({
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
-      <div className="card" style={{ borderTop: `4px solid ${surahAggregate.colorHex}` }}>
+      <div className="card ed-surah-card" style={{ borderTop: `3px solid ${surahAggregate.colorHex}` }}>
         <div className="row-between" style={{ marginBottom: "8px" }}>
           <button
             type="button"
@@ -165,6 +165,29 @@ export const SurahViewPage: React.FC<SurahViewPageProps> = ({
           ariaLabel={`${surah.nameTransliterated} mastery progress`}
         />
 
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(3, 1fr)",
+            gap: "8px",
+            marginTop: "12px",
+            fontSize: "12px",
+          }}
+        >
+          <div style={{ padding: "8px 10px", borderRadius: "10px", background: "var(--bg-surface-alt)" }}>
+            <div className="muted">Weak</div>
+            <strong style={{ color: "var(--mastery-weak)" }}>{surahAggregate.weakCount}</strong>
+          </div>
+          <div style={{ padding: "8px 10px", borderRadius: "10px", background: "var(--bg-surface-alt)" }}>
+            <div className="muted">Shaky</div>
+            <strong style={{ color: "var(--mastery-shaky)" }}>{surahAggregate.shakyCount}</strong>
+          </div>
+          <div style={{ padding: "8px 10px", borderRadius: "10px", background: "var(--bg-surface-alt)" }}>
+            <div className="muted">Solid</div>
+            <strong style={{ color: "var(--mastery-solid)" }}>{surahAggregate.solidCount}</strong>
+          </div>
+        </div>
+
         <div className="row-between" style={{ marginTop: "12px", gap: "8px" }}>
           <span style={{ fontSize: "12px" }} className="muted">
             {surahAggregate.memorizedCount} / {allSurahVerseKeys.length} memorized
@@ -172,8 +195,7 @@ export const SurahViewPage: React.FC<SurahViewPageProps> = ({
 
           <button
             type="button"
-            className="btn"
-            style={{ minHeight: "36px", padding: "4px 12px", fontSize: "12px" }}
+            className="btn ed-apply-all-btn"
             onClick={() => setBulkOpen((prev) => !prev)}
           >
             <CheckCheck size={14} />
@@ -235,8 +257,7 @@ export const SurahViewPage: React.FC<SurahViewPageProps> = ({
         return (
           <section
             key={section.pageNumber}
-            className="card"
-            aria-label={`Mushaf Page ${section.pageNumber} verses for ${surah.nameTransliterated}`}
+            className="card ed-page-section" aria-label={`Mushaf Page ${section.pageNumber} verses for ${surah.nameTransliterated}`}
             style={{ borderLeft: `4px solid ${secAgg.colorHex}` }}
           >
             <div className="row-between" style={{ marginBottom: "10px", gap: "8px" }}>
@@ -255,8 +276,7 @@ export const SurahViewPage: React.FC<SurahViewPageProps> = ({
               <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
                 <button
                   type="button"
-                  className="btn"
-                  style={{ minHeight: "32px", padding: "4px 10px", fontSize: "11px" }}
+                  className="btn ed-apply-all-btn"
                   onClick={() =>
                     setOpenSectionPage((prev) =>
                       prev === section.pageNumber ? null : section.pageNumber
@@ -268,13 +288,8 @@ export const SurahViewPage: React.FC<SurahViewPageProps> = ({
                 </button>
 
                 <span
-                  className="pill"
-                  style={{
-                    color: secAgg.colorHex,
-                    border: `1px solid ${secAgg.borderHex}`,
-                    background: secAgg.softBgHex,
-                    fontSize: "11px",
-                  }}
+                  className={`pill ${secAgg.completionPercent === 0 ? "ed-pct-pill" : ""}`}
+                  style={{ color: secAgg.completionPercent === 0 ? "var(--text-muted)" : secAgg.colorHex, border: `1px solid ${secAgg.borderHex}`, background: secAgg.softBgHex, fontSize: "11px" }}
                 >
                   {secAgg.completionPercent}%
                 </span>

@@ -11,10 +11,12 @@ import type {
 import type { DailyLogEntry } from "../types/dailyLog";
 import { computeMasteryAggregate } from "../domain/masteryRollup";
 import { computeReviewSummary } from "../domain/reviewSummary";
+import { computeStreakMetrics } from "../domain/streakMetrics";
 import { toLocalDateKey } from "../domain/dailyLogRollup";
 import { findVerseSlotAcrossDataset, getAdjacentVerseKey } from "../domain/verseNavigation";
 import { ProgressBar } from "../components/ProgressBar";
 import { MemorizationCalendar } from "../components/MemorizationCalendar";
+import { StreakGoalCard } from "../components/StreakGoalCard";
 import { VerseStatusSheet } from "../components/VerseStatusSheet";
 
 interface DashboardPageProps {
@@ -54,6 +56,11 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
   const reviewSummary = useMemo(
     () => computeReviewSummary(progressByVerse),
     [progressByVerse]
+  );
+
+  const streakMetrics = useMemo(
+    () => computeStreakMetrics(dailyLogsByDate, 10),
+    [dailyLogsByDate]
   );
 
   const activeVerseKey = searchParams.get("verse");
@@ -210,6 +217,12 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
         </div>
         <span className="pill">{reviewSummary.totalDue} due</span>
       </button>
+
+      <StreakGoalCard
+        metrics={streakMetrics}
+        showJumpToday={selectedDateKey !== todayKey}
+        onJumpToday={() => handleSelectDate(todayKey)}
+      />
 
       <MemorizationCalendar
         selectedDateKey={selectedDateKey}

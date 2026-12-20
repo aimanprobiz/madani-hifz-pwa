@@ -1,7 +1,6 @@
-﻿const CACHE_NAME = "madani-hifz-v1";
+﻿const CACHE_NAME = "madani-hifz-v2";
 const CORE_ASSETS = [
   "/",
-  "/surahs",
   "/manifest.webmanifest",
   "/icons/icon-192.png",
   "/icons/icon-512.png"
@@ -29,7 +28,7 @@ self.addEventListener("fetch", (event) => {
 
   if (req.mode === "navigate") {
     event.respondWith(
-      fetch(req).catch(() => caches.match("/surahs") || caches.match("/"))
+      fetch(req).catch(() => caches.match("/"))
     );
     return;
   }

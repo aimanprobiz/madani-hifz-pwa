@@ -1,26 +1,20 @@
 ﻿import React, { useMemo } from "react";
-import { Eye, Layers, RotateCcw, Sparkles } from "lucide-react";
+import { Layers } from "lucide-react";
 import type { PageVerseSlot, SurahInfo } from "../types/quran";
 import type { GradedMasteryLevel, MasteryLevel, VerseProgressRecord } from "../types/memorization";
-import type {
-  DailyLogScopeType,
-  LoggerInteractionMode,
-  PriorMemorizationHit,
-} from "../types/dailyLog";
+import type { DailyLogScopeType } from "../types/dailyLog";
 import { groupVersesForDailyLog } from "../domain/dailyLogGrouping";
 
 interface DailyLogGridProps {
   verses: PageVerseSlot[];
   surahs: SurahInfo[];
   scopeType: DailyLogScopeType;
+  scopeId: number;
   showPageSections: boolean;
   loggedSet: Set<string>;
   progressByVerse: Record<string, VerseProgressRecord>;
-  priorMap: Record<string, PriorMemorizationHit>;
-  mode: LoggerInteractionMode;
   defaultTapStrength: GradedMasteryLevel;
   onToggleQuickLog: (verseKey: string) => void;
-  onInspectVerse: (verseKey: string) => void;
   onBulkSetLogged: (verseKeys: string[], status: MasteryLevel) => void;
 }
 
@@ -37,15 +31,15 @@ function getStyle(status: MasteryLevel, isLoggedToday: boolean): React.CSSProper
 
     return {
       backgroundColor: masteryTint
-        ? `color-mix(in srgb, ${masteryTint} 6%, var(--bg-surface-alt))`
+        ? `color-mix(in srgb, ${masteryTint} 10%, var(--bg-surface-alt))`
         : "var(--mastery-unmem-bg)",
       borderColor: masteryTint
-        ? `color-mix(in srgb, ${masteryTint} 32%, var(--border-subtle))`
+        ? `color-mix(in srgb, ${masteryTint} 45%, var(--border-subtle))`
         : "var(--mastery-unmem-border)",
       borderStyle: "dashed",
-      borderWidth: "1px",
-      opacity: masteryTint ? 0.72 : 0.62,
-      color: "var(--text-secondary)",
+      borderWidth: "1.5px",
+      opacity: masteryTint ? 0.86 : 0.75,
+      color: "var(--text-primary)",
     };
   }
 
@@ -89,14 +83,12 @@ export const DailyLogGrid: React.FC<DailyLogGridProps> = ({
   verses,
   surahs,
   scopeType,
+  scopeId,
   showPageSections,
   loggedSet,
   progressByVerse,
-  priorMap,
-  mode,
   defaultTapStrength,
   onToggleQuickLog,
-  onInspectVerse,
   onBulkSetLogged,
 }) => {
   const grouped = useMemo(
@@ -104,14 +96,18 @@ export const DailyLogGrid: React.FC<DailyLogGridProps> = ({
     [verses, surahs, scopeType, showPageSections]
   );
 
-  const allKeys = useMemo(() => verses.map((v) => v.verseKey), [verses]);
+  const scopeLabel =
+    scopeType === "page"
+      ? `Page ${scopeId}`
+      : scopeType === "surah"
+      ? `Surah ${scopeId}`
+      : `Juz' ${scopeId}`;
 
   const renderVerseBoxes = (slots: PageVerseSlot[], keyPrefix: string) => (
     <div className="verse-box-grid">
       {slots.map((slot) => {
         const status: MasteryLevel = progressByVerse[slot.verseKey]?.status ?? "unmemorized";
         const isLoggedToday = loggedSet.has(slot.verseKey);
-        const prior = priorMap[slot.verseKey];
         const masteryDotColor =
           status === "weak"
             ? "var(--mastery-weak)"
@@ -122,82 +118,42 @@ export const DailyLogGrid: React.FC<DailyLogGridProps> = ({
             : null;
 
         return (
-          <div key={`${keyPrefix}:${slot.verseKey}`} style={{ position: "relative" }}>
-            <button
-              type="button"
-              className={`verse-box ${isLoggedToday ? "is-logged" : "is-unlogged"}`}
-              style={{ width: "100%", ...getStyle(status, isLoggedToday) }}
-              onClick={() =>
-                mode === "quick-log"
-                  ? onToggleQuickLog(slot.verseKey)
-                  : onInspectVerse(slot.verseKey)
-              }
-            >
-              <span>{slot.verseNumber}</span>
-              {!isLoggedToday && masteryDotColor && (
-                <span
-                  aria-hidden="true"
-                  style={{
-                    width: "6px",
-                    height: "6px",
-                    borderRadius: "999px",
-                    backgroundColor: masteryDotColor,
-                    opacity: 0.75,
-                  }}
-                />
-              )}
-            </button>
-            {mode === "quick-log" && (
-              <button
-                type="button"
-                data-no-tab-swipe="true"
-                onPointerDown={(e) => {
-                  e.stopPropagation();
-                }}
-                onClick={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  onInspectVerse(slot.verseKey);
-                }}
-                aria-label={`Inspect or change strength for ${slot.verseKey}`}
-                title={prior ? `Previously logged ${prior.dateKey}` : "Inspect / change strength"}
+          <button
+            key={`${keyPrefix}:${slot.verseKey}`}
+            type="button"
+            className={`verse-box ${isLoggedToday ? "is-logged" : "is-unlogged"}`}
+            style={{ width: "100%", ...getStyle(status, isLoggedToday) }}
+            onClick={() => onToggleQuickLog(slot.verseKey)}
+          >
+            <span>{slot.verseNumber}</span>
+            {!isLoggedToday && masteryDotColor && (
+              <span
+                aria-hidden="true"
                 style={{
-                  position: "absolute",
-                  top: "-8px",
-                  right: "-8px",
-                  width: "32px",
-                  height: "32px",
+                  width: "7px",
+                  height: "7px",
                   borderRadius: "999px",
-                  border: "1px solid var(--border-strong)",
-                  background: "var(--bg-surface)",
-                  color: "var(--text-primary)",
-                  display: "inline-flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  cursor: "pointer",
-                  padding: 0,
-                  zIndex: 2,
-                  touchAction: "manipulation",
+                  backgroundColor: masteryDotColor,
+                  opacity: 0.9,
                 }}
-              >
-                <Eye size={13} />
-              </button>
+              />
             )}
-          </div>
+          </button>
         );
       })}
     </div>
   );
 
   const renderBulkActions = (keys: string[], compact = false) => (
-    <div style={{ display: "inline-flex", gap: "6px" }}>
+    <div style={{ display: "inline-flex", gap: "6px", alignItems: "center", flexShrink: 0 }}>
       <button
         type="button"
         className="btn"
         style={{
-          minHeight: compact ? "26px" : "28px",
-          padding: compact ? "2px 7px" : "2px 8px",
+          minHeight: compact ? "28px" : "30px",
+          padding: compact ? "2px 8px" : "3px 9px",
           fontSize: "11px",
+          whiteSpace: "nowrap",
         }}
         onClick={() => onBulkSetLogged(keys, defaultTapStrength)}
       >
@@ -205,11 +161,12 @@ export const DailyLogGrid: React.FC<DailyLogGridProps> = ({
       </button>
       <button
         type="button"
-        className="btn"
+        className="btn log-clear-ghost"
         style={{
-          minHeight: compact ? "26px" : "28px",
-          padding: compact ? "2px 7px" : "2px 8px",
+          minHeight: compact ? "28px" : "30px",
+          padding: compact ? "2px 7px" : "3px 8px",
           fontSize: "11px",
+          whiteSpace: "nowrap",
         }}
         onClick={() => onBulkSetLogged(keys, "unmemorized")}
       >
@@ -220,39 +177,10 @@ export const DailyLogGrid: React.FC<DailyLogGridProps> = ({
 
   return (
     <div className="card" style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
-      <div className="row-between" style={{ flexWrap: "wrap" }}>
-        <div>
-          <div style={{ fontSize: "14px", fontWeight: 700 }}>
-            {mode === "quick-log" ? "Tap Muted Boxes to Log / Unlog" : "Tap Box to Inspect & Grade"}
-          </div>
-          <div style={{ fontSize: "12px" }} className="muted">
-            {grouped.kind === "surah-pages"
-              ? `Logs today's practice (grading optional) · Grouped into ${grouped.pageSections.length} Mushaf page sections · Box logs/unlogs · Eye grades`
-              : grouped.kind === "juz-surah-pages"
-              ? "Logs today's practice (grading optional) · Grouped by Surah with nested Page sub-sections · Box logs/unlogs · Eye grades"
-              : "Logs today's practice (grading optional) · Flat view (pages hidden) · Box logs/unlogs · Eye grades"}
-          </div>
-        </div>
-
-        <div style={{ display: "flex", gap: "6px", flexWrap: "wrap" }}>
-          <button
-            type="button"
-            className="btn"
-            style={{ minHeight: "34px", padding: "4px 10px", fontSize: "11px" }}
-            onClick={() => onBulkSetLogged(allKeys, defaultTapStrength)}
-          >
-            <Sparkles size={13} />
-            <span>Log All ({allKeys.length})</span>
-          </button>
-          <button
-            type="button"
-            className="btn"
-            style={{ minHeight: "34px", padding: "4px 10px", fontSize: "11px" }}
-            onClick={() => onBulkSetLogged(allKeys, "unmemorized")}
-          >
-            <RotateCcw size={13} />
-            <span>Clear</span>
-          </button>
+      <div className="row-between" style={{ gap: "8px" }}>
+        <div style={{ fontSize: "13px", fontWeight: 700 }}>{scopeLabel}</div>
+        <div style={{ fontSize: "12px", whiteSpace: "nowrap" }} className="muted">
+          {verses.length} verses
         </div>
       </div>
 
@@ -309,7 +237,7 @@ export const DailyLogGrid: React.FC<DailyLogGridProps> = ({
               }}
             >
               <div className="row-between" style={{ marginBottom: "8px", gap: "8px" }}>
-                <div style={{ fontSize: "13px", fontWeight: 700 }}>
+                <div style={{ fontSize: "13px", fontWeight: 700, minWidth: 0 }}>
                   {group.surahNumber}. {group.info?.nameTransliterated ?? `Surah ${group.surahNumber}`}{" "}
                   {group.info?.nameArabic && (
                     <span style={{ fontWeight: 600, marginLeft: "4px" }}>{group.info.nameArabic}</span>
@@ -335,7 +263,7 @@ export const DailyLogGrid: React.FC<DailyLogGridProps> = ({
                         <div style={{ fontSize: "12px", fontWeight: 700 }}>
                           Page {sec.pageNumber}
                           <span style={{ fontSize: "11px", fontWeight: 500, marginLeft: "6px" }} className="muted">
-                            ({sec.verseKeys.length} verses)
+                            ({sec.verseKeys.length}v)
                           </span>
                         </div>
                         {renderBulkActions(sec.verseKeys, true)}
@@ -354,5 +282,3 @@ export const DailyLogGrid: React.FC<DailyLogGridProps> = ({
     </div>
   );
 };
-
-
