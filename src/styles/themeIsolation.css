@@ -1,0 +1,32 @@
+﻿html,
+body,
+#root,
+.app-main {
+  overscroll-behavior-y: none;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  overscroll-behavior-y: none;
+}
+
+[data-theme="dark"][data-style-pack="video-warm-dark"] .card {
+  border-radius: 16px;
+}
+
+.pwa-safe-shell {
+  min-height: 100dvh;
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.pwa-control {
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+}
+
+.pwa-text-selectable {
+  user-select: text;
+  -webkit-user-select: text;
+}

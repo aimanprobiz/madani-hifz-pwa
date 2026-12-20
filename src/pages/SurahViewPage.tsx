@@ -1,0 +1,355 @@
+﻿import { useScrollToTopOnKey } from "../hooks/useScrollToTopOnKey";
+import React, { useMemo, useState } from "react";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { ArrowLeft, BookOpen, CheckCheck, Layers, RotateCcw } from "lucide-react";
+import type { MadaniDataset, PageVerseSlot } from "../types/quran";
+import type { ArabicScriptMode, AyatVisibilityMode, MasteryLevel, VerseProgressRecord } from "../types/memorization";
+import { computeMasteryAggregate } from "../domain/masteryRollup";
+import { findVerseSlotAcrossDataset, getAdjacentVerseKey } from "../domain/verseNavigation";
+import { ProgressBar } from "../components/ProgressBar";
+import { VerseBoxGrid } from "../components/VerseBoxGrid";
+import { VerseStatusSheet } from "../components/VerseStatusSheet";
+
+interface SurahViewPageProps {
+  dataset: MadaniDataset;
+  progressByVerse: Record<string, VerseProgressRecord>;
+  defaultAyatVisibility: AyatVisibilityMode;
+  arabicScriptMode: ArabicScriptMode;
+  onSaveVerseStatus: (verseKey: string, status: MasteryLevel, note: string) => void;
+  onApplyBulkStatus: (verseKeys: string[], status: MasteryLevel) => void;
+}
+
+interface SurahPageSection {
+  pageNumber: number;
+  juzNumbers: number[];
+  verses: PageVerseSlot[];
+  verseKeys: string[];
+}
+
+export const SurahViewPage: React.FC<SurahViewPageProps> = ({
+  dataset,
+  progressByVerse,
+  defaultAyatVisibility,
+  arabicScriptMode,
+  onSaveVerseStatus,
+  onApplyBulkStatus,
+}) => {
+  const { surahNumber } = useParams<{ surahNumber: string }>();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const navigate = useNavigate();
+  const [bulkOpen, setBulkOpen] = useState(false);
+  const [openSectionPage, setOpenSectionPage] = useState<number | null>(null);
+
+  const parsedSurahNum = Math.min(114, Math.max(1, Number(surahNumber) || 1));
+  useScrollToTopOnKey(parsedSurahNum);
+  const surah = useMemo(
+    () => dataset.surahs.find((s) => s.number === parsedSurahNum) ?? dataset.surahs[0],
+    [dataset.surahs, parsedSurahNum]
+  );
+
+  const pageSections = useMemo<SurahPageSection[]>(() => {
+    if (!surah) return [];
+    const sections: SurahPageSection[] = [];
+    for (const page of dataset.pages) {
+      const matchingVerses = page.verses.filter((v) => v.surahNumber === surah.number);
+      if (matchingVerses.length > 0) {
+        sections.push({
+          pageNumber: page.pageNumber,
+          juzNumbers: page.juzNumbers,
+          verses: matchingVerses,
+          verseKeys: matchingVerses.map((v) => v.verseKey),
+        });
+      }
+    }
+    return sections;
+  }, [dataset.pages, surah]);
+
+  const allSurahVerseKeys = useMemo(() => {
+    if (!surah) return [];
+    const fromPages = pageSections.flatMap((sec) => sec.verseKeys);
+    if (fromPages.length > 0) return fromPages;
+    return Array.from({ length: surah.verseCount }, (_, i) => `${surah.number}:${i + 1}`);
+  }, [pageSections, surah]);
+
+  const surahAggregate = useMemo(
+    () => computeMasteryAggregate(allSurahVerseKeys, progressByVerse),
+    [allSurahVerseKeys, progressByVerse]
+  );
+
+  const activeVerseKey = searchParams.get("verse");
+  const selectedSlot = useMemo(
+    () => findVerseSlotAcrossDataset(dataset, activeVerseKey),
+    [dataset, activeVerseKey]
+  );
+
+  const prevVerseKey = useMemo(
+    () => (activeVerseKey ? getAdjacentVerseKey(dataset, activeVerseKey, -1) : null),
+    [dataset, activeVerseKey]
+  );
+  const nextVerseKey = useMemo(
+    () => (activeVerseKey ? getAdjacentVerseKey(dataset, activeVerseKey, 1) : null),
+    [dataset, activeVerseKey]
+  );
+
+  const handleOpenVerse = (verseKey: string) => {
+    const next = new URLSearchParams(searchParams);
+    next.set("verse", verseKey);
+    setSearchParams(next);
+  };
+
+  const handleNavigateVerse = (targetVerseKey: string) => {
+    const next = new URLSearchParams(searchParams);
+    next.set("verse", targetVerseKey);
+    setSearchParams(next, { replace: true });
+  };
+
+  const handleBulkPick = (status: MasteryLevel) => {
+    onApplyBulkStatus(allSurahVerseKeys, status);
+    setBulkOpen(false);
+  };
+
+  const handleSectionBulkPick = (section: SurahPageSection, status: MasteryLevel) => {
+    onApplyBulkStatus(section.verseKeys, status);
+    setOpenSectionPage(null);
+  };
+
+  if (!surah) return null;
+
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
+      <div className="card" style={{ borderTop: `4px solid ${surahAggregate.colorHex}` }}>
+        <div className="row-between" style={{ marginBottom: "8px" }}>
+          <button
+            type="button"
+            className="btn"
+            style={{ minHeight: "36px", padding: "4px 10px", fontSize: "12px" }}
+            onClick={() => navigate("/surahs")}
+          >
+            <ArrowLeft size={14} />
+            <span>Surahs</span>
+          </button>
+
+          <span
+            className="pill"
+            style={{
+              color: surahAggregate.colorHex,
+              border: `1px solid ${surahAggregate.borderHex}`,
+              background: surahAggregate.softBgHex,
+            }}
+          >
+            {surahAggregate.label} ({surahAggregate.completionPercent}%)
+          </span>
+        </div>
+
+        <div style={{ marginBottom: "8px" }}>
+          <div style={{ display: "inline-flex", alignItems: "center", gap: "6px", fontSize: "12px" }} className="muted">
+            <BookOpen size={14} />
+            <span>
+              Surah {surah.number} · {surah.revelationType} · {allSurahVerseKeys.length} verses across{" "}
+              {pageSections.length} {pageSections.length === 1 ? "page" : "pages"}
+            </span>
+          </div>
+          <h1 style={{ margin: "4px 0 2px", fontSize: "20px", fontWeight: 700 }}>
+            {surah.nameTransliterated} · <span style={{ fontWeight: 600 }}>{surah.nameArabic}</span>
+          </h1>
+          <div style={{ fontSize: "12px" }} className="muted">
+            {surah.nameEnglish} · Pages {surah.startPage}–{surah.endPage} · Juz&apos;{" "}
+            {surah.juzNumbers.join(", ")}
+          </div>
+        </div>
+
+        <ProgressBar
+          percent={surahAggregate.completionPercent}
+          colorHex={surahAggregate.colorHex}
+          height={9}
+          ariaLabel={`${surah.nameTransliterated} mastery progress`}
+        />
+
+        <div className="row-between" style={{ marginTop: "12px", gap: "8px" }}>
+          <span style={{ fontSize: "12px" }} className="muted">
+            {surahAggregate.memorizedCount} / {allSurahVerseKeys.length} memorized
+          </span>
+
+          <button
+            type="button"
+            className="btn"
+            style={{ minHeight: "36px", padding: "4px 12px", fontSize: "12px" }}
+            onClick={() => setBulkOpen((prev) => !prev)}
+          >
+            <CheckCheck size={14} />
+            <span>Apply to All</span>
+          </button>
+        </div>
+
+        {bulkOpen && (
+          <div
+            style={{
+              marginTop: "10px",
+              paddingTop: "10px",
+              borderTop: "1px solid var(--border-subtle)",
+              display: "grid",
+              gridTemplateColumns: "repeat(2, 1fr)",
+              gap: "8px",
+            }}
+          >
+            <button
+              type="button"
+              className="btn"
+              style={{ fontSize: "12px", borderColor: "var(--mastery-weak)", color: "var(--mastery-weak)" }}
+              onClick={() => handleBulkPick("weak")}
+            >
+              Red (Weak)
+            </button>
+            <button
+              type="button"
+              className="btn"
+              style={{ fontSize: "12px", borderColor: "var(--mastery-shaky)", color: "var(--mastery-shaky)" }}
+              onClick={() => handleBulkPick("shaky")}
+            >
+              Orange (Shaky)
+            </button>
+            <button
+              type="button"
+              className="btn"
+              style={{ fontSize: "12px", borderColor: "var(--mastery-solid)", color: "var(--mastery-solid)" }}
+              onClick={() => handleBulkPick("solid")}
+            >
+              Green (Solid)
+            </button>
+            <button
+              type="button"
+              className="btn"
+              style={{ fontSize: "12px" }}
+              onClick={() => handleBulkPick("unmemorized")}
+            >
+              <RotateCcw size={14} />
+              <span>Clear All</span>
+            </button>
+          </div>
+        )}
+      </div>
+
+      {pageSections.map((section) => {
+        const secAgg = computeMasteryAggregate(section.verseKeys, progressByVerse);
+        const isSectionBulkOpen = openSectionPage === section.pageNumber;
+        return (
+          <section
+            key={section.pageNumber}
+            className="card"
+            aria-label={`Mushaf Page ${section.pageNumber} verses for ${surah.nameTransliterated}`}
+            style={{ borderLeft: `4px solid ${secAgg.colorHex}` }}
+          >
+            <div className="row-between" style={{ marginBottom: "10px", gap: "8px" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                <Layers size={16} style={{ color: secAgg.colorHex }} />
+                <div>
+                  <h2 style={{ margin: 0, fontSize: "15px", fontWeight: 700 }}>
+                    Page {section.pageNumber}
+                  </h2>
+                  <div style={{ fontSize: "11px" }} className="muted">
+                    Juz&apos; {section.juzNumbers.join(", ")} · {section.verses.length} verses on this page
+                  </div>
+                </div>
+              </div>
+
+              <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+                <button
+                  type="button"
+                  className="btn"
+                  style={{ minHeight: "32px", padding: "4px 10px", fontSize: "11px" }}
+                  onClick={() =>
+                    setOpenSectionPage((prev) =>
+                      prev === section.pageNumber ? null : section.pageNumber
+                    )
+                  }
+                >
+                  <CheckCheck size={13} />
+                  <span>Apply to All</span>
+                </button>
+
+                <span
+                  className="pill"
+                  style={{
+                    color: secAgg.colorHex,
+                    border: `1px solid ${secAgg.borderHex}`,
+                    background: secAgg.softBgHex,
+                    fontSize: "11px",
+                  }}
+                >
+                  {secAgg.completionPercent}%
+                </span>
+              </div>
+            </div>
+
+            {isSectionBulkOpen && (
+              <div
+                style={{
+                  marginBottom: "10px",
+                  paddingTop: "10px",
+                  borderTop: "1px solid var(--border-subtle)",
+                  display: "grid",
+                  gridTemplateColumns: "repeat(2, 1fr)",
+                  gap: "8px",
+                }}
+              >
+                <button
+                  type="button"
+                  className="btn"
+                  style={{ fontSize: "12px", borderColor: "var(--mastery-weak)", color: "var(--mastery-weak)" }}
+                  onClick={() => handleSectionBulkPick(section, "weak")}
+                >
+                  Red (Weak)
+                </button>
+                <button
+                  type="button"
+                  className="btn"
+                  style={{ fontSize: "12px", borderColor: "var(--mastery-shaky)", color: "var(--mastery-shaky)" }}
+                  onClick={() => handleSectionBulkPick(section, "shaky")}
+                >
+                  Orange (Shaky)
+                </button>
+                <button
+                  type="button"
+                  className="btn"
+                  style={{ fontSize: "12px", borderColor: "var(--mastery-solid)", color: "var(--mastery-solid)" }}
+                  onClick={() => handleSectionBulkPick(section, "solid")}
+                >
+                  Green (Solid)
+                </button>
+                <button
+                  type="button"
+                  className="btn"
+                  style={{ fontSize: "12px" }}
+                  onClick={() => handleSectionBulkPick(section, "unmemorized")}
+                >
+                  <RotateCcw size={14} />
+                  <span>Clear All</span>
+                </button>
+              </div>
+            )}
+
+            <VerseBoxGrid
+              banners={[]}
+              verses={section.verses}
+              progressByVerse={progressByVerse}
+              onSelectVerse={handleOpenVerse}
+            />
+          </section>
+        );
+      })}
+
+      <VerseStatusSheet
+        verseSlot={selectedSlot}
+        record={selectedSlot ? progressByVerse[selectedSlot.verseKey] : undefined}
+        defaultAyatVisibility={defaultAyatVisibility}
+          arabicScriptMode={arabicScriptMode}
+        prevVerseKey={prevVerseKey}
+        nextVerseKey={nextVerseKey}
+        onNavigateVerse={handleNavigateVerse}
+        onSaveStatus={onSaveVerseStatus}
+      />
+    </div>
+  );
+};
+
+

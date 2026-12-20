@@ -1,0 +1,221 @@
+﻿import React, { useMemo, useState } from "react";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { CheckCheck, ChevronLeft, ChevronRight, Grid, RotateCcw } from "lucide-react";
+import type { MadaniDataset } from "../types/quran";
+import type { ArabicScriptMode, AyatVisibilityMode, MasteryLevel, VerseProgressRecord } from "../types/memorization";
+import { computeMasteryAggregate } from "../domain/masteryRollup";
+import { findVerseSlotAcrossDataset, getAdjacentVerseKey } from "../domain/verseNavigation";
+import { useSwipeBack } from "../hooks/useSwipeBack";
+import { ProgressBar } from "../components/ProgressBar";
+import { VerseBoxGrid } from "../components/VerseBoxGrid";
+import { VerseStatusSheet } from "../components/VerseStatusSheet";
+
+interface MushafPageViewProps {
+  dataset: MadaniDataset;
+  progressByVerse: Record<string, VerseProgressRecord>;
+  defaultAyatVisibility: AyatVisibilityMode;
+  arabicScriptMode: ArabicScriptMode;
+  onSaveVerseStatus: (verseKey: string, status: MasteryLevel, note: string) => void;
+  onApplyBulkStatus: (verseKeys: string[], status: MasteryLevel) => void;
+}
+
+export const MushafPageView: React.FC<MushafPageViewProps> = ({
+  dataset,
+  progressByVerse,
+  defaultAyatVisibility,
+  arabicScriptMode,
+  onSaveVerseStatus,
+  onApplyBulkStatus,
+}) => {
+  const { pageNumber } = useParams<{ pageNumber: string }>();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const navigate = useNavigate();
+  const swipeHandlers = useSwipeBack(true);
+  const [bulkOpen, setBulkOpen] = useState(false);
+
+  const parsedPage = Math.min(604, Math.max(1, Number(pageNumber) || 1));
+  const pageData = dataset.pages[parsedPage - 1] ?? dataset.pages[0];
+  const pageVerseKeys = useMemo(() => pageData.verses.map((v) => v.verseKey), [pageData.verses]);
+
+  const pageAggregate = useMemo(
+    () => computeMasteryAggregate(pageVerseKeys, progressByVerse),
+    [pageVerseKeys, progressByVerse]
+  );
+
+  const activeVerseKey = searchParams.get("verse");
+  const selectedSlot = useMemo(
+    () => findVerseSlotAcrossDataset(dataset, activeVerseKey),
+    [dataset, activeVerseKey]
+  );
+
+  const prevVerseKey = useMemo(
+    () => (activeVerseKey ? getAdjacentVerseKey(dataset, activeVerseKey, -1) : null),
+    [dataset, activeVerseKey]
+  );
+  const nextVerseKey = useMemo(
+    () => (activeVerseKey ? getAdjacentVerseKey(dataset, activeVerseKey, 1) : null),
+    [dataset, activeVerseKey]
+  );
+
+  const handleOpenVerse = (verseKey: string) => {
+    const next = new URLSearchParams(searchParams);
+    next.set("verse", verseKey);
+    setSearchParams(next);
+  };
+
+  const handleNavigateVerse = (targetVerseKey: string) => {
+    const next = new URLSearchParams(searchParams);
+    next.set("verse", targetVerseKey);
+    setSearchParams(next, { replace: true });
+  };
+
+  const handleBulkPick = (status: MasteryLevel) => {
+    onApplyBulkStatus(pageVerseKeys, status);
+    setBulkOpen(false);
+  };
+
+  return (
+    <div
+      style={{ display: "flex", flexDirection: "column", gap: "14px" }}
+      onTouchStart={swipeHandlers.onTouchStart}
+      onTouchEnd={swipeHandlers.onTouchEnd}
+    >
+      <div className="card">
+        <div className="row-between" style={{ marginBottom: "8px" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+            <Grid size={18} style={{ color: pageAggregate.colorHex }} />
+            <div>
+              <h1 style={{ margin: 0, fontSize: "18px", fontWeight: 700 }}>
+                Page {pageData.pageNumber} <span className="muted" style={{ fontSize: "13px" }}>/ 604</span>
+              </h1>
+              <div style={{ fontSize: "12px" }} className="muted">
+                Madani 1440 · Juz&apos; {pageData.juzNumbers.join(", ")} · {pageData.verses.length} verses
+              </div>
+            </div>
+          </div>
+
+          <span
+            className="pill"
+            style={{
+              color: pageAggregate.colorHex,
+              border: `1px solid ${pageAggregate.borderHex}`,
+              background: pageAggregate.softBgHex,
+            }}
+          >
+            {pageAggregate.label} ({pageAggregate.completionPercent}%)
+          </span>
+        </div>
+
+        <ProgressBar
+          percent={pageAggregate.completionPercent}
+          colorHex={pageAggregate.colorHex}
+          height={8}
+          ariaLabel={`Page ${pageData.pageNumber} mastery progress`}
+        />
+
+        <div className="row-between" style={{ marginTop: "12px" }}>
+          <button
+            type="button"
+            className="btn"
+            style={{ minHeight: "38px", fontSize: "12px" }}
+            disabled={pageData.pageNumber <= 1}
+            onClick={() => navigate(`/page/${Math.max(1, pageData.pageNumber - 1)}`)}
+          >
+            <ChevronLeft size={15} />
+            <span>Prev Page</span>
+          </button>
+
+          <button
+            type="button"
+            className="btn"
+            style={{ minHeight: "38px", fontSize: "12px" }}
+            onClick={() => setBulkOpen((prev) => !prev)}
+          >
+            <CheckCheck size={15} />
+            <span>Apply to All</span>
+          </button>
+
+          <button
+            type="button"
+            className="btn"
+            style={{ minHeight: "38px", fontSize: "12px" }}
+            disabled={pageData.pageNumber >= 604}
+            onClick={() => navigate(`/page/${Math.min(604, pageData.pageNumber + 1)}`)}
+          >
+            <span>Next Page</span>
+            <ChevronRight size={15} />
+          </button>
+        </div>
+
+        {bulkOpen && (
+          <div
+            style={{
+              marginTop: "10px",
+              paddingTop: "10px",
+              borderTop: "1px solid var(--border-subtle)",
+              display: "grid",
+              gridTemplateColumns: "repeat(2, 1fr)",
+              gap: "8px",
+            }}
+          >
+            <button
+              type="button"
+              className="btn"
+              style={{ fontSize: "12px", borderColor: "var(--mastery-weak)", color: "var(--mastery-weak)" }}
+              onClick={() => handleBulkPick("weak")}
+            >
+              Red (Weak)
+            </button>
+            <button
+              type="button"
+              className="btn"
+              style={{ fontSize: "12px", borderColor: "var(--mastery-shaky)", color: "var(--mastery-shaky)" }}
+              onClick={() => handleBulkPick("shaky")}
+            >
+              Orange (Shaky)
+            </button>
+            <button
+              type="button"
+              className="btn"
+              style={{ fontSize: "12px", borderColor: "var(--mastery-solid)", color: "var(--mastery-solid)" }}
+              onClick={() => handleBulkPick("solid")}
+            >
+              Green (Solid)
+            </button>
+            <button
+              type="button"
+              className="btn"
+              style={{ fontSize: "12px" }}
+              onClick={() => handleBulkPick("unmemorized")}
+            >
+              <RotateCcw size={14} />
+              <span>Clear All</span>
+            </button>
+          </div>
+        )}
+      </div>
+
+      <div className="card">
+        <VerseBoxGrid
+          banners={pageData.banners}
+          verses={pageData.verses}
+          progressByVerse={progressByVerse}
+          onSelectVerse={handleOpenVerse}
+        />
+      </div>
+
+      <VerseStatusSheet
+        verseSlot={selectedSlot}
+        record={selectedSlot ? progressByVerse[selectedSlot.verseKey] : undefined}
+        defaultAyatVisibility={defaultAyatVisibility}
+          arabicScriptMode={arabicScriptMode}
+        prevVerseKey={prevVerseKey}
+        nextVerseKey={nextVerseKey}
+        onNavigateVerse={handleNavigateVerse}
+        onSaveStatus={onSaveVerseStatus}
+      />
+    </div>
+  );
+};
+
+

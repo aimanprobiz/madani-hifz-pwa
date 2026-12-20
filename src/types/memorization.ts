@@ -1,0 +1,29 @@
+﻿export type AppThemeMode = "light" | "dark";
+export type AyatVisibilityMode = "hidden" | "revealed";
+export type ArabicScriptMode = "uthmani" | "imlaei";
+export type MasteryLevel = "unmemorized" | "weak" | "shaky" | "solid";
+export type GradedMasteryLevel = Exclude<MasteryLevel, "unmemorized">;
+
+export interface VerseProgressRecord {
+  verseKey: string;
+  status: MasteryLevel;
+  isMemorized: boolean;
+  lastReviewedAt: string | null; // ISO timestamp
+  reviewCount: number;
+  note: string;
+}
+
+export interface MasteryAggregate {
+  totalVerses: number;
+  memorizedCount: number;
+  unmemorizedCount: number;
+  weakCount: number;
+  shakyCount: number;
+  solidCount: number;
+  completionPercent: number; // memorized / totalVerses * 100
+  strengthScore: number; // 0..1 weighted mastery score
+  colorHex: string;
+  softBgHex: string;
+  borderHex: string;
+  label: string;
+}

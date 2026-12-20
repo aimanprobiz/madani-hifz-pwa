@@ -1,0 +1,40 @@
+﻿.tab-pager-viewport {
+  position: relative;
+  width: 100%;
+  overflow-x: clip;
+  overflow-y: visible;
+  touch-action: pan-y pinch-zoom;
+  overscroll-behavior-x: contain;
+}
+
+.tab-pager-track {
+  display: flex;
+  width: 100%;
+  align-items: flex-start;
+  will-change: transform;
+  transform: translate3d(0, 0, 0);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.tab-pager-track.is-animating {
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.tab-pager-panel {
+  flex: 0 0 100%;
+  width: 100%;
+  min-width: 100%;
+  box-sizing: border-box;
+  padding-inline: 1px;
+}
+
+.tab-pager-placeholder {
+  min-height: 40dvh;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tab-pager-track.is-animating {
+    transition: none;
+  }
+}

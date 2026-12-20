@@ -1,0 +1,22 @@
+﻿import React from "react";
+import ReactDOM from "react-dom/client";
+import App from "./App";
+import "./styles/tokens.css";
+import "./styles/global.css";
+import "./styles/carbonCopyVideo1.css";
+import "./styles/videoWarmDarkStyle.css";
+import "./styles/themeIsolation.css";
+import "./styles/alQuranTopTabs.css";
+import "./styles/tabPager.css";
+
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("/sw.js").catch(() => undefined);
+  });
+}
+
+ReactDOM.createRoot(document.getElementById("root")!).render(
+  <React.StrictMode>
+    <App />
+  </React.StrictMode>
+);

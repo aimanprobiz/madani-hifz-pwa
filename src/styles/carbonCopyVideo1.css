@@ -1,0 +1,78 @@
+﻿/* Side-by-side carbon-copy visual styling matching image_46bb04.jpg on top of image_46bac5.jpg
+ * (approximated hex values sampled visually from image_46bb04.jpg; keeps existing routes,
+ * state, and functionality completely intact).
+ */
+:root[data-carbon-copy="video-1"],
+[data-theme="dark"][data-carbon-copy="video-1"] {
+  --bg-canvas: #2b2927;
+  --bg-surface: #22201e;
+  --bg-surface-alt: #2b2927;
+  --bg-pill: #322f2c;
+  --text-primary: #ece7df;
+  --text-secondary: #a7a096;
+  --text-muted: #868077;
+  --border-subtle: #383532;
+  --border-strong: #c89448;
+  --accent-primary: #c89448;
+  --accent-primary-text: #1c1813;
+  --accent-soft: rgba(200, 148, 72, 0.16);
+
+  --mastery-unmem-bg: #22201e;
+  --mastery-unmem-border: #3a3734;
+  --mastery-unmem-text: #9c958b;
+
+  --shadow-card: none;
+  --shadow-sheet: 0 -14px 34px rgba(0, 0, 0, 0.65);
+}
+
+:root[data-carbon-copy="video-1"] .app-shell {
+  background-color: var(--bg-canvas);
+}
+
+/* Flat full-bleed / edge-to-edge list rows matching the reference Surah list */
+:root[data-carbon-copy="video-1"] .card {
+  background-color: var(--bg-surface);
+  border-width: 0 0 1px 0;
+  border-color: var(--border-subtle);
+  border-radius: 0;
+  box-shadow: none;
+  padding: 14px 18px;
+}
+
+:root[data-carbon-copy="video-1"] .pill {
+  background-color: var(--bg-pill);
+  color: var(--text-secondary);
+  border-radius: 999px;
+  font-weight: 600;
+}
+
+:root[data-carbon-copy="video-1"] .btn {
+  border-radius: 8px;
+  border-color: var(--border-subtle);
+  background-color: var(--bg-surface-alt);
+  color: var(--text-primary);
+}
+
+:root[data-carbon-copy="video-1"] .btn-primary {
+  background-color: var(--accent-primary);
+  border-color: var(--accent-primary);
+  color: var(--accent-primary-text);
+}
+
+:root[data-carbon-copy="video-1"] .bottom-nav {
+  background-color: var(--bg-surface);
+  border-top-color: var(--border-subtle);
+}
+
+:root[data-carbon-copy="video-1"] .nav-tab.active {
+  color: var(--accent-primary);
+}
+
+:root[data-carbon-copy="video-1"] .verse-box {
+  border-radius: 8px;
+}
+
+:root[data-carbon-copy="video-1"] .sheet-panel {
+  background-color: var(--bg-surface);
+  border-top: 1px solid var(--border-strong);
+}
