@@ -1,4 +1,4 @@
-﻿import { useScrollToTopOnKey } from "../hooks/useScrollToTopOnKey";
+import { useScrollToTopOnKey } from "../hooks/useScrollToTopOnKey";
 import React, { useMemo, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { ArrowLeft, BookOpen, CheckCheck, Layers, RotateCcw } from "lucide-react";
@@ -39,8 +39,12 @@ export const SurahViewPage: React.FC<SurahViewPageProps> = ({
   const navigate = useNavigate();
   const [bulkOpen, setBulkOpen] = useState(false);
   const [openSectionPage, setOpenSectionPage] = useState<number | null>(null);
+  const [focusedPageNumber, setFocusedPageNumber] = useState<number | null>(null);
 
   const parsedSurahNum = Math.min(114, Math.max(1, Number(surahNumber) || 1));
+  React.useEffect(() => {
+    setFocusedPageNumber(null);
+  }, [parsedSurahNum]);
   useScrollToTopOnKey(parsedSurahNum);
   const surah = useMemo(
     () => dataset.surahs.find((s) => s.number === parsedSurahNum) ?? dataset.surahs[0],
@@ -92,6 +96,10 @@ export const SurahViewPage: React.FC<SurahViewPageProps> = ({
   );
 
   const handleOpenVerse = (verseKey: string) => {
+    const pageNum = dataset.verseToPage[verseKey];
+    if (typeof pageNum === "number") {
+      setFocusedPageNumber(pageNum);
+    }
     const next = new URLSearchParams(searchParams);
     next.set("verse", verseKey);
     setSearchParams(next);
@@ -118,27 +126,34 @@ export const SurahViewPage: React.FC<SurahViewPageProps> = ({
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
       <div className="card ed-surah-card" style={{ borderTop: `3px solid ${surahAggregate.colorHex}` }}>
-        <div className="row-between" style={{ marginBottom: "8px" }}>
+        <div className="row-between" style={{ marginBottom: "8px", gap: "8px" }}>
           <button
             type="button"
-            className="btn"
-            style={{ minHeight: "36px", padding: "4px 10px", fontSize: "12px" }}
+            className="btn ed-apply-all-btn"
             onClick={() => navigate("/surahs")}
           >
             <ArrowLeft size={14} />
             <span>Surahs</span>
           </button>
 
-          <span
-            className="pill"
-            style={{
-              color: surahAggregate.colorHex,
-              border: `1px solid ${surahAggregate.borderHex}`,
-              background: surahAggregate.softBgHex,
-            }}
+          <button
+            type="button"
+            className="btn ed-apply-all-btn"
+            onClick={() => navigate(`/page/${focusedPageNumber ?? surah.startPage}`)}
+            aria-label={`Open Page View for Page ${focusedPageNumber ?? surah.startPage}`}
           >
-            {surahAggregate.label} ({surahAggregate.completionPercent}%)
-          </span>
+            <BookOpen size={14} />
+            <span>Page View</span>
+          </button>
+
+          <button
+            type="button"
+            className="btn ed-apply-all-btn"
+            onClick={() => setBulkOpen((prev) => !prev)}
+          >
+            <CheckCheck size={14} />
+            <span>Apply to All</span>
+          </button>
         </div>
 
         <div style={{ marginBottom: "8px" }}>
@@ -188,20 +203,7 @@ export const SurahViewPage: React.FC<SurahViewPageProps> = ({
           </div>
         </div>
 
-        <div className="row-between" style={{ marginTop: "12px", gap: "8px" }}>
-          <span style={{ fontSize: "12px" }} className="muted">
-            {surahAggregate.memorizedCount} / {allSurahVerseKeys.length} memorized
-          </span>
 
-          <button
-            type="button"
-            className="btn ed-apply-all-btn"
-            onClick={() => setBulkOpen((prev) => !prev)}
-          >
-            <CheckCheck size={14} />
-            <span>Apply to All</span>
-          </button>
-        </div>
 
         {bulkOpen && (
           <div

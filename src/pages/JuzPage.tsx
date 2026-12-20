@@ -1,6 +1,6 @@
-﻿import React, { useMemo, useState } from "react";
+import React, { useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { ArrowLeft, Check, CheckCheck, ExternalLink, RotateCcw } from "lucide-react";
+import { ArrowLeft, BookOpen, Check, CheckCheck, RotateCcw } from "lucide-react";
 import type { MadaniDataset } from "../types/quran";
 import type { ArabicScriptMode, AyatVisibilityMode, MasteryLevel, VerseProgressRecord } from "../types/memorization";
 import { computeMasteryAggregate } from "../domain/masteryRollup";
@@ -61,6 +61,11 @@ export const JuzPage: React.FC<JuzPageProps> = ({
 
   const selectedJuzParam = searchParams.get("juz");
   const activeJuzNumber = selectedJuzParam ? Number(selectedJuzParam) : null;
+  const [focusedPageNumber, setFocusedPageNumber] = useState<number | null>(null);
+
+  React.useEffect(() => {
+    setFocusedPageNumber(null);
+  }, [activeJuzNumber]);
   const swipeHandlers = useSwipeBack(activeJuzNumber !== null);
 
   const juzCards = useMemo(() => {
@@ -136,6 +141,17 @@ export const JuzPage: React.FC<JuzPageProps> = ({
           >
             <ArrowLeft size={15} />
             <span>All Juz&apos;</span>
+          </button>
+
+          <button
+            type="button"
+            className="btn ed-apply-all-btn"
+            style={{ minHeight: "38px", padding: "6px 12px", fontSize: "12px" }}
+            onClick={() => navigate(`/page/${focusedPageNumber ?? juz.startPage}`)}
+            aria-label={`Open Page View for Page ${focusedPageNumber ?? juz.startPage}`}
+          >
+            <BookOpen size={15} />
+            <span>Page View</span>
           </button>
 
           <button
@@ -265,15 +281,7 @@ export const JuzPage: React.FC<JuzPageProps> = ({
                       {page.banners.map((b) => b.nameTransliterated).join(", ")}
                     </span>
                   </div>
-                  <button
-                    type="button"
-                    className="btn ed-apply-all-btn"
-                    style={{ minHeight: "32px", padding: "4px 10px", fontSize: "11px" }}
-                    onClick={() => navigate(`/page/${page.pageNumber}`)}
-                  >
-                    <span>Page View</span>
-                    <ExternalLink size={12} />
-                  </button>
+
                 </div>
 
                 <div style={{ marginBottom: "10px" }}>
@@ -295,9 +303,10 @@ export const JuzPage: React.FC<JuzPageProps> = ({
                         type="button"
                         className="verse-box"
                         style={getBoxStyle(status)}
-                        onClick={() =>
-                          setSearchParams({ juz: String(juz.juzNumber), verse: slot.verseKey })
-                        }
+                        onClick={() => {
+                          setFocusedPageNumber(page.pageNumber);
+                          setSearchParams({ juz: String(juz.juzNumber), verse: slot.verseKey });
+                        }}
                         aria-label={`Verse ${slot.verseKey}, status ${status}`}
                       >
                         <span style={{ fontSize: "14px", fontWeight: 700, lineHeight: 1.1 }}>
