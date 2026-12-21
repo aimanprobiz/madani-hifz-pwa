@@ -1,4 +1,4 @@
-import React from "react";
+﻿import React from "react";
 import { Eye } from "lucide-react";
 import type { PageVerseSlot, SurahPageBanner } from "../types/quran";
 import type { MasteryLevel, VerseProgressRecord } from "../types/memorization";
@@ -76,7 +76,7 @@ export const VerseBoxGrid: React.FC<VerseBoxGridProps> = ({
                 ...base,
                 width: "100%",
                 borderWidth: "1.5px",
-                borderStyle: isLoggedToday ? "dotted" : "solid",
+                borderStyle: isLoggedToday ? "solid" : "dotted",
                 backgroundColor:
                   isLoggedToday && status === "unmemorized"
                     ? "color-mix(in srgb, var(--mastery-logged-unmem, #2563eb) 18%, var(--bg-surface))"

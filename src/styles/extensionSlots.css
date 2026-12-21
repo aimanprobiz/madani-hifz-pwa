@@ -113,34 +113,11 @@
   border-style: solid !important;
   color: var(--text-primary) !important;
 }
-/* Local extension: solid blue logged-today state for unmemorized verses & Log Today button contrast */
-:root {
-  --mastery-logged-unmem: #2563eb;
-  --mastery-logged-unmem-bg: rgba(37, 99, 235, 0.16);
-}
 
-[data-theme="dark"] {
-  --mastery-logged-unmem: #3b82f6;
-  --mastery-logged-unmem-bg: rgba(59, 130, 246, 0.22);
-}
-
-.ed-apply-all-btn.btn-primary,
-.btn.btn-primary[aria-pressed="true"] {
-  background-color: var(--accent-primary) !important;
-  border-color: var(--accent-primary) !important;
-  color: var(--accent-primary-text, #ffffff) !important;
-}
-
-.ed-verse-box.is-logged[data-mastery-status="unmemorized"],
-.verse-box.is-logged[data-mastery-status="unmemorized"] {
-  background-color: var(--mastery-logged-unmem-bg) !important;
-  border-color: var(--mastery-logged-unmem) !important;
-  border-style: solid !important;
-  color: var(--text-primary) !important;
-}
-/* Local extension: Log Today border state (dotted = not logged today, solid = logged today) */
+/* Log Today border state: dotted = not logged today, solid = logged today */
 .verse-box.is-unlogged,
-.ed-verse-box.is-unlogged {
+.ed-verse-box.is-unlogged,
+[data-theme="light"][data-ui-variant="al-quran"] .ed-verse-box.is-unlogged[data-mastery-status="unmemorized"]:not(.is-logged):not(.is-logged) {
   border-style: dotted !important;
   border-width: 2px !important;
 }
@@ -149,16 +126,4 @@
 .ed-verse-box.is-logged {
   border-style: solid !important;
   border-width: 2.5px !important;
-}
-/* Local extension override: inverted Log Today border state (dotted = logged today, solid = not logged today) */
-.verse-box.is-unlogged,
-.ed-verse-box.is-unlogged {
-  border-style: solid !important;
-  border-width: 2.5px !important;
-}
-
-.verse-box.is-logged,
-.ed-verse-box.is-logged {
-  border-style: dotted !important;
-  border-width: 2px !important;
 }
