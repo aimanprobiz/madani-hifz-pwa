@@ -1,4 +1,4 @@
-import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
+﻿import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { Settings } from "lucide-react";
 
@@ -21,6 +21,9 @@ export const TopNavHeader: React.FC = () => {
   const [isFullyHidden, setIsFullyHidden] = useState(false);
 
   const activeVerse = searchParams.get("verse");
+  const isDetailRoute =
+    location.pathname.startsWith("/surah/") ||
+    (location.pathname.startsWith("/juz") && Boolean(searchParams.get("juz")));
 
   const isTabActive = (path: string) => {
     if (path === "/surahs") {
@@ -49,9 +52,18 @@ export const TopNavHeader: React.FC = () => {
   };
 
   useLayoutEffect(() => {
+    const shell = document.querySelector<HTMLElement>(".app-shell");
+    if (!shell) return;
+
+    if (isDetailRoute) {
+      shell.style.setProperty("--top-nav-height", "0px");
+      offsetRef.current = 0;
+      setIsFullyHidden(false);
+      return;
+    }
+
     const el = headerRef.current;
-    const shell = el?.closest<HTMLElement>(".app-shell");
-    if (!el || !shell) return;
+    if (!el) return;
 
     const syncHeight = () => {
       const h = Math.round(el.getBoundingClientRect().height);
@@ -71,16 +83,18 @@ export const TopNavHeader: React.FC = () => {
 
     window.addEventListener("resize", syncHeight);
     return () => window.removeEventListener("resize", syncHeight);
-  }, [location.pathname]);
+  }, [location.pathname, isDetailRoute]);
 
   useEffect(() => {
+    if (isDetailRoute) return;
     suppressUntilRef.current = performance.now() + 260;
     const mainEl = document.querySelector<HTMLElement>(".app-main");
     lastScrollTopRef.current = mainEl ? Math.max(0, mainEl.scrollTop) : 0;
     applyOffset(0);
-  }, [location.pathname, activeVerse]);
+  }, [location.pathname, activeVerse, isDetailRoute]);
 
   useEffect(() => {
+    if (isDetailRoute) return;
     const mainEl = document.querySelector<HTMLElement>(".app-main");
     if (!mainEl) return;
 
@@ -112,7 +126,11 @@ export const TopNavHeader: React.FC = () => {
 
     mainEl.addEventListener("scroll", onScroll, { passive: true });
     return () => mainEl.removeEventListener("scroll", onScroll);
-  }, [location.pathname, activeVerse]);
+  }, [location.pathname, activeVerse, isDetailRoute]);
+
+  if (isDetailRoute) {
+    return null;
+  }
 
   return (
     <header
