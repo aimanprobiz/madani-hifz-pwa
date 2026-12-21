@@ -1,4 +1,4 @@
-﻿import React, { useMemo, useState } from "react";
+import React, { useMemo, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { CalendarCheck, CheckCheck, ChevronLeft, ChevronRight, Grid, RotateCcw } from "lucide-react";
 import type { MadaniDataset } from "../types/quran";
@@ -89,6 +89,13 @@ export const MushafPageView: React.FC<MushafPageViewProps> = ({
     );
   };
 
+  const goToPage = (targetPage: number) => {
+    const next = new URLSearchParams(searchParams);
+    next.delete("verse");
+    const qs = next.toString();
+    navigate(`/page/${targetPage}${qs ? `?${qs}` : ""}`);
+  };
+
   const handleOpenVerse = (verseKey: string) => {
     const next = new URLSearchParams(searchParams);
     next.set("verse", verseKey);
@@ -152,7 +159,7 @@ export const MushafPageView: React.FC<MushafPageViewProps> = ({
             className="btn"
             style={{ minHeight: "38px", fontSize: "12px" }}
             disabled={pageData.pageNumber <= 1}
-            onClick={() => navigate(`/page/${Math.max(1, pageData.pageNumber - 1)}`)}
+            onClick={() => goToPage(Math.max(1, pageData.pageNumber - 1))}
           >
             <ChevronLeft size={15} />
             <span>Prev</span>
@@ -184,7 +191,7 @@ export const MushafPageView: React.FC<MushafPageViewProps> = ({
             className="btn"
             style={{ minHeight: "38px", fontSize: "12px" }}
             disabled={pageData.pageNumber >= 604}
-            onClick={() => navigate(`/page/${Math.min(604, pageData.pageNumber + 1)}`)}
+            onClick={() => goToPage(Math.min(604, pageData.pageNumber + 1))}
           >
             <span>Next</span>
             <ChevronRight size={15} />

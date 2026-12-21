@@ -1,4 +1,4 @@
-﻿import React, { useMemo } from "react";
+import React, { useMemo } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { CheckCircle2, RefreshCw } from "lucide-react";
 import type { MadaniDataset } from "../types/quran";
@@ -116,8 +116,8 @@ export const ReviewPage: React.FC<ReviewPageProps> = ({
             <button type="button" className="btn btn-primary" onClick={() => navigate("/surahs")}>
               Browse Surahs
             </button>
-            <button type="button" className="btn" onClick={() => navigate("/log")}>
-              Daily Log
+            <button type="button" className="btn" onClick={() => navigate("/dashboard")}>
+              Dashboard
             </button>
           </div>
         </div>

@@ -1,4 +1,4 @@
-﻿import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { Settings } from "lucide-react";
 
@@ -6,7 +6,6 @@ const TABS: { path: string; label: string }[] = [
   { path: "/surahs", label: "Surahs" },
   { path: "/juz", label: "Juz'" },
   { path: "/dashboard", label: "Dashboard" },
-  { path: "/log", label: "Log" },
 ];
 
 export const TopNavHeader: React.FC = () => {

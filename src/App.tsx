@@ -1,4 +1,4 @@
-﻿import React, { useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import type { MadaniDataset } from "./types/quran";
 import type {
@@ -22,7 +22,6 @@ import { TabPagerTrack } from "./components/TabPagerTrack";
 import { SurahsPage } from "./pages/SurahsPage";
 import { SurahViewPage } from "./pages/SurahViewPage";
 import { JuzPage } from "./pages/JuzPage";
-import { DailyLogPage } from "./pages/DailyLogPage";
 import { DashboardPage } from "./pages/DashboardPage";
 import { MushafPageView } from "./pages/MushafPageView";
 import { ReviewPage } from "./pages/ReviewPage";
@@ -226,33 +225,6 @@ export const App: React.FC = () => {
     });
   };
 
-  const handleApplyBulkDailyLog = (
-    dateKey: string,
-    verseKeys: string[],
-    mode: "log" | "clear"
-  ) => {
-    if (verseKeys.length === 0) return;
-    const nowIso = new Date().toISOString();
-
-    setAppState((prev) => {
-      const updates: Record<string, MasteryLevel | null> = {};
-      for (const verseKey of verseKeys) {
-        if (mode === "clear") {
-          updates[verseKey] = null;
-        } else {
-          const existing = prev.progressByVerse[verseKey]?.status;
-          updates[verseKey] =
-            existing === "weak" || existing === "shaky" || existing === "solid"
-              ? existing
-              : "unmemorized";
-        }
-      }
-      return {
-        ...prev,
-        dailyLogsByDate: upsertDailyLogVerses(prev.dailyLogsByDate, dateKey, updates, nowIso),
-      };
-    });
-  };
 
   const handleSaveDailyNote = (dateKey: string, note: string) => {
     const nowIso = new Date().toISOString();
@@ -350,21 +322,7 @@ export const App: React.FC = () => {
         />
       ),
     },
-    {
-      path: "/log",
-      render: () => (
-        <DailyLogPage
-          dataset={dataset}
-          progressByVerse={appState.progressByVerse}
-          dailyLogsByDate={appState.dailyLogsByDate}
-          defaultAyatVisibility={appState.defaultAyatVisibility}
-          arabicScriptMode={appState.arabicScriptMode}
-          onToggleQuickLog={handleToggleQuickLog}
-          onApplyBulkDailyLog={handleApplyBulkDailyLog}
-          onSaveVerseStatus={handleSaveVerseStatus}
-        />
-      ),
-    },
+
   ];
 
   return (
@@ -391,7 +349,7 @@ export const App: React.FC = () => {
               }
             />
             <Route path="/juz" element={<TabPagerTrack tabs={primaryTabs} />} />
-            <Route path="/log" element={<TabPagerTrack tabs={primaryTabs} />} />
+            <Route path="/log" element={<Navigate to="/dashboard" replace />} />
             <Route path="/dashboard" element={<TabPagerTrack tabs={primaryTabs} />} />
             <Route
               path="/review"

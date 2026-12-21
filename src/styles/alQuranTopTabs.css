@@ -1,4 +1,4 @@
-﻿/* Isolated Al-Quran top-tab & emerald-ring visual styling derived from reference screenshot.
+/* Isolated Al-Quran top-tab & emerald-ring visual styling derived from reference screenshot.
  * Approximate hex/rgb values are visual samples; existing routes, state, and PWA invariants stay intact.
  */
 :root[data-ui-variant="al-quran"] {
@@ -111,7 +111,7 @@
 
 .top-nav-tabs {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(3, 1fr);
   gap: 4px;
 }
 
