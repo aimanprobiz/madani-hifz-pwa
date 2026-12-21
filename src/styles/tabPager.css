@@ -29,6 +29,17 @@
   padding-inline: 1px;
 }
 
+.tab-pager-panel.is-inactive {
+  height: 0;
+  overflow: hidden;
+}
+
+.tab-pager-track.is-dragging .tab-pager-panel.is-inactive {
+  height: auto;
+  max-height: calc(100dvh - var(--top-nav-height, 108px));
+  overflow: hidden;
+}
+
 .tab-pager-placeholder {
   min-height: 40dvh;
 }
