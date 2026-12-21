@@ -1,0 +1,37 @@
+﻿:root {
+  --app-vh: 100dvh;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+html,
+body,
+#root {
+  min-height: var(--app-vh);
+  overscroll-behavior-y: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button,
+[role="button"],
+nav,
+header {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+input,
+textarea,
+[contenteditable="true"],
+.selectable-verse {
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.pwa-bottom-safe {
+  padding-bottom: calc(var(--safe-bottom) + 12px);
+}
+
+.pwa-top-safe {
+  padding-top: var(--safe-top);
+}

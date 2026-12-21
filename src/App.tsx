@@ -326,6 +326,8 @@ export const App: React.FC = () => {
       render: () => (
         <JuzPage
           dataset={dataset}
+          dailyLogsByDate={appState.dailyLogsByDate}
+          onToggleQuickLog={handleToggleQuickLog}
           progressByVerse={appState.progressByVerse}
           defaultAyatVisibility={appState.defaultAyatVisibility}
           onSaveVerseStatus={handleSaveVerseStatus}
@@ -378,6 +380,8 @@ export const App: React.FC = () => {
               element={
                 <SurahViewPage
                   dataset={dataset}
+                  dailyLogsByDate={appState.dailyLogsByDate}
+                  onToggleQuickLog={handleToggleQuickLog}
                   progressByVerse={appState.progressByVerse}
                   defaultAyatVisibility={appState.defaultAyatVisibility}
                   onSaveVerseStatus={handleSaveVerseStatus}
@@ -406,6 +410,8 @@ export const App: React.FC = () => {
               element={
                 <MushafPageView
                   dataset={dataset}
+                  dailyLogsByDate={appState.dailyLogsByDate}
+                  onToggleQuickLog={handleToggleQuickLog}
                   progressByVerse={appState.progressByVerse}
                   defaultAyatVisibility={appState.defaultAyatVisibility}
                   arabicScriptMode={appState.arabicScriptMode}
@@ -441,6 +447,7 @@ export const App: React.FC = () => {
   );
 };
 export default App;
+
 
 
 

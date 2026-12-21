@@ -1,67 +1,58 @@
-import React, { useMemo, useState } from "react";
+﻿import React, { useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { ArrowLeft, BookOpen, Check, CheckCheck, RotateCcw } from "lucide-react";
+import { ArrowLeft, BookOpen, CalendarCheck, Check, CheckCheck, RotateCcw } from "lucide-react";
 import type { MadaniDataset } from "../types/quran";
-import type { ArabicScriptMode, AyatVisibilityMode, MasteryLevel, VerseProgressRecord } from "../types/memorization";
+import type {
+  ArabicScriptMode,
+  AyatVisibilityMode,
+  GradedMasteryLevel,
+  MasteryLevel,
+  VerseProgressRecord,
+} from "../types/memorization";
+import type { DailyLogEntry } from "../types/dailyLog";
 import { computeMasteryAggregate } from "../domain/masteryRollup";
 import { findVerseSlotAcrossDataset, getAdjacentVerseKey } from "../domain/verseNavigation";
 import { useSwipeBack } from "../hooks/useSwipeBack";
+import { useTodayKey } from "../hooks/useTodayKey";
 import { ProgressBar } from "../components/ProgressBar";
+import { VerseBoxGrid } from "../components/VerseBoxGrid";
 import { VerseStatusSheet } from "../components/VerseStatusSheet";
 
 interface JuzPageProps {
   dataset: MadaniDataset;
   progressByVerse: Record<string, VerseProgressRecord>;
+  dailyLogsByDate: Record<string, DailyLogEntry>;
   defaultAyatVisibility: AyatVisibilityMode;
   arabicScriptMode: ArabicScriptMode;
-  onSaveVerseStatus: (verseKey: string, status: MasteryLevel, note: string) => void;
-  onApplyBulkStatus: (verseKeys: string[], status: MasteryLevel) => void;
-}
-
-function getBoxStyle(status: MasteryLevel): React.CSSProperties {
-  if (status === "weak") {
-    return {
-      backgroundColor: "color-mix(in srgb, var(--mastery-weak) 16%, var(--bg-surface))",
-      borderColor: "var(--mastery-weak)",
-      color: "var(--text-primary)",
-    };
-  }
-  if (status === "shaky") {
-    return {
-      backgroundColor: "color-mix(in srgb, var(--mastery-shaky) 18%, var(--bg-surface))",
-      borderColor: "var(--mastery-shaky)",
-      color: "var(--text-primary)",
-    };
-  }
-  if (status === "solid") {
-    return {
-      backgroundColor: "color-mix(in srgb, var(--mastery-solid) 16%, var(--bg-surface))",
-      borderColor: "var(--mastery-solid)",
-      color: "var(--text-primary)",
-    };
-  }
-  return {
-    backgroundColor: "var(--mastery-unmem-bg)",
-    borderColor: "var(--mastery-unmem-border)",
-    color: "var(--mastery-unmem-text)",
-  };
+  onSaveVerseStatus: (verseKey: string, status: MasteryLevel, note: string, dateKey?: string) => void;
+  onApplyBulkStatus: (verseKeys: string[], status: MasteryLevel, dateKey?: string) => void;
+  onToggleQuickLog: (dateKey: string, verseKey: string, strength?: GradedMasteryLevel) => void;
 }
 
 export const JuzPage: React.FC<JuzPageProps> = ({
   dataset,
   progressByVerse,
+  dailyLogsByDate,
   defaultAyatVisibility,
   arabicScriptMode,
   onSaveVerseStatus,
   onApplyBulkStatus,
+  onToggleQuickLog,
 }) => {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
+  const todayKey = useTodayKey();
   const [bulkOpen, setBulkOpen] = useState(false);
 
   const selectedJuzParam = searchParams.get("juz");
   const activeJuzNumber = selectedJuzParam ? Number(selectedJuzParam) : null;
+  const quickLogMode = searchParams.get("log") === "1";
   const [focusedPageNumber, setFocusedPageNumber] = useState<number | null>(null);
+
+  const loggedTodaySet = useMemo(
+    () => new Set(dailyLogsByDate[todayKey]?.loggedVerseKeys ?? []),
+    [dailyLogsByDate, todayKey]
+  );
 
   React.useEffect(() => {
     setFocusedPageNumber(null);
@@ -102,6 +93,18 @@ export const JuzPage: React.FC<JuzPageProps> = ({
     [dataset, activeVerseKey]
   );
 
+  const toggleQuickLogMode = () => {
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        if (prev.get("log") === "1") next.delete("log");
+        else next.set("log", "1");
+        return next;
+      },
+      { replace: true }
+    );
+  };
+
   const handleNavigateVerse = (targetVerseKey: string) => {
     const next = new URLSearchParams(searchParams);
     next.set("verse", targetVerseKey);
@@ -119,7 +122,7 @@ export const JuzPage: React.FC<JuzPageProps> = ({
   };
 
   const handleBulkSelect = (keys: string[], status: MasteryLevel) => {
-    onApplyBulkStatus(keys, status);
+    onApplyBulkStatus(keys, status, status === "unmemorized" ? undefined : todayKey);
     setBulkOpen(false);
   };
 
@@ -132,7 +135,7 @@ export const JuzPage: React.FC<JuzPageProps> = ({
         onTouchStart={swipeHandlers.onTouchStart}
         onTouchEnd={swipeHandlers.onTouchEnd}
       >
-        <div className="row-between">
+        <div className="row-between" style={{ gap: "6px", flexWrap: "wrap" }}>
           <button
             type="button"
             className="btn ed-apply-all-btn"
@@ -141,6 +144,17 @@ export const JuzPage: React.FC<JuzPageProps> = ({
           >
             <ArrowLeft size={15} />
             <span>All Juz&apos;</span>
+          </button>
+
+          <button
+            type="button"
+            className={`btn ed-apply-all-btn ${quickLogMode ? "btn-primary" : ""}`}
+            style={{ minHeight: "38px", padding: "6px 12px", fontSize: "12px" }}
+            aria-pressed={quickLogMode}
+            onClick={toggleQuickLogMode}
+          >
+            <CalendarCheck size={15} />
+            <span>{quickLogMode ? "Quick Log" : "Log Today"}</span>
           </button>
 
           <button
@@ -173,6 +187,7 @@ export const JuzPage: React.FC<JuzPageProps> = ({
               </h1>
               <div style={{ fontSize: "12px" }} className="muted">
                 {juz.surahRangeLabel} · Pages {juz.startPage}–{juz.endPage}
+                {quickLogMode && ` · Auto-logging to ${todayKey}`}
               </div>
             </div>
             <div style={{ textAlign: "right" }}>
@@ -281,7 +296,6 @@ export const JuzPage: React.FC<JuzPageProps> = ({
                       {page.banners.map((b) => b.nameTransliterated).join(", ")}
                     </span>
                   </div>
-
                 </div>
 
                 <div style={{ marginBottom: "10px" }}>
@@ -293,30 +307,27 @@ export const JuzPage: React.FC<JuzPageProps> = ({
                   />
                 </div>
 
-                <div className="verse-box-grid">
-                  {page.verses.map((slot) => {
-                    const rec = progressByVerse[slot.verseKey];
-                    const status: MasteryLevel = rec?.status ?? "unmemorized";
-                    return (
-                      <button
-                        key={slot.verseKey}
-                        type="button"
-                        className="verse-box"
-                        style={getBoxStyle(status)}
-                        onClick={() => {
+                <VerseBoxGrid
+                  banners={[]}
+                  verses={page.verses}
+                  progressByVerse={progressByVerse}
+                  onSelectVerse={(verseKey) => {
+                    setFocusedPageNumber(page.pageNumber);
+                    const next = new URLSearchParams(searchParams);
+                    next.set("juz", String(juz.juzNumber));
+                    next.set("verse", verseKey);
+                    setSearchParams(next);
+                  }}
+                  loggedTodaySet={quickLogMode ? loggedTodaySet : undefined}
+                  onToggleQuickLog={
+                    quickLogMode
+                      ? (verseKey) => {
                           setFocusedPageNumber(page.pageNumber);
-                          setSearchParams({ juz: String(juz.juzNumber), verse: slot.verseKey });
-                        }}
-                        aria-label={`Verse ${slot.verseKey}, status ${status}`}
-                      >
-                        <span style={{ fontSize: "14px", fontWeight: 700, lineHeight: 1.1 }}>
-                          {slot.verseNumber}
-                        </span>
-                        <span style={{ fontSize: "10px", opacity: 0.85 }}>{slot.verseKey}</span>
-                      </button>
-                    );
-                  })}
-                </div>
+                          onToggleQuickLog(todayKey, verseKey, "weak");
+                        }
+                      : undefined
+                  }
+                />
               </div>
             );
           })}
@@ -330,7 +341,9 @@ export const JuzPage: React.FC<JuzPageProps> = ({
           prevVerseKey={prevVerseKey}
           nextVerseKey={nextVerseKey}
           onNavigateVerse={handleNavigateVerse}
-          onSaveStatus={onSaveVerseStatus}
+          onSaveStatus={(verseKey, status, note) =>
+            onSaveVerseStatus(verseKey, status, note, todayKey)
+          }
         />
       </div>
     );
@@ -414,3 +427,4 @@ export const JuzPage: React.FC<JuzPageProps> = ({
     </div>
   );
 };
+

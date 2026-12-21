@@ -1,11 +1,19 @@
 ﻿import React, { useMemo, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { CheckCheck, ChevronLeft, ChevronRight, Grid, RotateCcw } from "lucide-react";
+import { CalendarCheck, CheckCheck, ChevronLeft, ChevronRight, Grid, RotateCcw } from "lucide-react";
 import type { MadaniDataset } from "../types/quran";
-import type { ArabicScriptMode, AyatVisibilityMode, MasteryLevel, VerseProgressRecord } from "../types/memorization";
+import type {
+  ArabicScriptMode,
+  AyatVisibilityMode,
+  GradedMasteryLevel,
+  MasteryLevel,
+  VerseProgressRecord,
+} from "../types/memorization";
+import type { DailyLogEntry } from "../types/dailyLog";
 import { computeMasteryAggregate } from "../domain/masteryRollup";
 import { findVerseSlotAcrossDataset, getAdjacentVerseKey } from "../domain/verseNavigation";
 import { useSwipeBack } from "../hooks/useSwipeBack";
+import { useTodayKey } from "../hooks/useTodayKey";
 import { ProgressBar } from "../components/ProgressBar";
 import { VerseBoxGrid } from "../components/VerseBoxGrid";
 import { VerseStatusSheet } from "../components/VerseStatusSheet";
@@ -13,25 +21,37 @@ import { VerseStatusSheet } from "../components/VerseStatusSheet";
 interface MushafPageViewProps {
   dataset: MadaniDataset;
   progressByVerse: Record<string, VerseProgressRecord>;
+  dailyLogsByDate: Record<string, DailyLogEntry>;
   defaultAyatVisibility: AyatVisibilityMode;
   arabicScriptMode: ArabicScriptMode;
-  onSaveVerseStatus: (verseKey: string, status: MasteryLevel, note: string) => void;
-  onApplyBulkStatus: (verseKeys: string[], status: MasteryLevel) => void;
+  onSaveVerseStatus: (verseKey: string, status: MasteryLevel, note: string, dateKey?: string) => void;
+  onApplyBulkStatus: (verseKeys: string[], status: MasteryLevel, dateKey?: string) => void;
+  onToggleQuickLog: (dateKey: string, verseKey: string, strength?: GradedMasteryLevel) => void;
 }
 
 export const MushafPageView: React.FC<MushafPageViewProps> = ({
   dataset,
   progressByVerse,
+  dailyLogsByDate,
   defaultAyatVisibility,
   arabicScriptMode,
   onSaveVerseStatus,
   onApplyBulkStatus,
+  onToggleQuickLog,
 }) => {
   const { pageNumber } = useParams<{ pageNumber: string }>();
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
+  const todayKey = useTodayKey();
   const swipeHandlers = useSwipeBack(true);
   const [bulkOpen, setBulkOpen] = useState(false);
+
+  const quickLogMode = searchParams.get("log") === "1";
+
+  const loggedTodaySet = useMemo(
+    () => new Set(dailyLogsByDate[todayKey]?.loggedVerseKeys ?? []),
+    [dailyLogsByDate, todayKey]
+  );
 
   const parsedPage = Math.min(604, Math.max(1, Number(pageNumber) || 1));
   const pageData = dataset.pages[parsedPage - 1] ?? dataset.pages[0];
@@ -57,6 +77,18 @@ export const MushafPageView: React.FC<MushafPageViewProps> = ({
     [dataset, activeVerseKey]
   );
 
+  const toggleQuickLogMode = () => {
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        if (prev.get("log") === "1") next.delete("log");
+        else next.set("log", "1");
+        return next;
+      },
+      { replace: true }
+    );
+  };
+
   const handleOpenVerse = (verseKey: string) => {
     const next = new URLSearchParams(searchParams);
     next.set("verse", verseKey);
@@ -70,7 +102,7 @@ export const MushafPageView: React.FC<MushafPageViewProps> = ({
   };
 
   const handleBulkPick = (status: MasteryLevel) => {
-    onApplyBulkStatus(pageVerseKeys, status);
+    onApplyBulkStatus(pageVerseKeys, status, status === "unmemorized" ? undefined : todayKey);
     setBulkOpen(false);
   };
 
@@ -90,6 +122,7 @@ export const MushafPageView: React.FC<MushafPageViewProps> = ({
               </h1>
               <div style={{ fontSize: "12px" }} className="muted">
                 Madani 1440 · Juz&apos; {pageData.juzNumbers.join(", ")} · {pageData.verses.length} verses
+                {quickLogMode && ` · Auto-logging to ${todayKey}`}
               </div>
             </div>
           </div>
@@ -113,7 +146,7 @@ export const MushafPageView: React.FC<MushafPageViewProps> = ({
           ariaLabel={`Page ${pageData.pageNumber} mastery progress`}
         />
 
-        <div className="row-between" style={{ marginTop: "12px" }}>
+        <div className="row-between" style={{ marginTop: "12px", gap: "6px", flexWrap: "wrap" }}>
           <button
             type="button"
             className="btn"
@@ -122,7 +155,18 @@ export const MushafPageView: React.FC<MushafPageViewProps> = ({
             onClick={() => navigate(`/page/${Math.max(1, pageData.pageNumber - 1)}`)}
           >
             <ChevronLeft size={15} />
-            <span>Prev Page</span>
+            <span>Prev</span>
+          </button>
+
+          <button
+            type="button"
+            className={`btn ${quickLogMode ? "btn-primary" : ""}`}
+            style={{ minHeight: "38px", fontSize: "12px" }}
+            aria-pressed={quickLogMode}
+            onClick={toggleQuickLogMode}
+          >
+            <CalendarCheck size={15} />
+            <span>{quickLogMode ? "Quick Log" : "Log Today"}</span>
           </button>
 
           <button
@@ -142,7 +186,7 @@ export const MushafPageView: React.FC<MushafPageViewProps> = ({
             disabled={pageData.pageNumber >= 604}
             onClick={() => navigate(`/page/${Math.min(604, pageData.pageNumber + 1)}`)}
           >
-            <span>Next Page</span>
+            <span>Next</span>
             <ChevronRight size={15} />
           </button>
         </div>
@@ -201,6 +245,12 @@ export const MushafPageView: React.FC<MushafPageViewProps> = ({
           verses={pageData.verses}
           progressByVerse={progressByVerse}
           onSelectVerse={handleOpenVerse}
+          loggedTodaySet={quickLogMode ? loggedTodaySet : undefined}
+          onToggleQuickLog={
+            quickLogMode
+              ? (verseKey) => onToggleQuickLog(todayKey, verseKey, "weak")
+              : undefined
+          }
         />
       </div>
 
@@ -208,14 +258,15 @@ export const MushafPageView: React.FC<MushafPageViewProps> = ({
         verseSlot={selectedSlot}
         record={selectedSlot ? progressByVerse[selectedSlot.verseKey] : undefined}
         defaultAyatVisibility={defaultAyatVisibility}
-          arabicScriptMode={arabicScriptMode}
+        arabicScriptMode={arabicScriptMode}
         prevVerseKey={prevVerseKey}
         nextVerseKey={nextVerseKey}
         onNavigateVerse={handleNavigateVerse}
-        onSaveStatus={onSaveVerseStatus}
+        onSaveStatus={(verseKey, status, note) =>
+          onSaveVerseStatus(verseKey, status, note, todayKey)
+        }
       />
     </div>
   );
 };
-
 

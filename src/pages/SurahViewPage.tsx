@@ -1,9 +1,11 @@
-import { useScrollToTopOnKey } from "../hooks/useScrollToTopOnKey";
+﻿import { useScrollToTopOnKey } from "../hooks/useScrollToTopOnKey";
+import { useTodayKey } from "../hooks/useTodayKey";
 import React, { useMemo, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { ArrowLeft, BookOpen, CheckCheck, Layers, RotateCcw } from "lucide-react";
+import { ArrowLeft, BookOpen, CalendarCheck, CheckCheck, Layers, RotateCcw } from "lucide-react";
 import type { MadaniDataset, PageVerseSlot } from "../types/quran";
-import type { ArabicScriptMode, AyatVisibilityMode, MasteryLevel, VerseProgressRecord } from "../types/memorization";
+import type { ArabicScriptMode, AyatVisibilityMode, GradedMasteryLevel, MasteryLevel, VerseProgressRecord } from "../types/memorization";
+import type { DailyLogEntry } from "../types/dailyLog";
 import { computeMasteryAggregate } from "../domain/masteryRollup";
 import { findVerseSlotAcrossDataset, getAdjacentVerseKey } from "../domain/verseNavigation";
 import { ProgressBar } from "../components/ProgressBar";
@@ -13,10 +15,12 @@ import { VerseStatusSheet } from "../components/VerseStatusSheet";
 interface SurahViewPageProps {
   dataset: MadaniDataset;
   progressByVerse: Record<string, VerseProgressRecord>;
+  dailyLogsByDate: Record<string, DailyLogEntry>;
   defaultAyatVisibility: AyatVisibilityMode;
   arabicScriptMode: ArabicScriptMode;
-  onSaveVerseStatus: (verseKey: string, status: MasteryLevel, note: string) => void;
-  onApplyBulkStatus: (verseKeys: string[], status: MasteryLevel) => void;
+  onSaveVerseStatus: (verseKey: string, status: MasteryLevel, note: string, dateKey?: string) => void;
+  onApplyBulkStatus: (verseKeys: string[], status: MasteryLevel, dateKey?: string) => void;
+  onToggleQuickLog: (dateKey: string, verseKey: string, strength?: GradedMasteryLevel) => void;
 }
 
 interface SurahPageSection {
@@ -29,17 +33,27 @@ interface SurahPageSection {
 export const SurahViewPage: React.FC<SurahViewPageProps> = ({
   dataset,
   progressByVerse,
+  dailyLogsByDate,
   defaultAyatVisibility,
   arabicScriptMode,
   onSaveVerseStatus,
   onApplyBulkStatus,
+  onToggleQuickLog,
 }) => {
   const { surahNumber } = useParams<{ surahNumber: string }>();
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
+  const todayKey = useTodayKey();
   const [bulkOpen, setBulkOpen] = useState(false);
   const [openSectionPage, setOpenSectionPage] = useState<number | null>(null);
   const [focusedPageNumber, setFocusedPageNumber] = useState<number | null>(null);
+
+  const quickLogMode = searchParams.get("log") === "1";
+
+  const loggedTodaySet = useMemo(
+    () => new Set(dailyLogsByDate[todayKey]?.loggedVerseKeys ?? []),
+    [dailyLogsByDate, todayKey]
+  );
 
   const parsedSurahNum = Math.min(114, Math.max(1, Number(surahNumber) || 1));
   React.useEffect(() => {
@@ -95,6 +109,18 @@ export const SurahViewPage: React.FC<SurahViewPageProps> = ({
     [dataset, activeVerseKey]
   );
 
+  const toggleQuickLogMode = () => {
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        if (prev.get("log") === "1") next.delete("log");
+        else next.set("log", "1");
+        return next;
+      },
+      { replace: true }
+    );
+  };
+
   const handleOpenVerse = (verseKey: string) => {
     const pageNum = dataset.verseToPage[verseKey];
     if (typeof pageNum === "number") {
@@ -112,12 +138,12 @@ export const SurahViewPage: React.FC<SurahViewPageProps> = ({
   };
 
   const handleBulkPick = (status: MasteryLevel) => {
-    onApplyBulkStatus(allSurahVerseKeys, status);
+    onApplyBulkStatus(allSurahVerseKeys, status, status === "unmemorized" ? undefined : todayKey);
     setBulkOpen(false);
   };
 
   const handleSectionBulkPick = (section: SurahPageSection, status: MasteryLevel) => {
-    onApplyBulkStatus(section.verseKeys, status);
+    onApplyBulkStatus(section.verseKeys, status, status === "unmemorized" ? undefined : todayKey);
     setOpenSectionPage(null);
   };
 
@@ -126,7 +152,7 @@ export const SurahViewPage: React.FC<SurahViewPageProps> = ({
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
       <div className="card ed-surah-card" style={{ borderTop: `3px solid ${surahAggregate.colorHex}` }}>
-        <div className="row-between" style={{ marginBottom: "8px", gap: "8px" }}>
+        <div className="row-between" style={{ marginBottom: "8px", gap: "6px", flexWrap: "wrap" }}>
           <button
             type="button"
             className="btn ed-apply-all-btn"
@@ -134,6 +160,16 @@ export const SurahViewPage: React.FC<SurahViewPageProps> = ({
           >
             <ArrowLeft size={14} />
             <span>Surahs</span>
+          </button>
+
+          <button
+            type="button"
+            className={`btn ed-apply-all-btn ${quickLogMode ? "btn-primary" : ""}`}
+            aria-pressed={quickLogMode}
+            onClick={toggleQuickLogMode}
+          >
+            <CalendarCheck size={14} />
+            <span>{quickLogMode ? "Quick Log" : "Log Today"}</span>
           </button>
 
           <button
@@ -170,6 +206,7 @@ export const SurahViewPage: React.FC<SurahViewPageProps> = ({
           <div style={{ fontSize: "12px" }} className="muted">
             {surah.nameEnglish} · Pages {surah.startPage}–{surah.endPage} · Juz&apos;{" "}
             {surah.juzNumbers.join(", ")}
+            {quickLogMode && ` · Auto-logging to ${todayKey} (tap box to log, eye to grade)`}
           </div>
         </div>
 
@@ -202,8 +239,6 @@ export const SurahViewPage: React.FC<SurahViewPageProps> = ({
             <strong style={{ color: "var(--mastery-solid)" }}>{surahAggregate.solidCount}</strong>
           </div>
         </div>
-
-
 
         {bulkOpen && (
           <div
@@ -259,7 +294,8 @@ export const SurahViewPage: React.FC<SurahViewPageProps> = ({
         return (
           <section
             key={section.pageNumber}
-            className="card ed-page-section" aria-label={`Mushaf Page ${section.pageNumber} verses for ${surah.nameTransliterated}`}
+            className="card ed-page-section"
+            aria-label={`Mushaf Page ${section.pageNumber} verses for ${surah.nameTransliterated}`}
             style={{ borderLeft: `4px solid ${secAgg.colorHex}` }}
           >
             <div className="row-between" style={{ marginBottom: "10px", gap: "8px" }}>
@@ -291,7 +327,12 @@ export const SurahViewPage: React.FC<SurahViewPageProps> = ({
 
                 <span
                   className={`pill ${secAgg.completionPercent === 0 ? "ed-pct-pill" : ""}`}
-                  style={{ color: secAgg.completionPercent === 0 ? "var(--text-muted)" : secAgg.colorHex, border: `1px solid ${secAgg.borderHex}`, background: secAgg.softBgHex, fontSize: "11px" }}
+                  style={{
+                    color: secAgg.completionPercent === 0 ? "var(--text-muted)" : secAgg.colorHex,
+                    border: `1px solid ${secAgg.borderHex}`,
+                    background: secAgg.softBgHex,
+                    fontSize: "11px",
+                  }}
                 >
                   {secAgg.completionPercent}%
                 </span>
@@ -350,6 +391,12 @@ export const SurahViewPage: React.FC<SurahViewPageProps> = ({
               verses={section.verses}
               progressByVerse={progressByVerse}
               onSelectVerse={handleOpenVerse}
+              loggedTodaySet={quickLogMode ? loggedTodaySet : undefined}
+              onToggleQuickLog={
+                quickLogMode
+                  ? (verseKey) => onToggleQuickLog(todayKey, verseKey, "weak")
+                  : undefined
+              }
             />
           </section>
         );
@@ -359,14 +406,15 @@ export const SurahViewPage: React.FC<SurahViewPageProps> = ({
         verseSlot={selectedSlot}
         record={selectedSlot ? progressByVerse[selectedSlot.verseKey] : undefined}
         defaultAyatVisibility={defaultAyatVisibility}
-          arabicScriptMode={arabicScriptMode}
+        arabicScriptMode={arabicScriptMode}
         prevVerseKey={prevVerseKey}
         nextVerseKey={nextVerseKey}
         onNavigateVerse={handleNavigateVerse}
-        onSaveStatus={onSaveVerseStatus}
+        onSaveStatus={(verseKey, status, note) =>
+          onSaveVerseStatus(verseKey, status, note, todayKey)
+        }
       />
     </div>
   );
 };
-
 

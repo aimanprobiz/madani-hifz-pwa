@@ -1,4 +1,4 @@
-﻿import React, { useMemo } from "react";
+import React, { useMemo } from "react";
 import { Eye, Layers } from "lucide-react";
 import type { PageVerseSlot, SurahInfo } from "../types/quran";
 import type { GradedMasteryLevel, MasteryLevel, VerseProgressRecord } from "../types/memorization";
@@ -37,7 +37,7 @@ function getStyle(status: MasteryLevel, isLoggedToday: boolean): React.CSSProper
       borderColor: masteryTint
         ? `color-mix(in srgb, ${masteryTint} 45%, var(--border-subtle))`
         : "var(--mastery-unmem-border)",
-      borderStyle: "dashed",
+      borderStyle: "solid",
       borderWidth: "1.5px",
       opacity: masteryTint ? 0.86 : 0.75,
       color: "var(--text-primary)",
@@ -72,8 +72,9 @@ function getStyle(status: MasteryLevel, isLoggedToday: boolean): React.CSSProper
     };
   }
   return {
-    backgroundColor: "color-mix(in srgb, #111827 16%, var(--bg-surface))",
-    borderColor: "#111827",
+    backgroundColor: "color-mix(in srgb, var(--mastery-logged-unmem, #2563eb) 20%, var(--bg-surface))",
+    borderColor: "var(--mastery-logged-unmem, #2563eb)",
+    borderStyle: "solid",
     borderWidth: "2.5px",
     opacity: 1,
     color: "var(--text-primary)",

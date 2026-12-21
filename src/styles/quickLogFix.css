@@ -1,0 +1,4 @@
+﻿.ed-apply-all-btn.btn-primary,
+.btn.btn-primary[aria-pressed="true"] {
+  color: #ffffff;
+}

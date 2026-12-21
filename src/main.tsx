@@ -10,6 +10,7 @@ import "./styles/alQuranTopTabs.css";
 import "./styles/tabPager.css";
 import "./styles/optionAEditorialLight.css";
 import "./styles/extensionSlots.css";
+import "./styles/quickLogFix.css";
 
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
@@ -22,3 +23,5 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
     <App />
   </React.StrictMode>
 );
+
+

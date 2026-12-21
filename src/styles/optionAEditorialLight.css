@@ -1,4 +1,4 @@
-﻿/* Option A: Crisp Editorial Light — visible layout & hierarchy overrides for data-ui-variant="al-quran".
+/* Option A: Crisp Editorial Light — visible layout & hierarchy overrides for data-ui-variant="al-quran".
  * Preserves dark mode, warm-dark pack, routing, IndexedDB state, and URL-synced VerseStatusSheet.
  */
 :root[data-theme="light"][data-ui-variant="al-quran"] {
@@ -53,7 +53,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-[data-theme="light"][data-ui-variant="al-quran"] .ed-verse-box[data-mastery-status="unmemorized"] {
+[data-theme="light"][data-ui-variant="al-quran"] .ed-verse-box[data-mastery-status="unmemorized"]:not(.is-logged):not(.is-logged) {
   background-color: #ffffff !important;
   border-color: #e2e8f0 !important;
   border-style: solid !important;
