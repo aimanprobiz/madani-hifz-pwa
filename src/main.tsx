@@ -1,4 +1,4 @@
-import React from "react";
+﻿import React from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App";
 import "./styles/tokens.css";
@@ -11,6 +11,7 @@ import "./styles/tabPager.css";
 import "./styles/optionAEditorialLight.css";
 import "./styles/extensionSlots.css";
 import "./styles/quickLogFix.css";
+import "./styles/detailHero.css";
 
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {

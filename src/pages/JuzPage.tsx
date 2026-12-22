@@ -1,6 +1,6 @@
 ﻿import React, { useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { ArrowLeft, BookOpen, CalendarCheck, Check, CheckCheck, RotateCcw } from "lucide-react";
+import { Check, CheckCheck, Layers, RotateCcw } from "lucide-react";
 import type { MadaniDataset } from "../types/quran";
 import type {
   ArabicScriptMode,
@@ -14,6 +14,8 @@ import { computeMasteryAggregate } from "../domain/masteryRollup";
 import { findVerseSlotAcrossDataset, getAdjacentVerseKey } from "../domain/verseNavigation";
 import { useSwipeBack } from "../hooks/useSwipeBack";
 import { useTodayKey } from "../hooks/useTodayKey";
+import { DetailHeroHeader } from "../components/DetailHeroHeader";
+import { BackToTopButton } from "../components/BackToTopButton";
 import { ProgressBar } from "../components/ProgressBar";
 import { VerseBoxGrid } from "../components/VerseBoxGrid";
 import { VerseStatusSheet } from "../components/VerseStatusSheet";
@@ -42,12 +44,12 @@ export const JuzPage: React.FC<JuzPageProps> = ({
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const todayKey = useTodayKey();
-  const [bulkOpen, setBulkOpen] = useState(false);
 
   const selectedJuzParam = searchParams.get("juz");
   const activeJuzNumber = selectedJuzParam ? Number(selectedJuzParam) : null;
   const quickLogMode = searchParams.get("log") === "1";
   const [focusedPageNumber, setFocusedPageNumber] = useState<number | null>(null);
+  const [openSectionPage, setOpenSectionPage] = useState<number | null>(null);
 
   const loggedTodaySet = useMemo(
     () => new Set(dailyLogsByDate[todayKey]?.loggedVerseKeys ?? []),
@@ -56,6 +58,7 @@ export const JuzPage: React.FC<JuzPageProps> = ({
 
   React.useEffect(() => {
     setFocusedPageNumber(null);
+    setOpenSectionPage(null);
   }, [activeJuzNumber]);
   const swipeHandlers = useSwipeBack(activeJuzNumber !== null);
 
@@ -112,18 +115,20 @@ export const JuzPage: React.FC<JuzPageProps> = ({
   };
 
   const openFullScreenJuz = (juzNumber: number) => {
-    setBulkOpen(false);
     setSearchParams({ juz: String(juzNumber) });
   };
 
   const closeFullScreenJuz = () => {
-    setBulkOpen(false);
     navigate(-1);
   };
 
   const handleBulkSelect = (keys: string[], status: MasteryLevel) => {
     onApplyBulkStatus(keys, status, status === "unmemorized" ? undefined : todayKey);
-    setBulkOpen(false);
+  };
+
+  const handleSectionBulkPick = (pKeys: string[], status: MasteryLevel) => {
+    onApplyBulkStatus(pKeys, status, status === "unmemorized" ? undefined : todayKey);
+    setOpenSectionPage(null);
   };
 
   if (activeJuzEntry) {
@@ -135,153 +140,25 @@ export const JuzPage: React.FC<JuzPageProps> = ({
         onTouchStart={swipeHandlers.onTouchStart}
         onTouchEnd={swipeHandlers.onTouchEnd}
       >
-        <div className="row-between" style={{ gap: "6px", flexWrap: "wrap" }}>
-          <button
-            type="button"
-            className="btn ed-apply-all-btn"
-            style={{ minHeight: "38px", padding: "6px 12px", fontSize: "12px" }}
-            onClick={closeFullScreenJuz}
-          >
-            <ArrowLeft size={15} />
-            <span>All Juz&apos;</span>
-          </button>
-
-          <button
-            type="button"
-            className={`btn ed-apply-all-btn ${quickLogMode ? "btn-primary" : ""}`}
-            style={{ minHeight: "38px", padding: "6px 12px", fontSize: "12px" }}
-            aria-pressed={quickLogMode}
-            onClick={toggleQuickLogMode}
-          >
-            <CalendarCheck size={15} />
-            <span>{quickLogMode ? "Quick Log" : "Log Today"}</span>
-          </button>
-
-          <button
-            type="button"
-            className="btn ed-apply-all-btn"
-            style={{ minHeight: "38px", padding: "6px 12px", fontSize: "12px" }}
-            onClick={() => navigate(`/page/${focusedPageNumber ?? juz.startPage}`)}
-            aria-label={`Open Page View for Page ${focusedPageNumber ?? juz.startPage}`}
-          >
-            <BookOpen size={15} />
-            <span>Page View</span>
-          </button>
-
-          <button
-            type="button"
-            className="btn ed-apply-all-btn"
-            style={{ minHeight: "38px", padding: "6px 12px", fontSize: "12px" }}
-            onClick={() => setBulkOpen((prev) => !prev)}
-          >
-            <CheckCheck size={15} />
-            <span>Apply to All</span>
-          </button>
-        </div>
-
-        <div className="card ed-page-section" style={{ borderTop: `4px solid ${agg.colorHex}` }}>
-          <div className="row-between" style={{ marginBottom: "8px" }}>
-            <div>
-              <h1 style={{ margin: 0, fontSize: "20px", fontWeight: 700 }}>
-                Juz&apos; {juz.juzNumber} Progress
-              </h1>
-              <div style={{ fontSize: "12px" }} className="muted">
-                {juz.surahRangeLabel} · Pages {juz.startPage}–{juz.endPage}
-                {quickLogMode && ` · Auto-logging to ${todayKey}`}
-              </div>
-            </div>
-            <div style={{ textAlign: "right" }}>
-              <div style={{ fontSize: "18px", fontWeight: 800, color: agg.colorHex }}>
-                {agg.completionPercent}%
-              </div>
-              <div style={{ fontSize: "11px" }} className="muted">
-                {agg.memorizedCount} / {agg.totalVerses} verses
-              </div>
-            </div>
-          </div>
-
-          <ProgressBar
-            percent={agg.completionPercent}
-            colorHex={agg.colorHex}
-            height={9}
-            ariaLabel={`Juz ${juz.juzNumber} full progress`}
-          />
-
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(3, 1fr)",
-              gap: "8px",
-              marginTop: "12px",
-              fontSize: "12px",
-            }}
-          >
-            <div style={{ padding: "8px 10px", borderRadius: "10px", background: "var(--bg-surface-alt)" }}>
-              <div className="muted">Weak</div>
-              <strong style={{ color: "var(--mastery-weak)" }}>{agg.weakCount}</strong>
-            </div>
-            <div style={{ padding: "8px 10px", borderRadius: "10px", background: "var(--bg-surface-alt)" }}>
-              <div className="muted">Shaky</div>
-              <strong style={{ color: "var(--mastery-shaky)" }}>{agg.shakyCount}</strong>
-            </div>
-            <div style={{ padding: "8px 10px", borderRadius: "10px", background: "var(--bg-surface-alt)" }}>
-              <div className="muted">Solid</div>
-              <strong style={{ color: "var(--mastery-solid)" }}>{agg.solidCount}</strong>
-            </div>
-          </div>
-
-          {bulkOpen && (
-            <div
-              style={{
-                marginTop: "12px",
-                paddingTop: "12px",
-                borderTop: "1px solid var(--border-subtle)",
-                display: "grid",
-                gridTemplateColumns: "repeat(2, 1fr)",
-                gap: "8px",
-              }}
-            >
-              <button
-                type="button"
-                className="btn ed-apply-all-btn"
-                style={{ fontSize: "12px", borderColor: "var(--mastery-weak)", color: "var(--mastery-weak)" }}
-                onClick={() => handleBulkSelect(keys, "weak")}
-              >
-                Red (Weak)
-              </button>
-              <button
-                type="button"
-                className="btn ed-apply-all-btn"
-                style={{ fontSize: "12px", borderColor: "var(--mastery-shaky)", color: "var(--mastery-shaky)" }}
-                onClick={() => handleBulkSelect(keys, "shaky")}
-              >
-                Orange (Shaky)
-              </button>
-              <button
-                type="button"
-                className="btn ed-apply-all-btn"
-                style={{ fontSize: "12px", borderColor: "var(--mastery-solid)", color: "var(--mastery-solid)" }}
-                onClick={() => handleBulkSelect(keys, "solid")}
-              >
-                Green (Solid)
-              </button>
-              <button
-                type="button"
-                className="btn ed-apply-all-btn"
-                style={{ fontSize: "12px" }}
-                onClick={() => handleBulkSelect(keys, "unmemorized")}
-              >
-                <RotateCcw size={14} />
-                <span>Clear All</span>
-              </button>
-            </div>
-          )}
-        </div>
+        <DetailHeroHeader
+          topLabel={`Juz' ${juz.juzNumber}`}
+          title={`Juz' ${juz.juzNumber}`}
+          subtitle={`${juz.surahRangeLabel} · Pages ${juz.startPage}–${juz.endPage}`}
+          arabicLabel={`جزء ${juz.juzNumber}`}
+          agg={agg}
+          quickLogMode={quickLogMode}
+          pageViewAriaLabel={`Open Page View for Page ${focusedPageNumber ?? juz.startPage}`}
+          onBack={closeFullScreenJuz}
+          onToggleQuickLog={toggleQuickLogMode}
+          onOpenPageView={() => navigate(`/page/${focusedPageNumber ?? juz.startPage}`)}
+          onApplyBulkStatus={(status) => handleBulkSelect(keys, status)}
+        />
 
         <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
           {pagesInJuz.map((page) => {
             const pKeys = page.verses.map((v) => v.verseKey);
             const pAgg = computeMasteryAggregate(pKeys, progressByVerse);
+            const isSectionBulkOpen = openSectionPage === page.pageNumber;
 
             return (
               <div
@@ -289,14 +166,91 @@ export const JuzPage: React.FC<JuzPageProps> = ({
                 className="card ed-page-section"
                 style={{ borderLeft: `4px solid ${pAgg.colorHex}` }}
               >
-                <div className="row-between" style={{ marginBottom: "8px" }}>
-                  <div>
-                    <strong style={{ fontSize: "14px" }}>Page {page.pageNumber}</strong>
-                    <span style={{ fontSize: "11px", marginLeft: "8px" }} className="muted">
-                      {page.banners.map((b) => b.nameTransliterated).join(", ")}
+                <div className="row-between" style={{ marginBottom: "10px", gap: "8px" }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: "8px", minWidth: 0 }}>
+                    <Layers size={16} style={{ color: pAgg.colorHex, flexShrink: 0 }} />
+                    <div style={{ minWidth: 0 }}>
+                      <strong style={{ fontSize: "15px" }}>Page {page.pageNumber}</strong>
+                      <div style={{ fontSize: "11px" }} className="muted">
+                        {page.banners.map((b) => b.nameTransliterated).join(", ")} · {page.verses.length} verses
+                      </div>
+                    </div>
+                  </div>
+
+                  <div style={{ display: "flex", alignItems: "center", gap: "6px", flexShrink: 0 }}>
+                    <button
+                      type="button"
+                      className="btn ed-apply-all-btn"
+                      onClick={() =>
+                        setOpenSectionPage((prev) =>
+                          prev === page.pageNumber ? null : page.pageNumber
+                        )
+                      }
+                    >
+                      <CheckCheck size={13} />
+                      <span>Apply to All</span>
+                    </button>
+
+                    <span
+                      className={`pill ${pAgg.completionPercent === 0 ? "ed-pct-pill" : ""}`}
+                      style={{
+                        color: pAgg.completionPercent === 0 ? "var(--text-muted)" : pAgg.colorHex,
+                        border: `1px solid ${pAgg.borderHex}`,
+                        background: pAgg.softBgHex,
+                        fontSize: "11px",
+                      }}
+                    >
+                      {pAgg.completionPercent}%
                     </span>
                   </div>
                 </div>
+
+                {isSectionBulkOpen && (
+                  <div
+                    style={{
+                      marginBottom: "10px",
+                      paddingTop: "10px",
+                      borderTop: "1px solid var(--border-subtle)",
+                      display: "grid",
+                      gridTemplateColumns: "repeat(2, 1fr)",
+                      gap: "8px",
+                    }}
+                  >
+                    <button
+                      type="button"
+                      className="btn"
+                      style={{ fontSize: "12px", borderColor: "var(--mastery-weak)", color: "var(--mastery-weak)" }}
+                      onClick={() => handleSectionBulkPick(pKeys, "weak")}
+                    >
+                      Red (Weak)
+                    </button>
+                    <button
+                      type="button"
+                      className="btn"
+                      style={{ fontSize: "12px", borderColor: "var(--mastery-shaky)", color: "var(--mastery-shaky)" }}
+                      onClick={() => handleSectionBulkPick(pKeys, "shaky")}
+                    >
+                      Orange (Shaky)
+                    </button>
+                    <button
+                      type="button"
+                      className="btn"
+                      style={{ fontSize: "12px", borderColor: "var(--mastery-solid)", color: "var(--mastery-solid)" }}
+                      onClick={() => handleSectionBulkPick(pKeys, "solid")}
+                    >
+                      Green (Solid)
+                    </button>
+                    <button
+                      type="button"
+                      className="btn"
+                      style={{ fontSize: "12px" }}
+                      onClick={() => handleSectionBulkPick(pKeys, "unmemorized")}
+                    >
+                      <RotateCcw size={14} />
+                      <span>Clear All</span>
+                    </button>
+                  </div>
+                )}
 
                 <div style={{ marginBottom: "10px" }}>
                   <ProgressBar
@@ -345,6 +299,7 @@ export const JuzPage: React.FC<JuzPageProps> = ({
             onSaveVerseStatus(verseKey, status, note, todayKey)
           }
         />
+        <BackToTopButton />
       </div>
     );
   }
@@ -427,4 +382,3 @@ export const JuzPage: React.FC<JuzPageProps> = ({
     </div>
   );
 };
-

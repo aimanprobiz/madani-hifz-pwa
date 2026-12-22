@@ -2,13 +2,14 @@
 import { useTodayKey } from "../hooks/useTodayKey";
 import React, { useMemo, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { ArrowLeft, BookOpen, CalendarCheck, CheckCheck, Layers, RotateCcw } from "lucide-react";
+import { CheckCheck, Layers, RotateCcw } from "lucide-react";
 import type { MadaniDataset, PageVerseSlot } from "../types/quran";
 import type { ArabicScriptMode, AyatVisibilityMode, GradedMasteryLevel, MasteryLevel, VerseProgressRecord } from "../types/memorization";
 import type { DailyLogEntry } from "../types/dailyLog";
 import { computeMasteryAggregate } from "../domain/masteryRollup";
 import { findVerseSlotAcrossDataset, getAdjacentVerseKey } from "../domain/verseNavigation";
-import { ProgressBar } from "../components/ProgressBar";
+import { DetailHeroHeader } from "../components/DetailHeroHeader";
+import { BackToTopButton } from "../components/BackToTopButton";
 import { VerseBoxGrid } from "../components/VerseBoxGrid";
 import { VerseStatusSheet } from "../components/VerseStatusSheet";
 
@@ -44,7 +45,6 @@ export const SurahViewPage: React.FC<SurahViewPageProps> = ({
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
   const todayKey = useTodayKey();
-  const [bulkOpen, setBulkOpen] = useState(false);
   const [openSectionPage, setOpenSectionPage] = useState<number | null>(null);
   const [focusedPageNumber, setFocusedPageNumber] = useState<number | null>(null);
 
@@ -139,7 +139,6 @@ export const SurahViewPage: React.FC<SurahViewPageProps> = ({
 
   const handleBulkPick = (status: MasteryLevel) => {
     onApplyBulkStatus(allSurahVerseKeys, status, status === "unmemorized" ? undefined : todayKey);
-    setBulkOpen(false);
   };
 
   const handleSectionBulkPick = (section: SurahPageSection, status: MasteryLevel) => {
@@ -151,142 +150,19 @@ export const SurahViewPage: React.FC<SurahViewPageProps> = ({
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
-      <div className="card ed-surah-card" style={{ borderTop: `3px solid ${surahAggregate.colorHex}` }}>
-        <div className="row-between" style={{ marginBottom: "8px", gap: "6px", flexWrap: "wrap" }}>
-          <button
-            type="button"
-            className="btn ed-apply-all-btn"
-            onClick={() => navigate("/surahs")}
-          >
-            <ArrowLeft size={14} />
-            <span>Surahs</span>
-          </button>
-
-          <button
-            type="button"
-            className={`btn ed-apply-all-btn ${quickLogMode ? "btn-primary" : ""}`}
-            aria-pressed={quickLogMode}
-            onClick={toggleQuickLogMode}
-          >
-            <CalendarCheck size={14} />
-            <span>{quickLogMode ? "Quick Log" : "Log Today"}</span>
-          </button>
-
-          <button
-            type="button"
-            className="btn ed-apply-all-btn"
-            onClick={() => navigate(`/page/${focusedPageNumber ?? surah.startPage}`)}
-            aria-label={`Open Page View for Page ${focusedPageNumber ?? surah.startPage}`}
-          >
-            <BookOpen size={14} />
-            <span>Page View</span>
-          </button>
-
-          <button
-            type="button"
-            className="btn ed-apply-all-btn"
-            onClick={() => setBulkOpen((prev) => !prev)}
-          >
-            <CheckCheck size={14} />
-            <span>Apply to All</span>
-          </button>
-        </div>
-
-        <div style={{ marginBottom: "8px" }}>
-          <div style={{ display: "inline-flex", alignItems: "center", gap: "6px", fontSize: "12px" }} className="muted">
-            <BookOpen size={14} />
-            <span>
-              Surah {surah.number} · {surah.revelationType} · {allSurahVerseKeys.length} verses across{" "}
-              {pageSections.length} {pageSections.length === 1 ? "page" : "pages"}
-            </span>
-          </div>
-          <h1 style={{ margin: "4px 0 2px", fontSize: "20px", fontWeight: 700 }}>
-            {surah.nameTransliterated} · <span style={{ fontWeight: 600 }}>{surah.nameArabic}</span>
-          </h1>
-          <div style={{ fontSize: "12px" }} className="muted">
-            {surah.nameEnglish} · Pages {surah.startPage}–{surah.endPage} · Juz&apos;{" "}
-            {surah.juzNumbers.join(", ")}
-            {quickLogMode && ` · Auto-logging to ${todayKey} (tap box to log, eye to grade)`}
-          </div>
-        </div>
-
-        <ProgressBar
-          percent={surahAggregate.completionPercent}
-          colorHex={surahAggregate.colorHex}
-          height={9}
-          ariaLabel={`${surah.nameTransliterated} mastery progress`}
-        />
-
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(3, 1fr)",
-            gap: "8px",
-            marginTop: "12px",
-            fontSize: "12px",
-          }}
-        >
-          <div style={{ padding: "8px 10px", borderRadius: "10px", background: "var(--bg-surface-alt)" }}>
-            <div className="muted">Weak</div>
-            <strong style={{ color: "var(--mastery-weak)" }}>{surahAggregate.weakCount}</strong>
-          </div>
-          <div style={{ padding: "8px 10px", borderRadius: "10px", background: "var(--bg-surface-alt)" }}>
-            <div className="muted">Shaky</div>
-            <strong style={{ color: "var(--mastery-shaky)" }}>{surahAggregate.shakyCount}</strong>
-          </div>
-          <div style={{ padding: "8px 10px", borderRadius: "10px", background: "var(--bg-surface-alt)" }}>
-            <div className="muted">Solid</div>
-            <strong style={{ color: "var(--mastery-solid)" }}>{surahAggregate.solidCount}</strong>
-          </div>
-        </div>
-
-        {bulkOpen && (
-          <div
-            style={{
-              marginTop: "10px",
-              paddingTop: "10px",
-              borderTop: "1px solid var(--border-subtle)",
-              display: "grid",
-              gridTemplateColumns: "repeat(2, 1fr)",
-              gap: "8px",
-            }}
-          >
-            <button
-              type="button"
-              className="btn"
-              style={{ fontSize: "12px", borderColor: "var(--mastery-weak)", color: "var(--mastery-weak)" }}
-              onClick={() => handleBulkPick("weak")}
-            >
-              Red (Weak)
-            </button>
-            <button
-              type="button"
-              className="btn"
-              style={{ fontSize: "12px", borderColor: "var(--mastery-shaky)", color: "var(--mastery-shaky)" }}
-              onClick={() => handleBulkPick("shaky")}
-            >
-              Orange (Shaky)
-            </button>
-            <button
-              type="button"
-              className="btn"
-              style={{ fontSize: "12px", borderColor: "var(--mastery-solid)", color: "var(--mastery-solid)" }}
-              onClick={() => handleBulkPick("solid")}
-            >
-              Green (Solid)
-            </button>
-            <button
-              type="button"
-              className="btn"
-              style={{ fontSize: "12px" }}
-              onClick={() => handleBulkPick("unmemorized")}
-            >
-              <RotateCcw size={14} />
-              <span>Clear All</span>
-            </button>
-          </div>
-        )}
-      </div>
+      <DetailHeroHeader
+        topLabel={`Surah ${surah.number}`}
+        title={surah.nameTransliterated}
+        subtitle={`${surah.revelationType} · ${allSurahVerseKeys.length} verses · ${pageSections.length} ${pageSections.length === 1 ? "page" : "pages"}`}
+        arabicLabel={surah.nameArabic}
+        agg={surahAggregate}
+        quickLogMode={quickLogMode}
+        pageViewAriaLabel={`Open Page View for Page ${focusedPageNumber ?? surah.startPage}`}
+        onBack={() => navigate("/surahs")}
+        onToggleQuickLog={toggleQuickLogMode}
+        onOpenPageView={() => navigate(`/page/${focusedPageNumber ?? surah.startPage}`)}
+        onApplyBulkStatus={handleBulkPick}
+      />
 
       {pageSections.map((section) => {
         const secAgg = computeMasteryAggregate(section.verseKeys, progressByVerse);
@@ -414,7 +290,7 @@ export const SurahViewPage: React.FC<SurahViewPageProps> = ({
           onSaveVerseStatus(verseKey, status, note, todayKey)
         }
       />
+      <BackToTopButton />
     </div>
   );
 };
-
