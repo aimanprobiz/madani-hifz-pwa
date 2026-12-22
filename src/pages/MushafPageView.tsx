@@ -322,8 +322,6 @@ export const MushafPageView: React.FC<MushafPageViewProps> = ({
         open={hudOpen}
         pageNumber={pageData.pageNumber}
         quickLogMode={quickLogMode}
-        allLoggedToday={allLoggedToday}
-        onToggleLogAll={onApplyBulkDailyLog ? handleToggleLogAll : undefined}
         onToggleQuickLog={toggleQuickLogMode}
         onJumpPage={goToPage}
       />
@@ -343,6 +341,7 @@ export const MushafPageView: React.FC<MushafPageViewProps> = ({
     </div>
   );
 };
+
 
 
 
