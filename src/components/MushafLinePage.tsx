@@ -9,6 +9,7 @@ import type {
 import type { MushafPageLayoutPayload, MushafWordToken } from "../types/mushafLayout";
 import { fetchMushafPageLayout } from "../services/quranMushafApi";
 import { readMemoryMushafPage } from "../services/mushafPageCache";
+import { toArabicIndicDigits } from "../utils/arabicDigits";
 
 interface MushafLinePageProps {
   pageNumber: number;
@@ -17,18 +18,24 @@ interface MushafLinePageProps {
   progressByVerse: Record<string, VerseProgressRecord>;
   arabicScriptMode: ArabicScriptMode;
   loggedTodaySet?: Set<string>;
+  immersive?: boolean;
   onSelectVerse: (verseKey: string) => void;
   onToggleQuickLog?: (verseKey: string) => void;
   onSwitchToBoxes: () => void;
 }
 
 const BISMILLAH_TEXT = "بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ";
+const ACTIVE_MUSHAF_ID = 1441;
 
 function pickWordText(word: MushafWordToken, script: ArabicScriptMode): string {
-  if (script === "imlaei") {
-    return word.textImlaei || word.textUthmani || word.textQpcHafs;
-  }
-  return word.textQpcHafs || word.textUthmani || word.textImlaei;
+  const raw =
+    script === "imlaei"
+      ? word.textImlaei || word.textUthmani || word.textQpcHafs
+      : word.textQpcHafs || word.textUthmani || word.textImlaei;
+  const trimmed = raw.trim();
+  // Drop stray Latin glyph leaks (e.g., "Q" next to Rub' al-Hizb marker)
+  if (/^[A-Za-z]+$/.test(trimmed)) return "";
+  return trimmed;
 }
 
 export const MushafLinePage: React.FC<MushafLinePageProps> = ({
@@ -38,6 +45,7 @@ export const MushafLinePage: React.FC<MushafLinePageProps> = ({
   progressByVerse,
   arabicScriptMode,
   loggedTodaySet,
+  immersive = false,
   onSelectVerse,
   onToggleQuickLog,
   onSwitchToBoxes,
@@ -51,14 +59,18 @@ export const MushafLinePage: React.FC<MushafLinePageProps> = ({
   );
 
   const [payload, setPayload] = useState<MushafPageLayoutPayload | null>(() =>
-    readMemoryMushafPage(pageNumber, 1)
+    readMemoryMushafPage(pageNumber, ACTIVE_MUSHAF_ID)
   );
-  const [loading, setLoading] = useState<boolean>(() => !readMemoryMushafPage(pageNumber, 1));
+  const [loading, setLoading] = useState<boolean>(
+    () => !readMemoryMushafPage(pageNumber, ACTIVE_MUSHAF_ID)
+  );
   const [error, setError] = useState<string | null>(null);
 
   const loadPage = useCallback(
     async (targetPage: number, signal?: AbortSignal, forceRefresh = false) => {
-      const memHit = !forceRefresh ? readMemoryMushafPage(targetPage, 1) : null;
+      const memHit = !forceRefresh
+        ? readMemoryMushafPage(targetPage, ACTIVE_MUSHAF_ID)
+        : null;
       if (memHit) {
         setPayload(memHit);
         setLoading(false);
@@ -71,7 +83,7 @@ export const MushafLinePage: React.FC<MushafLinePageProps> = ({
 
       try {
         const result = await fetchMushafPageLayout(targetPage, {
-          mushafId: 1441,
+          mushafId: ACTIVE_MUSHAF_ID,
           signal,
           forceRefresh,
         });
@@ -111,7 +123,7 @@ export const MushafLinePage: React.FC<MushafLinePageProps> = ({
       const width = container.clientWidth;
       if (!width) return;
 
-      const baseSize = width >= 520 ? 21 : Math.min(20, Math.max(13, width * 0.048));
+      const baseSize = width >= 520 ? 22 : Math.min(20.5, Math.max(13, width * 0.05));
       let fontSize = baseSize;
       container.style.setProperty("--mushaf-font-size", `${fontSize.toFixed(2)}px`);
 
@@ -163,14 +175,16 @@ export const MushafLinePage: React.FC<MushafLinePageProps> = ({
       className="mushaf-page-frame"
       aria-label={`Madani 15-line layout for Page ${pageNumber}`}
     >
-      <div className="mushaf-page-meta-bar">
-        <span>Juz&apos; {juzNumbers.join(", ")}</span>
-        <span>
-          {quickLogEnabled
-            ? "Quick Log: tap verse to log · tap number to grade"
-            : "Tap any verse to grade or add note"}
-        </span>
-      </div>
+      {!immersive && (
+        <div className="mushaf-page-meta-bar">
+          <span>Juz&apos; {juzNumbers.join(", ")}</span>
+          <span>
+            {quickLogEnabled
+              ? "Quick Log: tap verse to log · tap number to grade"
+              : "Tap any verse to grade or add note"}
+          </span>
+        </div>
+      )}
 
       {loading ? (
         <div className="mushaf-skeleton-wrap" aria-busy="true" aria-label="Loading Mushaf page">
@@ -207,7 +221,9 @@ export const MushafLinePage: React.FC<MushafLinePageProps> = ({
       ) : (
         <div
           ref={linesContainerRef}
-          className={`mushaf-lines-container ${pageNumber <= 2 ? "is-decorated-page" : ""} ${arabicScriptMode === "imlaei" ? "is-imlaei" : ""}`}
+          className={`mushaf-lines-container ${pageNumber <= 2 ? "is-decorated-page" : ""} ${
+            arabicScriptMode === "imlaei" ? "is-imlaei" : ""
+          }`}
           dir="rtl"
           lang="ar"
         >
@@ -263,7 +279,7 @@ export const MushafLinePage: React.FC<MushafLinePageProps> = ({
                         aria-label={`Grade verse ${word.verseKey}, status ${status}`}
                         title={`Grade ${word.verseKey}`}
                       >
-                        {word.verseNumber}
+                        {immersive ? toArabicIndicDigits(word.verseNumber) : word.verseNumber}
                       </button>
                     );
                   }
@@ -294,12 +310,11 @@ export const MushafLinePage: React.FC<MushafLinePageProps> = ({
         </div>
       )}
 
-      <div className="mushaf-page-footer-num" aria-hidden="true">
-        {pageNumber}
-      </div>
+      {!immersive && (
+        <div className="mushaf-page-footer-num" aria-hidden="true">
+          {pageNumber}
+        </div>
+      )}
     </section>
   );
 };
-
-
-

@@ -214,6 +214,9 @@ function build1441Rows(
         ? toArabicIndicDigits(parsed.verseNumber)
         : (w.text ?? "").trim();
 
+      const candidateText = (matched?.text_qpc_hafs ?? matched?.text_uthmani ?? fallbackText).trim();
+      if (!isEnd && /^[A-Za-z]+$/.test(candidateText)) continue;
+
       tokens.push({
         id: matched?.id ?? syntheticId--,
         verseKey,

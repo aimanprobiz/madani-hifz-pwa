@@ -23,7 +23,8 @@ export const TopNavHeader: React.FC = () => {
   const activeVerse = searchParams.get("verse");
   const isDetailRoute =
     location.pathname.startsWith("/surah/") ||
-    (location.pathname.startsWith("/juz") && Boolean(searchParams.get("juz")));
+    (location.pathname.startsWith("/juz") && Boolean(searchParams.get("juz"))) ||
+    location.pathname.startsWith("/page/");
 
   const isTabActive = (path: string) => {
     if (path === "/surahs") {
