@@ -1,6 +1,14 @@
-import React, { useMemo, useState } from "react";
+﻿import React, { useMemo, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { CalendarCheck, CheckCheck, ChevronLeft, ChevronRight, Grid, RotateCcw } from "lucide-react";
+import {
+  BookOpen,
+  CalendarCheck,
+  CheckCheck,
+  ChevronLeft,
+  ChevronRight,
+  Grid,
+  RotateCcw,
+} from "lucide-react";
 import type { MadaniDataset } from "../types/quran";
 import type {
   ArabicScriptMode,
@@ -16,6 +24,7 @@ import { useSwipeBack } from "../hooks/useSwipeBack";
 import { useTodayKey } from "../hooks/useTodayKey";
 import { ProgressBar } from "../components/ProgressBar";
 import { VerseBoxGrid } from "../components/VerseBoxGrid";
+import { MushafLinePage } from "../components/MushafLinePage";
 import { VerseStatusSheet } from "../components/VerseStatusSheet";
 
 interface MushafPageViewProps {
@@ -47,6 +56,8 @@ export const MushafPageView: React.FC<MushafPageViewProps> = ({
   const [bulkOpen, setBulkOpen] = useState(false);
 
   const quickLogMode = searchParams.get("log") === "1";
+  const viewMode: "boxes" | "page" =
+    searchParams.get("view") === "page" ? "page" : "boxes";
 
   const loggedTodaySet = useMemo(
     () => new Set(dailyLogsByDate[todayKey]?.loggedVerseKeys ?? []),
@@ -76,6 +87,18 @@ export const MushafPageView: React.FC<MushafPageViewProps> = ({
     () => (activeVerseKey ? getAdjacentVerseKey(dataset, activeVerseKey, 1) : null),
     [dataset, activeVerseKey]
   );
+
+  const setViewMode = (nextMode: "boxes" | "page") => {
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        if (nextMode === "page") next.set("view", "page");
+        else next.delete("view");
+        return next;
+      },
+      { replace: true }
+    );
+  };
 
   const toggleQuickLogMode = () => {
     setSearchParams(
@@ -120,30 +143,57 @@ export const MushafPageView: React.FC<MushafPageViewProps> = ({
       onTouchEnd={swipeHandlers.onTouchEnd}
     >
       <div className="card">
-        <div className="row-between" style={{ marginBottom: "8px" }}>
+        <div className="row-between" style={{ marginBottom: "8px", flexWrap: "wrap", gap: "8px" }}>
           <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
             <Grid size={18} style={{ color: pageAggregate.colorHex }} />
             <div>
               <h1 style={{ margin: 0, fontSize: "18px", fontWeight: 700 }}>
-                Page {pageData.pageNumber} <span className="muted" style={{ fontSize: "13px" }}>/ 604</span>
+                Page {pageData.pageNumber}{" "}
+                <span className="muted" style={{ fontSize: "13px" }}>
+                  / 604
+                </span>
               </h1>
               <div style={{ fontSize: "12px" }} className="muted">
-                Madani 1440 · Juz&apos; {pageData.juzNumbers.join(", ")} · {pageData.verses.length} verses
+                Madani 1440 · Juz&apos; {pageData.juzNumbers.join(", ")} · {pageData.verses.length}{" "}
+                verses
                 {quickLogMode && ` · Auto-logging to ${todayKey}`}
               </div>
             </div>
           </div>
 
-          <span
-            className="pill"
-            style={{
-              color: pageAggregate.colorHex,
-              border: `1px solid ${pageAggregate.borderHex}`,
-              background: pageAggregate.softBgHex,
-            }}
-          >
-            {pageAggregate.label} ({pageAggregate.completionPercent}%)
-          </span>
+          <div style={{ display: "inline-flex", alignItems: "center", gap: "8px" }}>
+            <div className="mushaf-view-toggle" role="group" aria-label="Page display mode">
+              <button
+                type="button"
+                className={`mushaf-view-toggle-btn ${viewMode === "boxes" ? "is-active" : ""}`}
+                aria-pressed={viewMode === "boxes"}
+                onClick={() => setViewMode("boxes")}
+              >
+                <Grid size={13} />
+                <span>Boxes</span>
+              </button>
+              <button
+                type="button"
+                className={`mushaf-view-toggle-btn ${viewMode === "page" ? "is-active" : ""}`}
+                aria-pressed={viewMode === "page"}
+                onClick={() => setViewMode("page")}
+              >
+                <BookOpen size={13} />
+                <span>Page</span>
+              </button>
+            </div>
+
+            <span
+              className="pill"
+              style={{
+                color: pageAggregate.colorHex,
+                border: `1px solid ${pageAggregate.borderHex}`,
+                background: pageAggregate.softBgHex,
+              }}
+            >
+              {pageAggregate.completionPercent}%
+            </span>
+          </div>
         </div>
 
         <ProgressBar
@@ -212,7 +262,11 @@ export const MushafPageView: React.FC<MushafPageViewProps> = ({
             <button
               type="button"
               className="btn"
-              style={{ fontSize: "12px", borderColor: "var(--mastery-weak)", color: "var(--mastery-weak)" }}
+              style={{
+                fontSize: "12px",
+                borderColor: "var(--mastery-weak)",
+                color: "var(--mastery-weak)",
+              }}
               onClick={() => handleBulkPick("weak")}
             >
               Red (Weak)
@@ -220,7 +274,11 @@ export const MushafPageView: React.FC<MushafPageViewProps> = ({
             <button
               type="button"
               className="btn"
-              style={{ fontSize: "12px", borderColor: "var(--mastery-shaky)", color: "var(--mastery-shaky)" }}
+              style={{
+                fontSize: "12px",
+                borderColor: "var(--mastery-shaky)",
+                color: "var(--mastery-shaky)",
+              }}
               onClick={() => handleBulkPick("shaky")}
             >
               Orange (Shaky)
@@ -228,7 +286,11 @@ export const MushafPageView: React.FC<MushafPageViewProps> = ({
             <button
               type="button"
               className="btn"
-              style={{ fontSize: "12px", borderColor: "var(--mastery-solid)", color: "var(--mastery-solid)" }}
+              style={{
+                fontSize: "12px",
+                borderColor: "var(--mastery-solid)",
+                color: "var(--mastery-solid)",
+              }}
               onClick={() => handleBulkPick("solid")}
             >
               Green (Solid)
@@ -246,20 +308,38 @@ export const MushafPageView: React.FC<MushafPageViewProps> = ({
         )}
       </div>
 
-      <div className="card">
-        <VerseBoxGrid
-          banners={pageData.banners}
-          verses={pageData.verses}
+      {viewMode === "page" ? (
+        <MushafLinePage
+          pageNumber={pageData.pageNumber}
+          juzNumbers={pageData.juzNumbers}
+          surahs={dataset.surahs}
           progressByVerse={progressByVerse}
-          onSelectVerse={handleOpenVerse}
+          arabicScriptMode={arabicScriptMode}
           loggedTodaySet={quickLogMode ? loggedTodaySet : undefined}
+          onSelectVerse={handleOpenVerse}
           onToggleQuickLog={
             quickLogMode
               ? (verseKey) => onToggleQuickLog(todayKey, verseKey, "weak")
               : undefined
           }
+          onSwitchToBoxes={() => setViewMode("boxes")}
         />
-      </div>
+      ) : (
+        <div className="card">
+          <VerseBoxGrid
+            banners={pageData.banners}
+            verses={pageData.verses}
+            progressByVerse={progressByVerse}
+            onSelectVerse={handleOpenVerse}
+            loggedTodaySet={quickLogMode ? loggedTodaySet : undefined}
+            onToggleQuickLog={
+              quickLogMode
+                ? (verseKey) => onToggleQuickLog(todayKey, verseKey, "weak")
+                : undefined
+            }
+          />
+        </div>
+      )}
 
       <VerseStatusSheet
         verseSlot={selectedSlot}
@@ -276,4 +356,3 @@ export const MushafPageView: React.FC<MushafPageViewProps> = ({
     </div>
   );
 };
-

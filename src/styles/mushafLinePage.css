@@ -1,0 +1,333 @@
+﻿@font-face {
+  font-family: "UthmanicHafs";
+  src:
+    url("/fonts/UthmanicHafs1Ver18.woff2") format("woff2"),
+    url("https://verses.quran.foundation/fonts/quran/hafs/uthmanic_hafs/UthmanicHafs1Ver18.ttf") format("truetype");
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+/* Isolated styling for MushafPageView Boxes | Page toggle and 15-line Madani layout */
+.mushaf-view-toggle {
+  display: inline-grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 3px;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--bg-surface-alt);
+  border: 1px solid var(--border-subtle);
+  flex-shrink: 0;
+}
+
+.mushaf-view-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 32px;
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: manipulation;
+  white-space: nowrap;
+}
+
+.mushaf-view-toggle-btn.is-active {
+  background: var(--bg-surface);
+  color: var(--accent-primary);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.12);
+}
+
+.mushaf-page-frame {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 16px;
+  padding: 10px 6px 8px;
+  box-shadow: var(--shadow-card);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.mushaf-page-meta-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 11px;
+  color: var(--text-secondary);
+  padding-inline: 6px;
+}
+
+.mushaf-lines-container {
+  --mushaf-font-size: clamp(13px, 3.65vw, 21px);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  padding: 8px 6px;
+  background: var(--bg-surface);
+  overflow-x: hidden;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.mushaf-lines-container.is-decorated-page {
+  padding: 14px 8px;
+  gap: 6px;
+}
+
+.mushaf-line-row {
+  min-height: 32px;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.mushaf-word-line {
+  flex-wrap: nowrap;
+  justify-content: space-between;
+  gap: 0;
+  overflow: visible;
+}
+
+.mushaf-surah-banner {
+  justify-content: center;
+  gap: 10px;
+  padding: 4px 10px;
+  margin-block: 2px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: color-mix(in srgb, var(--accent-primary) 9%, var(--bg-surface-alt));
+}
+
+.mushaf-surah-banner-ar {
+  font-family: "UthmanicHafs", "Amiri Quran", "Noto Naskh Arabic", "Geeza Pro", "Tahoma", serif;
+  font-size: clamp(15px, 4.1vw, 20px);
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1.5;
+}
+
+.mushaf-surah-banner-en {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.mushaf-bismillah {
+  justify-content: center;
+  font-family: "UthmanicHafs", "Amiri Quran", "Noto Naskh Arabic", "Geeza Pro", "Tahoma", serif;
+  font-size: clamp(15px, 4vw, 21px);
+  font-weight: 600;
+  color: var(--text-primary);
+  line-height: 1.7;
+  text-align: center;
+}
+
+.mushaf-word-btn {
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--text-primary);
+  font-family: "UthmanicHafs", "Amiri Quran", "Noto Naskh Arabic", "Geeza Pro", "Tahoma", serif;
+  font-size: var(--mushaf-font-size);
+  font-weight: 600;
+  line-height: 1.9;
+  padding: 0 1px;
+  border-radius: 4px;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  touch-action: manipulation;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.mushaf-word-btn:active {
+  opacity: 0.72;
+}
+
+.mushaf-word-btn[data-mastery-status="weak"] {
+  background: color-mix(in srgb, var(--mastery-weak) 18%, transparent);
+  border-bottom-color: var(--mastery-weak);
+}
+
+.mushaf-word-btn[data-mastery-status="shaky"] {
+  background: color-mix(in srgb, var(--mastery-shaky) 20%, transparent);
+  border-bottom-color: var(--mastery-shaky);
+}
+
+.mushaf-word-btn[data-mastery-status="solid"] {
+  background: color-mix(in srgb, var(--mastery-solid) 18%, transparent);
+  border-bottom-color: var(--mastery-solid);
+}
+
+.mushaf-word-btn.is-unlogged {
+  border-bottom-style: dotted;
+  border-bottom-width: 2px;
+  border-bottom-color: var(--mastery-unmem-border);
+}
+
+.mushaf-word-btn.is-logged[data-mastery-status="unmemorized"] {
+  background: var(--mastery-logged-unmem-bg, rgba(37, 99, 235, 0.16));
+  border-bottom-style: solid;
+  border-bottom-color: var(--mastery-logged-unmem, #2563eb);
+}
+
+.mushaf-ayah-end {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 3px;
+  margin-inline: 1px;
+  border-radius: 999px;
+  border: 1.5px solid var(--border-strong);
+  background: var(--bg-surface-alt);
+  color: var(--text-secondary);
+  font-size: 9px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  flex-shrink: 0;
+  touch-action: manipulation;
+}
+
+@media (min-width: 520px) {
+  .mushaf-page-frame {
+    padding: 12px 10px 10px;
+  }
+  .mushaf-lines-container {
+    padding: 10px 10px;
+    gap: 4px;
+  }
+  .mushaf-line-row {
+    min-height: 38px;
+  }
+  .mushaf-word-btn {
+    padding: 0 2px;
+  }
+  .mushaf-ayah-end {
+    min-width: 22px;
+    height: 22px;
+    font-size: 10px;
+    margin-inline: 2px;
+  }
+}
+
+.mushaf-ayah-end[data-mastery-status="weak"] {
+  border-color: var(--mastery-weak);
+  color: var(--mastery-weak);
+  background: color-mix(in srgb, var(--mastery-weak) 12%, var(--bg-surface));
+}
+
+.mushaf-ayah-end[data-mastery-status="shaky"] {
+  border-color: var(--mastery-shaky);
+  color: var(--mastery-shaky);
+  background: color-mix(in srgb, var(--mastery-shaky) 14%, var(--bg-surface));
+}
+
+.mushaf-ayah-end[data-mastery-status="solid"] {
+  border-color: var(--mastery-solid);
+  color: var(--mastery-solid);
+  background: color-mix(in srgb, var(--mastery-solid) 12%, var(--bg-surface));
+}
+
+.mushaf-ayah-end.is-logged[data-mastery-status="unmemorized"] {
+  border-color: var(--mastery-logged-unmem, #2563eb);
+  color: var(--mastery-logged-unmem, #2563eb);
+  background: var(--mastery-logged-unmem-bg, rgba(37, 99, 235, 0.16));
+}
+
+.mushaf-ayah-end.is-unlogged {
+  border-style: dotted;
+}
+
+.mushaf-skeleton-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 6px;
+}
+
+.mushaf-skeleton-line {
+  height: 22px;
+  border-radius: 6px;
+  background: linear-gradient(
+    90deg,
+    var(--bg-surface-alt) 25%,
+    var(--border-subtle) 50%,
+    var(--bg-surface-alt) 75%
+  );
+  background-size: 200% 100%;
+  animation: mushaf-shimmer 1.3s ease-in-out infinite;
+}
+
+@keyframes mushaf-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mushaf-skeleton-line {
+    animation: none;
+  }
+}
+
+.mushaf-error-box {
+  padding: 20px 14px;
+  text-align: center;
+  border-radius: 12px;
+  background: var(--bg-surface-alt);
+  border: 1px solid var(--border-subtle);
+}
+
+.mushaf-error-text {
+  margin: 0 0 12px;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.mushaf-error-actions {
+  display: inline-flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.mushaf-page-footer-num {
+  text-align: center;
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+  padding-top: 2px;
+}
+
+.mushaf-word-btn,
+.mushaf-bismillah,
+.mushaf-surah-banner-ar {
+  font-weight: 400;
+}
+
+.mushaf-lines-container.is-imlaei .mushaf-word-btn,
+.mushaf-lines-container.is-imlaei .mushaf-bismillah,
+.mushaf-lines-container.is-imlaei .mushaf-surah-banner-ar {
+  font-family: "Noto Naskh Arabic", "Geeza Pro", "Tahoma", sans-serif;
+  font-weight: 600;
+}
+
