@@ -1,4 +1,4 @@
-﻿import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { CheckCheck, SlidersHorizontal } from "lucide-react";
 import type { MadaniDataset } from "../types/quran";
@@ -126,8 +126,8 @@ export const MushafPageView: React.FC<MushafPageViewProps> = ({
   const swipeBackHandlers = useSwipeBack(!activeVerseKey);
   const pageSwipeHandlers = usePageSwipe({
     disabled: Boolean(activeVerseKey),
-    onSwipeLeft: () => goToPage(pageData.pageNumber + 1),
-    onSwipeRight: () => goToPage(pageData.pageNumber - 1),
+    onSwipeLeft: () => goToPage(pageData.pageNumber - 1),
+    onSwipeRight: () => goToPage(pageData.pageNumber + 1),
   });
 
   const handleBack = () => {
