@@ -3,6 +3,7 @@ import { ArrowLeft, BookOpen, Grid, MoreVertical, RotateCcw } from "lucide-react
 import type { MasteryAggregate, MasteryLevel } from "../types/memorization";
 
 interface ReaderTopBarProps {
+  open: boolean;
   pageNumber: number;
   juzNumbers: number[];
   agg: MasteryAggregate;
@@ -13,6 +14,7 @@ interface ReaderTopBarProps {
 }
 
 export const ReaderTopBar: React.FC<ReaderTopBarProps> = ({
+  open,
   pageNumber,
   juzNumbers,
   agg,
@@ -23,6 +25,12 @@ export const ReaderTopBar: React.FC<ReaderTopBarProps> = ({
 }) => {
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!open && menuOpen) {
+      setMenuOpen(false);
+    }
+  }, [open, menuOpen]);
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -40,14 +48,24 @@ export const ReaderTopBar: React.FC<ReaderTopBarProps> = ({
     setMenuOpen(false);
   };
 
+  const handleSwitchView = () => {
+    onChangeViewMode(viewMode === "page" ? "boxes" : "page");
+    setMenuOpen(false);
+  };
+
   return (
-    <header className="reader-topbar" data-no-page-swipe="true">
+    <header
+      className={`reader-topbar is-hud-overlay ${open ? "is-open" : ""}`}
+      data-no-page-swipe="true"
+      aria-hidden={!open || undefined}
+    >
       <div className="reader-topbar-row">
         <button
           type="button"
           className="reader-icon-btn"
           onClick={onBack}
           aria-label="Go back"
+          tabIndex={open ? 0 : -1}
         >
           <ArrowLeft size={20} strokeWidth={2.2} />
         </button>
@@ -60,35 +78,15 @@ export const ReaderTopBar: React.FC<ReaderTopBarProps> = ({
         </div>
 
         <div className="reader-right-actions">
-          <div className="reader-toggle" role="group" aria-label="Page display mode">
-            <button
-              type="button"
-              className={`reader-toggle-btn ${viewMode === "boxes" ? "is-active" : ""}`}
-              aria-pressed={viewMode === "boxes"}
-              onClick={() => onChangeViewMode("boxes")}
-            >
-              <Grid size={12} />
-              <span>Boxes</span>
-            </button>
-            <button
-              type="button"
-              className={`reader-toggle-btn ${viewMode === "page" ? "is-active" : ""}`}
-              aria-pressed={viewMode === "page"}
-              onClick={() => onChangeViewMode("page")}
-            >
-              <BookOpen size={12} />
-              <span>Page</span>
-            </button>
-          </div>
-
           <div className="reader-menu-wrap" ref={menuRef}>
             <button
               type="button"
               className="reader-icon-btn"
               onClick={() => setMenuOpen((prev) => !prev)}
-              aria-label="Apply status to all verses on this page"
+              aria-label="Page actions menu"
               aria-expanded={menuOpen}
               aria-haspopup="menu"
+              tabIndex={open ? 0 : -1}
             >
               <MoreVertical size={19} strokeWidth={2.2} />
             </button>
@@ -132,6 +130,16 @@ export const ReaderTopBar: React.FC<ReaderTopBarProps> = ({
                 >
                   <RotateCcw size={13} />
                   <span>Clear All</span>
+                </button>
+                <div className="reader-menu-divider" />
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="reader-menu-item is-muted"
+                  onClick={handleSwitchView}
+                >
+                  {viewMode === "page" ? <Grid size={13} /> : <BookOpen size={13} />}
+                  <span>{viewMode === "page" ? "Boxes View" : "Mushaf Page View"}</span>
                 </button>
               </div>
             )}

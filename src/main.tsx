@@ -14,6 +14,7 @@ import "./styles/quickLogFix.css";
 import "./styles/detailHero.css";
 import "./styles/mushafLinePage.css";
 import "./styles/immersiveReader.css";
+import "./styles/readerFullscreenHud.css";
 
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {

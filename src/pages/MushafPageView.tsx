@@ -1,4 +1,4 @@
-﻿import React, { useCallback, useMemo } from "react";
+﻿import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import type { MadaniDataset } from "../types/quran";
 import type {
@@ -48,7 +48,9 @@ export const MushafPageView: React.FC<MushafPageViewProps> = ({
 
   const quickLogMode = searchParams.get("log") === "1";
   const viewMode: "boxes" | "page" =
-    searchParams.get("view") === "page" ? "page" : "boxes";
+    searchParams.get("view") === "boxes" ? "boxes" : "page";
+
+  const [hudOpen, setHudOpen] = useState(false);
 
   const loggedTodaySet = useMemo(
     () => new Set(dailyLogsByDate[todayKey]?.loggedVerseKeys ?? []),
@@ -58,6 +60,11 @@ export const MushafPageView: React.FC<MushafPageViewProps> = ({
   const parsedPage = Math.min(604, Math.max(1, Number(pageNumber) || 1));
   const pageData = dataset.pages[parsedPage - 1] ?? dataset.pages[0];
   const pageVerseKeys = useMemo(() => pageData.verses.map((v) => v.verseKey), [pageData.verses]);
+
+  const pageSurahLabel = useMemo(() => {
+    const names = pageData.banners.map((b) => b.nameTransliterated);
+    return names.length > 0 ? names.join(" · ") : `Page ${pageData.pageNumber}`;
+  }, [pageData.banners, pageData.pageNumber]);
 
   const pageAggregate = useMemo(
     () => computeMasteryAggregate(pageVerseKeys, progressByVerse),
@@ -79,10 +86,22 @@ export const MushafPageView: React.FC<MushafPageViewProps> = ({
     [dataset, activeVerseKey]
   );
 
+  // Auto-hide HUD when turning pages or opening the verse grading sheet
+  useEffect(() => {
+    setHudOpen(false);
+  }, [pageData.pageNumber]);
+
+  useEffect(() => {
+    if (activeVerseKey) {
+      setHudOpen(false);
+    }
+  }, [activeVerseKey]);
+
   const goToPage = useCallback(
     (targetPage: number) => {
       const clamped = Math.min(604, Math.max(1, targetPage));
       if (clamped === pageData.pageNumber) return;
+      setHudOpen(false);
       const next = new URLSearchParams(searchParams);
       next.delete("verse");
       const qs = next.toString();
@@ -110,7 +129,7 @@ export const MushafPageView: React.FC<MushafPageViewProps> = ({
     setSearchParams(
       (prev) => {
         const next = new URLSearchParams(prev);
-        if (nextMode === "page") next.set("view", "page");
+        if (nextMode === "boxes") next.set("view", "boxes");
         else next.delete("view");
         return next;
       },
@@ -146,9 +165,23 @@ export const MushafPageView: React.FC<MushafPageViewProps> = ({
     onApplyBulkStatus(pageVerseKeys, status, status === "unmemorized" ? undefined : todayKey);
   };
 
+  const handleCanvasClick = (e: React.MouseEvent<HTMLDivElement>) => {
+    const target = e.target as HTMLElement | null;
+    if (
+      target?.closest(
+        ".mushaf-word-btn, .mushaf-ayah-end, .verse-box, .log-eye-chip, button, input, [data-no-page-swipe='true']"
+      )
+    ) {
+      return;
+    }
+    setHudOpen((prev) => !prev);
+  };
+
   return (
     <div
-      className="is-immersive-reader"
+      className={`is-immersive-reader ${
+        viewMode === "page" ? "is-fullscreen-reader" : "is-fullscreen-boxes"
+      }`}
       onTouchStart={(e) => {
         swipeBackHandlers.onTouchStart(e);
         pageSwipeHandlers.onTouchStart(e);
@@ -160,7 +193,31 @@ export const MushafPageView: React.FC<MushafPageViewProps> = ({
       }}
       onTouchCancel={pageSwipeHandlers.onTouchCancel}
     >
+      <div
+        className="reader-ambient-top"
+        role="button"
+        tabIndex={0}
+        aria-label={hudOpen ? "Hide reader controls" : "Show reader controls"}
+        onClick={() => setHudOpen((prev) => !prev)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            setHudOpen((prev) => !prev);
+          }
+        }}
+      >
+        <span className="reader-ambient-top-meta">Juz&apos; {pageData.juzNumbers.join(", ")}</span>
+        {quickLogMode && (
+          <span className="reader-quicklog-chip">
+            <span className="reader-quicklog-dot" aria-hidden="true" />
+            <span>Quick Log</span>
+          </span>
+        )}
+        <span className="reader-ambient-top-meta">{pageSurahLabel}</span>
+      </div>
+
       <ReaderTopBar
+        open={hudOpen}
         pageNumber={pageData.pageNumber}
         juzNumbers={pageData.juzNumbers}
         agg={pageAggregate}
@@ -170,7 +227,10 @@ export const MushafPageView: React.FC<MushafPageViewProps> = ({
         onApplyBulkStatus={handleBulkPick}
       />
 
-      <div className={`reader-canvas ${viewMode === "boxes" ? "is-boxes-mode" : ""}`}>
+      <div
+        className={`reader-canvas ${viewMode === "boxes" ? "is-boxes-mode" : ""}`}
+        onClick={handleCanvasClick}
+      >
         {viewMode === "page" ? (
           <MushafLinePage
             pageNumber={pageData.pageNumber}
@@ -204,10 +264,28 @@ export const MushafPageView: React.FC<MushafPageViewProps> = ({
         )}
       </div>
 
+      <div
+        className="reader-ambient-bottom"
+        role="button"
+        tabIndex={0}
+        aria-label={hudOpen ? "Hide reader controls" : "Show reader controls"}
+        onClick={() => setHudOpen((prev) => !prev)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            setHudOpen((prev) => !prev);
+          }
+        }}
+      >
+        · {pageData.pageNumber} ·
+      </div>
+
       <ReaderFloatingDock
+        open={hudOpen}
         pageNumber={pageData.pageNumber}
         quickLogMode={quickLogMode}
         onToggleQuickLog={toggleQuickLogMode}
+        onJumpPage={goToPage}
       />
 
       <VerseStatusSheet

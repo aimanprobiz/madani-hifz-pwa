@@ -114,17 +114,24 @@ export const MushafLinePage: React.FC<MushafLinePageProps> = ({
     return () => controller.abort();
   }, [pageNumber, loadPage]);
 
-  // Uniform shrink-to-fit so no RTL line clips on narrow mobile screens
+  // Uniform shrink-to-fit across BOTH width and height so all 15 lines fit in 100dvh
   useLayoutEffect(() => {
     const container = linesContainerRef.current;
     if (!container || !payload || loading) return;
 
     const fitLines = () => {
       const width = container.clientWidth;
+      const height = container.clientHeight;
       if (!width) return;
 
-      const baseSize = width >= 520 ? 22 : Math.min(20.5, Math.max(13, width * 0.05));
-      let fontSize = baseSize;
+      const rowCount = Math.max(1, payload.rows.length);
+      const widthBase = width >= 520 ? 22 : Math.min(20.5, Math.max(13, width * 0.05));
+      const heightCap =
+        immersive && height > 0
+          ? Math.max(11, Math.min(24, (height / rowCount) * 0.54))
+          : widthBase;
+
+      let fontSize = Math.min(widthBase, heightCap);
       container.style.setProperty("--mushaf-font-size", `${fontSize.toFixed(2)}px`);
 
       const lines = Array.from(
@@ -132,14 +139,26 @@ export const MushafLinePage: React.FC<MushafLinePageProps> = ({
       );
       if (lines.length === 0) return;
 
-      for (let attempt = 0; attempt < 18; attempt += 1) {
+      for (let attempt = 0; attempt < 22; attempt += 1) {
         let widest = 0;
         for (const line of lines) {
           if (line.scrollWidth > widest) widest = line.scrollWidth;
         }
-        const available = lines[0].clientWidth;
-        if (widest <= available + 1 || fontSize <= 10) break;
-        const ratio = Math.max(0.86, (available / widest) * 0.985);
+        const availableWidth = lines[0].clientWidth;
+        const overflowsWidth = widest > availableWidth + 1;
+        const overflowsHeight =
+          immersive && height > 0 && container.scrollHeight > height + 2;
+
+        if ((!overflowsWidth && !overflowsHeight) || fontSize <= 10) break;
+
+        let ratio = 0.94;
+        if (overflowsWidth && availableWidth > 0) {
+          ratio = Math.min(ratio, Math.max(0.86, (availableWidth / widest) * 0.985));
+        }
+        if (overflowsHeight && container.scrollHeight > 0) {
+          ratio = Math.min(ratio, Math.max(0.88, (height / container.scrollHeight) * 0.985));
+        }
+
         fontSize = Math.max(10, fontSize * ratio);
         container.style.setProperty("--mushaf-font-size", `${fontSize.toFixed(2)}px`);
       }
@@ -158,7 +177,7 @@ export const MushafLinePage: React.FC<MushafLinePageProps> = ({
 
     window.addEventListener("resize", fitLines);
     return () => window.removeEventListener("resize", fitLines);
-  }, [payload, loading, arabicScriptMode]);
+  }, [payload, loading, arabicScriptMode, immersive]);
 
   const skeletonLines = pageNumber <= 2 ? 8 : 15;
 
