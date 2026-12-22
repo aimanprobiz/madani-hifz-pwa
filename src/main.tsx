@@ -15,6 +15,7 @@ import "./styles/detailHero.css";
 import "./styles/mushafLinePage.css";
 import "./styles/immersiveReader.css";
 import "./styles/readerFullscreenHud.css";
+import "./styles/readerAmbientControls.css";
 
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
@@ -27,6 +28,7 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
     <App />
   </React.StrictMode>
 );
+
 
 
 

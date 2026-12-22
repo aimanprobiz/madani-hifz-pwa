@@ -1,5 +1,13 @@
 ﻿import React, { useEffect, useRef, useState } from "react";
-import { ArrowLeft, BookOpen, Grid, MoreVertical, RotateCcw } from "lucide-react";
+import {
+  ArrowLeft,
+  BookOpen,
+  CheckCheck,
+  Grid,
+  MoreVertical,
+  RotateCcw,
+  SlidersHorizontal,
+} from "lucide-react";
 import type { MasteryAggregate, MasteryLevel } from "../types/memorization";
 
 interface ReaderTopBarProps {
@@ -8,7 +16,11 @@ interface ReaderTopBarProps {
   juzNumbers: number[];
   agg: MasteryAggregate;
   viewMode: "boxes" | "page";
+  quickLogMode?: boolean;
+  allLoggedToday?: boolean;
   onBack: () => void;
+  onClose?: () => void;
+  onToggleLogAll?: () => void;
   onChangeViewMode: (mode: "boxes" | "page") => void;
   onApplyBulkStatus: (status: MasteryLevel) => void;
 }
@@ -16,10 +28,13 @@ interface ReaderTopBarProps {
 export const ReaderTopBar: React.FC<ReaderTopBarProps> = ({
   open,
   pageNumber,
-  juzNumbers,
   agg,
   viewMode,
+  quickLogMode = false,
+  allLoggedToday = false,
   onBack,
+  onClose,
+  onToggleLogAll,
   onChangeViewMode,
   onApplyBulkStatus,
 }) => {
@@ -70,11 +85,38 @@ export const ReaderTopBar: React.FC<ReaderTopBarProps> = ({
           <ArrowLeft size={20} strokeWidth={2.2} />
         </button>
 
-        <div className="reader-title-group">
-          <span className="reader-title">Page {pageNumber}</span>
-          <span className="reader-subtitle">
-            Juz&apos; {juzNumbers.join(", ")} · {agg.completionPercent}%
-          </span>
+        <div className="reader-center-controls">
+          <button
+            type="button"
+            className={`reader-controls-pill-btn ${open ? "is-hud-open" : ""}`}
+            onClick={onClose}
+            aria-label="Hide reader controls"
+            aria-expanded={open}
+            tabIndex={open ? 0 : -1}
+          >
+            <SlidersHorizontal size={14} strokeWidth={2.1} aria-hidden="true" />
+            {quickLogMode && (
+              <span className="reader-controls-pill-dot" aria-hidden="true" />
+            )}
+          </button>
+
+          {quickLogMode && onToggleLogAll && (
+            <button
+              type="button"
+              className={`reader-controls-pill-btn ${allLoggedToday ? "is-log-all-active" : ""}`}
+              onClick={onToggleLogAll}
+              aria-pressed={allLoggedToday}
+              aria-label={
+                allLoggedToday
+                  ? "Unlog all verses on this page for today"
+                  : "Log all verses on this page for today"
+              }
+              title={allLoggedToday ? "Unlog all today" : "Log all today"}
+              tabIndex={open ? 0 : -1}
+            >
+              <CheckCheck size={14} strokeWidth={2.2} aria-hidden="true" />
+            </button>
+          )}
         </div>
 
         <div className="reader-right-actions">

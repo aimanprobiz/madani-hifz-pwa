@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+﻿import React, { useEffect, useState } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import type { MadaniDataset } from "./types/quran";
 import type {
@@ -178,6 +178,37 @@ export const App: React.FC = () => {
           prev.dailyLogsByDate,
           dateKey,
           { [verseKey]: snapshotStatus },
+          nowIso
+        ),
+      };
+    });
+  };
+
+  const handleBulkDailyLog = (
+    dateKey: string,
+    verseKeys: string[],
+    mode: "log" | "clear"
+  ) => {
+    if (verseKeys.length === 0) return;
+    const nowIso = new Date().toISOString();
+
+    setAppState((prev) => {
+      const updates: Record<string, MasteryLevel | null> = {};
+      for (const verseKey of verseKeys) {
+        if (mode === "clear") {
+          updates[verseKey] = null;
+        } else {
+          const existing = prev.progressByVerse[verseKey];
+          updates[verseKey] = existing?.status ?? "unmemorized";
+        }
+      }
+
+      return {
+        ...prev,
+        dailyLogsByDate: upsertDailyLogVerses(
+          prev.dailyLogsByDate,
+          dateKey,
+          updates,
           nowIso
         ),
       };
@@ -370,6 +401,7 @@ export const App: React.FC = () => {
                   dataset={dataset}
                   dailyLogsByDate={appState.dailyLogsByDate}
                   onToggleQuickLog={handleToggleQuickLog}
+                  onApplyBulkDailyLog={handleBulkDailyLog}
                   progressByVerse={appState.progressByVerse}
                   defaultAyatVisibility={appState.defaultAyatVisibility}
                   arabicScriptMode={appState.arabicScriptMode}
@@ -405,6 +437,7 @@ export const App: React.FC = () => {
   );
 };
 export default App;
+
 
 
 
