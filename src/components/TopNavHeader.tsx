@@ -1,6 +1,7 @@
-﻿import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
+﻿import React, { useLayoutEffect, useRef } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { Settings } from "lucide-react";
+import { useHideOnScroll } from "../hooks/useHideOnScroll";
 
 const TABS: { path: string; label: string }[] = [
   { path: "/dashboard", label: "Today" },
@@ -8,21 +9,12 @@ const TABS: { path: string; label: string }[] = [
   { path: "/progress", label: "Progress" },
 ];
 
-/** How far to scroll one way before the bar reacts, so small finger movements don't move it. */
-const SCROLL_THRESHOLD_PX = 16;
-
 export const TopNavHeader: React.FC = () => {
   const location = useLocation();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
 
   const headerRef = useRef<HTMLElement | null>(null);
-  const headerHeightRef = useRef(108);
-  /** Where the current run of scrolling in one direction began. */
-  const turnRef = useRef(0);
-  const lastScrollTopRef = useRef(0);
-  const suppressUntilRef = useRef(0);
-  const [isHidden, setIsHidden] = useState(false);
 
   const activeVerse = searchParams.get("verse");
   const isDetailRoute =
@@ -57,7 +49,6 @@ export const TopNavHeader: React.FC = () => {
     const syncHeight = () => {
       const h = el.offsetHeight;
       if (h > 0) {
-        headerHeightRef.current = h;
         shell.style.setProperty("--top-nav-height", `${h}px`);
       }
     };
@@ -74,56 +65,13 @@ export const TopNavHeader: React.FC = () => {
     return () => window.removeEventListener("resize", syncHeight);
   }, [location.pathname, isDetailRoute]);
 
-  useEffect(() => {
-    if (isDetailRoute) return;
-    suppressUntilRef.current = performance.now() + 260;
-    const mainEl = document.querySelector<HTMLElement>(".app-main");
-    lastScrollTopRef.current = mainEl ? Math.max(0, mainEl.scrollTop) : 0;
-    turnRef.current = lastScrollTopRef.current;
-    setIsHidden(false);
-  }, [location.pathname, activeVerse, isDetailRoute]);
-
-  useEffect(() => {
-    if (isDetailRoute) return;
-    const mainEl = document.querySelector<HTMLElement>(".app-main");
-    if (!mainEl) return;
-
-    lastScrollTopRef.current = Math.max(0, mainEl.scrollTop);
-
-    const onScroll = () => {
-      // Ignores the bounce past either end, which would look like a change of direction
-      const end = mainEl.scrollHeight - mainEl.clientHeight;
-      const current = Math.max(0, Math.min(end, mainEl.scrollTop));
-      const last = lastScrollTopRef.current;
-      lastScrollTopRef.current = current;
-
-      if (activeVerse || performance.now() < suppressUntilRef.current) {
-        turnRef.current = current;
-        return;
-      }
-
-      const headerHeight = headerHeightRef.current;
-      if (current <= headerHeight / 2) {
-        turnRef.current = current;
-        setIsHidden(false);
-        return;
-      }
-
-      const wasGoingDown = last > turnRef.current;
-      const wasGoingUp = last < turnRef.current;
-      if ((wasGoingDown && current < last) || (wasGoingUp && current > last)) {
-        turnRef.current = last;
-      }
-
-      const moved = current - turnRef.current;
-      // Above this point, hiding the bar would leave an empty gap at the top
-      if (moved > SCROLL_THRESHOLD_PX && current > headerHeight) setIsHidden(true);
-      else if (moved < -SCROLL_THRESHOLD_PX) setIsHidden(false);
-    };
-
-    mainEl.addEventListener("scroll", onScroll, { passive: true });
-    return () => mainEl.removeEventListener("scroll", onScroll);
-  }, [location.pathname, activeVerse, isDetailRoute]);
+  const isHidden = useHideOnScroll({
+    barRef: headerRef,
+    scroller: ".app-main",
+    resetKey: `${location.pathname}?${activeVerse}`,
+    isPaused: Boolean(activeVerse),
+    isDisabled: isDetailRoute,
+  });
 
   if (isDetailRoute) {
     return null;

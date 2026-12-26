@@ -191,7 +191,9 @@ export const MushafPageView: React.FC<MushafPageViewProps> = ({
       <ReaderBar
         title={pageSurahLabel}
         subtitle={`Juz' ${pageData.juzNumbers.join(", ")} · ${pageAggregate.completionPercent}% memorized`}
+        pageNumber={pageData.pageNumber}
         menuOpen={menuOpen}
+        isSheetOpen={Boolean(activeVerseKey)}
         onBack={() => navigate(readReaderOrigin())}
         onOpenMenu={() => setMenuOpen(true)}
       />
