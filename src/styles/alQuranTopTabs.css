@@ -149,73 +149,21 @@
   gap: 8px;
 }
 
-.list-search {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 46px;
-  padding-left: 14px;
-  background: var(--bg-surface);
-  border: 1px solid var(--aq-card-border, var(--border-subtle));
-  border-radius: 14px;
-  color: var(--text-secondary);
-}
-
-.list-search:focus-within {
-  border-color: var(--accent-primary);
-}
-
-/* 16px or larger stops iPhones zooming in when the box is tapped */
-.list-search input {
-  flex: 1;
-  min-width: 0;
-  height: 44px;
-  padding: 0;
-  border: 0;
-  outline: 0;
-  background: transparent;
-  color: var(--text-primary);
-  font: inherit;
-  font-size: 16px;
-}
-
-.list-search input::placeholder {
-  color: var(--text-secondary);
-  opacity: 1;
-}
-
-.list-search button {
-  width: 44px;
-  height: 44px;
-  flex-shrink: 0;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border: 0;
-  background: transparent;
-  color: inherit;
-  cursor: pointer;
-}
-
-.list-page-link {
+.juz-divider {
   display: flex;
   align-items: center;
   gap: 10px;
-  min-height: 46px;
-  padding: 0 14px;
-  border: 1px solid var(--accent-primary);
-  border-radius: 14px;
-  background: color-mix(in srgb, var(--accent-primary) 10%, var(--bg-surface));
-  color: var(--text-primary);
-  font: inherit;
-  font-size: 15px;
+  margin: 4px 4px 0;
+  color: var(--text-secondary);
+  font-size: 12px;
   font-weight: 600;
-  cursor: pointer;
 }
 
-.list-empty {
-  margin: 24px 0;
-  text-align: center;
+.juz-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--border-strong);
 }
 
 .surah-row-card {

@@ -4,6 +4,7 @@ import type { MadaniDataset, MushafPageData } from "../types/quran";
 import { getJuzPages } from "./juzPages";
 import { computePageMastery, type PageMastery } from "./pageMastery";
 import { parseDateKey, toLocalDateKey } from "./dailyLogRollup";
+import { getUngradedNewVerses } from "./practiceLog";
 
 type Progress = Record<string, VerseProgressRecord>;
 type DailyLogs = Record<string, DailyLogEntry>;
@@ -16,12 +17,14 @@ export function shiftDays(dateKey: string, days: number): string {
 
 /* ---------- Memorised ---------- */
 
-/** Surahs and Juz' where every verse has a grade. */
+/** Surahs and Juz' where every verse is memorised, graded or not. */
 export function countCompleted(
   dataset: MadaniDataset,
-  progress: Progress
+  progress: Progress,
+  newVerses: Set<string>
 ): { surahs: number; juz: number } {
-  const known = (verseKey: string) => (progress[verseKey]?.status ?? "unmemorized") !== "unmemorized";
+  const known = (verseKey: string) =>
+    newVerses.has(verseKey) || (progress[verseKey]?.status ?? "unmemorized") !== "unmemorized";
   const surahs = dataset.surahs.filter((s) =>
     Array.from({ length: s.verseCount }, (_, i) => `${s.number}:${i + 1}`).every(known)
   ).length;
@@ -85,6 +88,7 @@ export interface MapPage {
   solid: number;
   shaky: number;
   weak: number;
+  new: number;
   recency: PageRecency;
 }
 
@@ -123,13 +127,16 @@ export function buildQuranMap(
   const weekStart = shiftDays(todayKey, -6);
   const monthStart = shiftDays(todayKey, -29);
 
+  const newVerses = getUngradedNewVerses(logs, progress);
+
   const toMapPage = (page: MushafPageData): MapPage => {
-    const { solidPages, shakyPages, weakPages } = computePageMastery([page], progress);
+    const mastery = computePageMastery([page], progress, newVerses);
     return {
       pageNumber: page.pageNumber,
-      solid: solidPages,
-      shaky: shakyPages,
-      weak: weakPages,
+      solid: mastery.solidPages,
+      shaky: mastery.shakyPages,
+      weak: mastery.weakPages,
+      new: mastery.newPages,
       recency: getRecency(page, lastRecited, weekStart, monthStart),
     };
   };
@@ -139,7 +146,7 @@ export function buildQuranMap(
       const pages = getJuzPages(dataset, juzNumber);
       return {
         juzNumber,
-        mastery: computePageMastery(pages, progress),
+        mastery: computePageMastery(pages, progress, newVerses),
         pages: pages.map(toMapPage),
       };
     }),
@@ -150,6 +157,6 @@ export function buildQuranMap(
 /** Pages at least half memorised but not recited in the last 30 days. */
 function countNeglected(pages: MapPage[]): number {
   return pages
-    .filter((p) => p.solid + p.shaky + p.weak >= 0.5 && (p.recency === "older" || p.recency === "never"))
+    .filter((p) => p.solid + p.shaky + p.weak + p.new >= 0.5 && (p.recency === "older" || p.recency === "never"))
     .length;
 }

@@ -1,32 +1,40 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useLocation } from "react-router-dom";
-import type { DailyLogEntry, LogKind } from "../types/dailyLog";
-import type { VerseProgressRecord } from "../types/memorization";
+import type { LogKind } from "../types/dailyLog";
+import type { MasteryLevel, VerseProgressRecord } from "../types/memorization";
 import type { MadaniDataset } from "../types/quran";
 import {
   addToLog,
+  countPages,
+  getUngradedNewVerses,
   getVersesOfKind,
   LOG_KINDS,
   removeFromLog,
   type DailyLogs,
 } from "../domain/practiceLog";
 import { PracticeLogContext, type LogPreset, type PracticeLog } from "../hooks/usePracticeLog";
+import { advanceBookmark } from "../domain/readingBookmark";
 import { useTodayKey } from "../hooks/useTodayKey";
 import { LogSheet } from "./LogSheet";
 
 interface PracticeLogProviderProps {
   dataset: MadaniDataset;
   dailyLogsByDate: DailyLogs;
+  progressByVerse: Record<string, VerseProgressRecord>;
+  onGradeVerses: (verseKeys: string[], status: MasteryLevel) => void;
+  /** Puts back earlier grades; undefined means the verse had none. */
+  onRestoreGrades: (records: Record<string, VerseProgressRecord | undefined>) => void;
   onUpdateLogs: (
     update: (logs: DailyLogs, progress: Record<string, VerseProgressRecord>) => DailyLogs
   ) => void;
+  readingPage: number | null;
+  onSetReadingPage: (pageNumber: number | null) => void;
   children: React.ReactNode;
 }
 
 interface UndoableChange {
   message: string;
-  dateKey: string;
-  before: DailyLogEntry | undefined;
+  undo: () => void;
 }
 
 const KIND_STORAGE_KEY = "madani-hifz-log-kind";
@@ -44,7 +52,12 @@ function readKind(): LogKind {
 export const PracticeLogProvider: React.FC<PracticeLogProviderProps> = ({
   dataset,
   dailyLogsByDate,
+  progressByVerse,
+  onGradeVerses,
+  onRestoreGrades,
   onUpdateLogs,
+  readingPage,
+  onSetReadingPage,
   children,
 }) => {
   const todayKey = useTodayKey();
@@ -71,27 +84,51 @@ export const PracticeLogProvider: React.FC<PracticeLogProviderProps> = ({
   }, []);
 
   const changeLog = useCallback(
-    (message: string, dateKey: string, update: Parameters<typeof onUpdateLogs>[0]) => {
-      setChange({ message, dateKey, before: dailyLogsByDate[dateKey] });
+    (
+      message: string,
+      dateKey: string,
+      update: Parameters<typeof onUpdateLogs>[0],
+      nextReadingPage = readingPage
+    ) => {
+      const before = dailyLogsByDate[dateKey];
+      const undo = () => {
+        if (nextReadingPage !== readingPage) onSetReadingPage(readingPage);
+        onUpdateLogs((logs) => {
+          const next = { ...logs };
+          // A note saved since then isn't part of what's being undone
+          const note = logs[dateKey]?.note ?? "";
+          if (before) next[dateKey] = { ...before, note };
+          else if (note)
+            next[dateKey] = { ...logs[dateKey], loggedVerseKeys: [], statusSnapshot: {}, kinds: {} };
+          else delete next[dateKey];
+          return next;
+        });
+      };
+      setChange({ message, undo });
       onUpdateLogs(update);
+      if (nextReadingPage !== readingPage) onSetReadingPage(nextReadingPage);
     },
-    [dailyLogsByDate, onUpdateLogs]
+    [dailyLogsByDate, onSetReadingPage, onUpdateLogs, readingPage]
+  );
+
+  /** Reading something else, such as Al-Kahf on Friday, leaves the bookmark where it is. */
+  const bookmarkAfter = useCallback(
+    (verseKeys: string[], ofKind: LogKind) =>
+      readingPage && ofKind === "reading"
+        ? advanceBookmark(dataset, readingPage, verseKeys)
+        : readingPage,
+    [dataset, readingPage]
   );
 
   const undo = () => {
-    if (!change) return;
-    const { dateKey, before } = change;
-    onUpdateLogs((logs) => {
-      const next = { ...logs };
-      // A note saved since then isn't part of what's being undone
-      const note = logs[dateKey]?.note ?? "";
-      if (before) next[dateKey] = { ...before, note };
-      else if (note) next[dateKey] = { ...logs[dateKey], loggedVerseKeys: [], statusSnapshot: {}, kinds: {} };
-      else delete next[dateKey];
-      return next;
-    });
+    change?.undo();
     setChange(null);
   };
+
+  const newVerses = useMemo(
+    () => getUngradedNewVerses(dailyLogsByDate, progressByVerse),
+    [dailyLogsByDate, progressByVerse]
+  );
 
   const value = useMemo<PracticeLog>(() => {
     const todayEntry = dailyLogsByDate[todayKey];
@@ -102,6 +139,7 @@ export const PracticeLogProvider: React.FC<PracticeLogProviderProps> = ({
       kindLabel: LOG_KINDS.find((k) => k.id === kind)!.short,
       setKind,
       loggedToday,
+      loggedTodayAnyKind: new Set(todayEntry?.loggedVerseKeys),
       isLoggedToday: (verseKey, ofKind) =>
         todayEntry?.kinds?.[verseKey]?.includes(ofKind) ?? false,
       toggleVerse: (verseKey) => {
@@ -113,20 +151,66 @@ export const PracticeLogProvider: React.FC<PracticeLogProviderProps> = ({
             : addToLog(logs, todayKey, [verseKey], kind, progress)
         );
       },
-      logVerses: (verseKeys, ofKind) =>
-        changeLog(`${count(verseKeys.length)} logged`, todayKey, (logs, progress) =>
-          addToLog(logs, todayKey, verseKeys, ofKind, progress)
+      logVerses: (verseKeys, ofKind, message = `${count(verseKeys.length)} logged`) =>
+        changeLog(
+          message,
+          todayKey,
+          (logs, progress) => addToLog(logs, todayKey, verseKeys, ofKind, progress),
+          bookmarkAfter(verseKeys, ofKind)
         ),
       removeVerses: (verseKeys, dateKey, ofKind) =>
         changeLog(`${count(verseKeys.length)} removed`, dateKey, (logs) =>
           removeFromLog(logs, dateKey, verseKeys, ofKind)
         ),
+      newVerses,
+      gradeVerses: (verseKeys, grade) => {
+        const before = Object.fromEntries(verseKeys.map((key) => [key, progressByVerse[key]]));
+        setChange({
+          message: `${count(verseKeys.length)} graded ${grade[0].toUpperCase()}${grade.slice(1)}`,
+          undo: () => onRestoreGrades(before),
+        });
+        onGradeVerses(verseKeys, grade);
+      },
+      pagesReadToday: countPages(dataset, getVersesOfKind(todayEntry, "reading")),
+      readingPage,
+      setReadingPage: (pageNumber) => {
+        setChange({
+          message: pageNumber ? `Reading bookmark on page ${pageNumber}` : "Reading bookmark removed",
+          undo: () => onSetReadingPage(readingPage),
+        });
+        onSetReadingPage(pageNumber);
+      },
+      readPage: (pageNumber) => {
+        const verseKeys = dataset.pages[pageNumber - 1].verses.map((v) => v.verseKey);
+        changeLog(
+          `Page ${pageNumber} read`,
+          todayKey,
+          (logs, progress) => addToLog(logs, todayKey, verseKeys, "reading", progress),
+          advanceBookmark(dataset, pageNumber, verseKeys)
+        );
+      },
       openLog: (next = {}) => {
         setChange(null);
         setSheet({ preset: next, screenKey });
       },
     };
-  }, [changeLog, dailyLogsByDate, kind, onUpdateLogs, screenKey, setKind, todayKey]);
+  }, [
+    bookmarkAfter,
+    changeLog,
+    dailyLogsByDate,
+    dataset,
+    kind,
+    newVerses,
+    onGradeVerses,
+    onRestoreGrades,
+    onSetReadingPage,
+    onUpdateLogs,
+    progressByVerse,
+    readingPage,
+    screenKey,
+    setKind,
+    todayKey,
+  ]);
 
   return (
     <PracticeLogContext.Provider value={value}>
@@ -139,8 +223,11 @@ export const PracticeLogProvider: React.FC<PracticeLogProviderProps> = ({
           preset={preset}
           onClose={() => setSheet(null)}
           onLog={(verseKeys, dateKey, label) => {
-            changeLog(`${label} logged`, dateKey, (logs, progress) =>
-              addToLog(logs, dateKey, verseKeys, kind, progress)
+            changeLog(
+              `${label} logged`,
+              dateKey,
+              (logs, progress) => addToLog(logs, dateKey, verseKeys, kind, progress),
+              bookmarkAfter(verseKeys, kind)
             );
             setSheet(null);
           }}

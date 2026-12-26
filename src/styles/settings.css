@@ -92,3 +92,32 @@
 .settings-feedback:empty {
   display: none;
 }
+
+.settings-card .btn.is-danger {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.settings-card .btn.is-danger.is-filled {
+  background: var(--danger);
+  color: var(--danger-text);
+}
+
+.settings-confirm.is-danger {
+  border-color: var(--danger);
+}
+
+.settings-card {
+  --danger: #b42318;
+  --danger-text: #ffffff;
+}
+
+[data-theme="dark"] .settings-card {
+  --danger: #ff8a80;
+  --danger-text: #2b0906;
+}
+
+.settings-message .btn {
+  flex-shrink: 0;
+  overflow-wrap: normal;
+}

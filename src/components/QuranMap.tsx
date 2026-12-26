@@ -4,6 +4,7 @@ import { ChevronRight } from "lucide-react";
 import type { MadaniDataset } from "../types/quran";
 import type { DailyLogEntry } from "../types/dailyLog";
 import type { VerseProgressRecord } from "../types/memorization";
+import { getJuzSection, getSectionReaderPath } from "../domain/quranSection";
 import { formatOneDecimal } from "../domain/pageMastery";
 import {
   buildQuranMap,
@@ -31,6 +32,7 @@ const LEGENDS: Record<MapMode, { id: string; label: string }[]> = {
     { id: "solid", label: "Solid" },
     { id: "shaky", label: "Shaky" },
     { id: "weak", label: "Weak" },
+    { id: "ungraded", label: "New" },
     { id: "none", label: "Not memorised" },
   ],
   recency: [
@@ -42,14 +44,16 @@ const LEGENDS: Record<MapMode, { id: string; label: string }[]> = {
 };
 
 /** Fills a square from the bottom with the page's mix of grades. */
-function strengthFill({ solid, shaky, weak }: MapPage): React.CSSProperties | undefined {
-  if (solid + shaky + weak === 0) return undefined;
+function strengthFill(page: MapPage): React.CSSProperties | undefined {
+  const { solid, shaky, weak } = page;
+  if (solid + shaky + weak + page.new === 0) return undefined;
   const stops: string[] = [];
   let from = 0;
   for (const [color, share] of [
     ["--mastery-solid", solid],
     ["--mastery-shaky", shaky],
     ["--mastery-weak", weak],
+    ["--mastery-new", page.new],
     ["--map-empty", 1],
   ] as const) {
     const to = Math.min(100, from + share * 100);
@@ -72,6 +76,7 @@ function describeJuz({ mastery, pages }: MapJuz, mode: MapMode): string {
     ["solid", mastery.solidPages],
     ["shaky", mastery.shakyPages],
     ["weak", mastery.weakPages],
+    ["new", mastery.newPages],
   ] as const;
   return `${formatOneDecimal(mastery.memorizedPages)} of ${mastery.totalPages} pages memorised: ${levels
     .filter(([, n]) => n > 0)
@@ -158,7 +163,9 @@ export const QuranMap: React.FC<QuranMapProps> = ({
                   <button
                     type="button"
                     className="btn"
-                    onClick={() => navigate(`/juz?juz=${juz.juzNumber}`)}
+                    onClick={() =>
+                      navigate(getSectionReaderPath(getJuzSection(dataset, juz.juzNumber)))
+                    }
                   >
                     <span>Open Juz&apos; {juz.juzNumber}</span>
                     <ChevronRight size={16} aria-hidden="true" />

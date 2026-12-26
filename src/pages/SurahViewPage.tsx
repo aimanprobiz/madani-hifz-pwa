@@ -2,11 +2,13 @@
 import { useRecordLastPage } from "../hooks/useLastPage";
 import { useTodayKey } from "../hooks/useTodayKey";
 import { usePracticeLog } from "../hooks/usePracticeLog";
+import { readReaderPath } from "../hooks/useReaderOrigin";
 import React, { useMemo, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import type { MadaniDataset, PageVerseSlot } from "../types/quran";
 import type { ArabicScriptMode, AyatVisibilityMode, MasteryLevel, VerseProgressRecord } from "../types/memorization";
 import { computeMasteryAggregate } from "../domain/masteryRollup";
+import { getSectionReaderPath, getSurahSection } from "../domain/quranSection";
 import {
   findVerseSlotAcrossDataset,
   getAdjacentVerseKey,
@@ -49,7 +51,7 @@ export const SurahViewPage: React.FC<SurahViewPageProps> = ({
 
   const quickLogMode = searchParams.get("log") === "1";
 
-  const { loggedToday, toggleVerse, openLog } = usePracticeLog();
+  const { newVerses, toggleVerse, openLog } = usePracticeLog();
 
   const parsedSurahNum = Math.min(114, Math.max(1, Number(surahNumber) || 1));
   React.useEffect(() => {
@@ -77,16 +79,15 @@ export const SurahViewPage: React.FC<SurahViewPageProps> = ({
     return sections;
   }, [dataset.pages, surah]);
 
-  const allSurahVerseKeys = useMemo(() => {
-    if (!surah) return [];
-    const fromPages = pageSections.flatMap((sec) => sec.verseKeys);
-    if (fromPages.length > 0) return fromPages;
-    return Array.from({ length: surah.verseCount }, (_, i) => `${surah.number}:${i + 1}`);
-  }, [pageSections, surah]);
+  const section = useMemo(
+    () => getSurahSection(dataset, parsedSurahNum),
+    [dataset, parsedSurahNum]
+  );
+  const allSurahVerseKeys = section.verseKeys;
 
   const surahAggregate = useMemo(
-    () => computeMasteryAggregate(allSurahVerseKeys, progressByVerse),
-    [allSurahVerseKeys, progressByVerse]
+    () => computeMasteryAggregate(allSurahVerseKeys, progressByVerse, newVerses),
+    [allSurahVerseKeys, progressByVerse, newVerses]
   );
 
   const activeVerseKey = searchParams.get("verse");
@@ -138,41 +139,45 @@ export const SurahViewPage: React.FC<SurahViewPageProps> = ({
     onApplyBulkStatus(verseKeys, status);
   };
 
+  const backToMushaf = () => navigate(readReaderPath(section), { replace: true });
+
   if (!surah) return null;
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
       <DetailHeroHeader
-        topLabel={`Surah ${surah.number}`}
-        title={surah.nameTransliterated}
-        subtitle={`${surah.revelationType} · ${allSurahVerseKeys.length} verses · ${pageSections.length} ${pageSections.length === 1 ? "page" : "pages"}`}
-        arabicLabel={surah.nameArabic}
+        topLabel={section.label}
+        title={section.title}
+        subtitle={section.subtitle}
+        arabicLabel={section.arabicLabel}
         agg={surahAggregate}
         quickLogMode={quickLogMode}
-        pageViewAriaLabel={`Open Page View for Page ${focusedPageNumber ?? surah.startPage}`}
-        onBack={() => navigate("/surahs")}
+        onBack={backToMushaf}
         onStopPicking={toggleQuickLogMode}
         onOpenLog={() =>
           openLog({ scope: "surah", surahNumber: surah.number, onPickVerses: toggleQuickLogMode })
         }
-        onOpenPageView={() => navigate(`/page/${focusedPageNumber ?? surah.startPage}`)}
+        onOpenPageView={() =>
+          focusedPageNumber
+            ? navigate(getSectionReaderPath(section, focusedPageNumber))
+            : backToMushaf()
+        }
         onApplyBulkStatus={(status) => handleBulkPick(allSurahVerseKeys, status)}
       />
 
-      {pageSections.map((section) => (
+      {pageSections.map((pageSection) => (
         <PageSectionCard
-          key={section.pageNumber}
-          pageNumber={section.pageNumber}
-          verses={section.verses}
+          key={pageSection.pageNumber}
+          pageNumber={pageSection.pageNumber}
+          verses={pageSection.verses}
           progressByVerse={progressByVerse}
-          onOpenPage={() => navigate(`/page/${section.pageNumber}`)}
+          onOpenPage={() => navigate(getSectionReaderPath(section, pageSection.pageNumber))}
           onSelectVerse={handleOpenVerse}
-          loggedTodaySet={quickLogMode ? loggedToday : undefined}
           onToggleQuickLog={
             quickLogMode ? (verseKey) => toggleVerse(verseKey) : undefined
           }
           onApplyBulkStatus={handleBulkPick}
-          onLogPage={() => openLog({ scope: "page", pageNumber: section.pageNumber })}
+          onLogPage={() => openLog({ scope: "page", pageNumber: pageSection.pageNumber })}
         />
       ))}
 

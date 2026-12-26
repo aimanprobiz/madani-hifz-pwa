@@ -160,6 +160,26 @@ export const App: React.FC = () => {
   };
 
 
+  const handleRestoreGrades = (
+    records: Record<string, PersistedAppState["progressByVerse"][string] | undefined>
+  ) => {
+    setAppState((prev) => {
+      const progressByVerse = { ...prev.progressByVerse };
+      let dailyLogsByDate = prev.dailyLogsByDate;
+      for (const [verseKey, record] of Object.entries(records)) {
+        if (record) progressByVerse[verseKey] = record;
+        else delete progressByVerse[verseKey];
+        dailyLogsByDate = updateLoggedGrades(
+          dailyLogsByDate,
+          toLocalDateKey(),
+          [verseKey],
+          record?.status ?? "unmemorized"
+        );
+      }
+      return { ...prev, progressByVerse, dailyLogsByDate };
+    });
+  };
+
   const handleSaveDailyNote = (dateKey: string, note: string) => {
     const nowIso = new Date().toISOString();
     setAppState((prev) => {
@@ -209,6 +229,19 @@ export const App: React.FC = () => {
         },
         prev.todayPlan
       ),
+    }));
+  };
+
+  /** Swaps in another record, keeping appearance and reading preferences. */
+  const handleReplaceRecord = (record: PersistedAppState) => {
+    const { progressByVerse, dailyLogsByDate, planSettings, todayPlan, readingPage } = record;
+    setAppState((prev) => ({
+      ...prev,
+      progressByVerse,
+      dailyLogsByDate,
+      planSettings,
+      todayPlan,
+      readingPage,
     }));
   };
 
@@ -269,12 +302,19 @@ export const App: React.FC = () => {
       <PracticeLogProvider
         dataset={dataset}
         dailyLogsByDate={appState.dailyLogsByDate}
+        progressByVerse={appState.progressByVerse}
+        onGradeVerses={handleApplyBulkStatus}
+        onRestoreGrades={handleRestoreGrades}
         onUpdateLogs={handleUpdateLogs}
+        readingPage={appState.readingPage}
+        onSetReadingPage={(readingPage) => setAppState((prev) => ({ ...prev, readingPage }))}
       >
       <div className="app-shell">
         <ReaderOriginRecorder />
         <TopNavHeader />
         <main className="app-main">
+          {/* Screens drawn from an empty record could save over the real one, such as today's plan */}
+          {hydrated && (
           <Routes>
             <Route path="/" element={<Navigate to="/dashboard" replace />} />
             <Route path="/surahs" element={<TabPagerTrack tabs={primaryTabs} />} />
@@ -301,6 +341,8 @@ export const App: React.FC = () => {
                 <ReviewPage
                   dataset={dataset}
                   progressByVerse={appState.progressByVerse}
+                  dailyLogsByDate={appState.dailyLogsByDate}
+                  plan={appState.todayPlan}
                   defaultAyatVisibility={appState.defaultAyatVisibility}
                   arabicScriptMode={appState.arabicScriptMode}
                   onSaveVerseStatus={handleSaveVerseStatus}
@@ -312,7 +354,9 @@ export const App: React.FC = () => {
               element={
                 <MushafPageView
                   dataset={dataset}
+                  readingTarget={appState.planSettings.readingPages}
                   progressByVerse={appState.progressByVerse}
+                  plan={appState.todayPlan}
                   defaultAyatVisibility={appState.defaultAyatVisibility}
                   arabicScriptMode={appState.arabicScriptMode}
                   onSaveVerseStatus={handleSaveVerseStatus}
@@ -329,11 +373,14 @@ export const App: React.FC = () => {
                   onChangeAyatVisibility={handleChangeAyatVisibility}
                   onChangeArabicScriptMode={handleChangeArabicScriptMode}
                   onRestore={setAppState}
+                  onClearData={() => handleReplaceRecord(createDefaultPersistedState())}
+                  onUndoClear={handleReplaceRecord}
                 />
               }
             />
             <Route path="*" element={<Navigate to="/dashboard" replace />} />
           </Routes>
+          )}
         </main>
       </div>
       </PracticeLogProvider>

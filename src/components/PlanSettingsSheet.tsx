@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { Minus, Plus, X } from "lucide-react";
 import type { PlanSettings } from "../types/plan";
 import type { MadaniDataset } from "../types/quran";
-import { MAX_NEW_LINES, MAX_REVISION_PAGES } from "../domain/dailyPlan";
+import { MAX_NEW_LINES, MAX_READING_PAGES, MAX_REVISION_PAGES } from "../domain/dailyPlan";
 
 interface PlanSettingsSheetProps {
   dataset: MadaniDataset;
@@ -15,6 +15,13 @@ interface PlanSettingsSheetProps {
 const DIRECTIONS: { id: PlanSettings["direction"]; label: string }[] = [
   { id: "forward", label: "Next (1 → 114)" },
   { id: "backward", label: "Previous (114 → 1)" },
+];
+
+const READING_SHORTCUTS = [
+  { pages: 10, label: "½ Juz'" },
+  { pages: 20, label: "1 Juz'" },
+  { pages: 40, label: "2 Juz'" },
+  { pages: 60, label: "3 Juz'" },
 ];
 
 export const PlanSettingsSheet: React.FC<PlanSettingsSheetProps> = ({
@@ -75,7 +82,7 @@ export const PlanSettingsSheet: React.FC<PlanSettingsSheetProps> = ({
         <div className="row-between">
           <div>
             <div className="reader-menu-heading">Daily amounts</div>
-            <div className="reader-menu-summary muted">Set either one to 0 to turn it off.</div>
+            <div className="reader-menu-summary muted">Set any of them to 0 to turn it off.</div>
           </div>
           <button type="button" className="btn" onClick={onClose} aria-label="Close" autoFocus>
             <X size={18} aria-hidden="true" />
@@ -92,6 +99,28 @@ export const PlanSettingsSheet: React.FC<PlanSettingsSheetProps> = ({
           MAX_REVISION_PAGES,
           (n) => change({ revisionPages: n })
         )}
+        <div className="plan-reading-target">
+          {stepper(
+            "Reading pages a day",
+            "Or choose by Juz' (about 20 pages)",
+            draft.readingPages,
+            MAX_READING_PAGES,
+            (n) => change({ readingPages: n })
+          )}
+          <div className="log-choices" role="group" aria-label="Reading by Juz'">
+            {READING_SHORTCUTS.map(({ pages, label }) => (
+              <button
+                key={pages}
+                type="button"
+                className={`btn ${draft.readingPages === pages ? "is-on" : ""}`}
+                aria-pressed={draft.readingPages === pages}
+                onClick={() => change({ readingPages: pages })}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
 
         <section>
           <h2 className="reader-menu-label">New hifz from</h2>

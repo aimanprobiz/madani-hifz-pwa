@@ -109,6 +109,30 @@ export function getVersesOfKind(entry: DailyLogEntry | undefined, kind: LogKind)
   return new Set(entry?.loggedVerseKeys.filter((key) => entry.kinds?.[key]?.includes(kind)));
 }
 
+/** Pages these verses add up to. Half a page's verses count as half a page. */
+export function countPages(dataset: MadaniDataset, verseKeys: Iterable<string>): number {
+  let total = 0;
+  for (const key of verseKeys) {
+    const page = dataset.pages[dataset.verseToPage[key] - 1];
+    if (page) total += 1 / page.verses.length;
+  }
+  return total;
+}
+
+/** Verses logged as new hifz on any day that haven't been graded yet. */
+export function getUngradedNewVerses(
+  logs: DailyLogs,
+  progress: Record<string, VerseProgressRecord>
+): Set<string> {
+  const verses = new Set<string>();
+  for (const entry of Object.values(logs)) {
+    for (const key of getVersesOfKind(entry, "new")) {
+      if ((progress[key]?.status ?? "unmemorized") === "unmemorized") verses.add(key);
+    }
+  }
+  return verses;
+}
+
 export function countKinds(
   verseKeys: string[],
   kinds: Record<string, LogKind[]> | undefined

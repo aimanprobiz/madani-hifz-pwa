@@ -3,6 +3,8 @@ export interface PlanSettings {
   newLines: number;
   /** Pages to revise each day. 0 turns revision off. */
   revisionPages: number;
+  /** Pages to read each day. 0 means reading without a target. */
+  readingPages: number;
   /** Where new hifz happens. Null carries on from the latest new hifz. */
   surahNumber: number | null;
   /** Which surah comes after a finished one. */

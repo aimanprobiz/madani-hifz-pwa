@@ -1,57 +1,22 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Download, Upload } from "lucide-react";
 import type { PersistedAppState } from "../services/storageDb";
-import { parseBackup, summarizeState } from "../domain/backup";
-import { toLocalDateKey } from "../domain/dailyLogRollup";
+import { describeProgress, parseBackup } from "../domain/backup";
 
 interface BackupCardProps {
   state: PersistedAppState;
+  lastBackup: string | null;
+  onSaveBackup: () => Promise<string | null>;
   onRestore: (state: PersistedAppState) => void;
 }
 
-const LAST_BACKUP_KEY = "madani-hifz-last-backup";
-
-function readLastBackup(): string | null {
-  try {
-    return localStorage.getItem(LAST_BACKUP_KEY);
-  } catch {
-    return null;
-  }
-}
-
-function describe(state: PersistedAppState): string {
-  const { gradedVerses, loggedDays } = summarizeState(state);
-  return `${gradedVerses} ${gradedVerses === 1 ? "verse" : "verses"} graded and ${loggedDays} ${
-    loggedDays === 1 ? "day" : "days"
-  } logged`;
-}
-
-/** Returns false when the person closes the share menu without saving. */
-async function saveFile(file: File): Promise<boolean> {
-  const isTouch = window.matchMedia("(pointer: coarse)").matches;
-  if (isTouch && navigator.canShare?.({ files: [file] })) {
-    try {
-      await navigator.share({ files: [file] });
-      return true;
-    } catch (error) {
-      if (error instanceof DOMException && error.name === "AbortError") return false;
-      // Sharing is blocked here, so download instead
-    }
-  }
-  const url = URL.createObjectURL(file);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = file.name;
-  document.body.append(link);
-  link.click();
-  link.remove();
-  window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
-  return true;
-}
-
-export const BackupCard: React.FC<BackupCardProps> = ({ state, onRestore }) => {
+export const BackupCard: React.FC<BackupCardProps> = ({
+  state,
+  lastBackup,
+  onSaveBackup,
+  onRestore,
+}) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const [lastBackup, setLastBackup] = useState(readLastBackup);
   const [pasted, setPasted] = useState("");
   const [pending, setPending] = useState<PersistedAppState | null>(null);
   const [replaced, setReplaced] = useState<PersistedAppState | null>(null);
@@ -63,18 +28,8 @@ export const BackupCard: React.FC<BackupCardProps> = ({ state, onRestore }) => {
   }, [pending, message]);
 
   const handleSave = async () => {
-    const today = toLocalDateKey();
-    const file = new File([JSON.stringify(state, null, 2)], `hifz-backup-${today}.json`, {
-      type: "application/json",
-    });
-    if (!(await saveFile(file))) return;
-    try {
-      localStorage.setItem(LAST_BACKUP_KEY, today);
-    } catch {
-      // The date is only a reminder
-    }
-    setLastBackup(today);
-    setMessage(`Backup made: ${file.name}`);
+    const fileName = await onSaveBackup();
+    if (fileName) setMessage(`Backup made: ${fileName}`);
   };
 
   const review = (raw: string) => {
@@ -108,7 +63,7 @@ export const BackupCard: React.FC<BackupCardProps> = ({ state, onRestore }) => {
         move to another phone.
       </p>
       <p>
-        {describe(state)}
+        {describeProgress(state)}
         <br />
         <span className="muted">
           Last backup:{" "}
@@ -148,8 +103,8 @@ export const BackupCard: React.FC<BackupCardProps> = ({ state, onRestore }) => {
         {pending && (
           <div className="settings-confirm" role="alertdialog" aria-label="Replace progress?">
             <strong>Replace the progress on this device?</strong>
-            <span>In the backup: {describe(pending)}</span>
-            <span>On this device: {describe(state)}</span>
+            <span>In the backup: {describeProgress(pending)}</span>
+            <span>On this device: {describeProgress(state)}</span>
             <div className="settings-options">
               <button type="button" className="btn" onClick={() => setPending(null)}>
                 Cancel

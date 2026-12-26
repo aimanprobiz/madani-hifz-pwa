@@ -1,27 +1,13 @@
 ﻿/* Isolated Option 2: Minimal Swipe-First Mushaf Page Reader */
 :root,
 [data-theme="light"] {
-  --reader-paper: #faf8f3;
-  --reader-topbar: rgba(250, 248, 243, 0.94);
-  --reader-ink: #1c1917;
-  --reader-muted: #6b655d;
-  --reader-hairline: #e8e2d6;
-  --reader-pill-bg: rgba(250, 248, 243, 0.9);
-  --reader-pill-border: #d8d0c0;
-  --reader-medallion-ring: #b8aa92;
-  --reader-pill-shadow: 0 6px 20px rgba(28, 25, 23, 0.08);
-}
-
-[data-theme="dark"] {
-  --reader-paper: #161513;
-  --reader-topbar: rgba(18, 17, 15, 0.94);
-  --reader-ink: #f2efe9;
-  --reader-muted: #a7a096;
-  --reader-hairline: #2e2b25;
-  --reader-pill-bg: rgba(36, 34, 30, 0.92);
-  --reader-pill-border: #3d3830;
-  --reader-medallion-ring: #6e6556;
-  --reader-pill-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  /* The app's own colours, so the Mushaf matches in both themes */
+  --reader-paper: var(--bg-canvas);
+  --reader-bar: var(--bg-surface);
+  --reader-ink: var(--text-primary);
+  --reader-muted: var(--text-secondary);
+  --reader-hairline: var(--border-subtle);
+  --reader-medallion-ring: var(--border-strong);
 }
 
 .is-immersive-reader {
@@ -61,10 +47,6 @@
   padding: 8px 6px calc(86px + env(safe-area-inset-bottom, 0px));
   display: flex;
   flex-direction: column;
-}
-
-.reader-canvas.is-boxes-mode {
-  padding: 12px 14px calc(92px + env(safe-area-inset-bottom, 0px));
 }
 
 .is-immersive-reader .mushaf-page-frame {
@@ -144,6 +126,12 @@
   border-color: var(--mastery-shaky);
   color: var(--mastery-shaky);
   background: color-mix(in srgb, var(--mastery-shaky) 12%, transparent);
+}
+
+.is-immersive-reader .mushaf-ayah-end[data-mastery-status="new"] {
+  border-color: var(--mastery-new);
+  color: var(--mastery-new);
+  background: color-mix(in srgb, var(--mastery-new) 10%, transparent);
 }
 
 .is-immersive-reader .mushaf-ayah-end[data-mastery-status="solid"] {

@@ -95,6 +95,7 @@
 }
 
 .detail-hero-title {
+  display: block;
   margin: 0;
   font-size: 22px;
   font-weight: 800;
@@ -104,6 +105,7 @@
 }
 
 .detail-hero-subtitle {
+  display: block;
   margin-top: 4px;
   font-size: 13px;
   color: var(--text-secondary);
@@ -149,6 +151,11 @@
 .detail-hero-seg.is-solid,
 .detail-hero-dot.is-solid {
   background: var(--mastery-solid);
+}
+
+.detail-hero-seg.is-ungraded,
+.detail-hero-dot.is-ungraded {
+  background: var(--mastery-new);
 }
 
 .detail-hero-legend {

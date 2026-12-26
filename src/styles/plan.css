@@ -20,6 +20,26 @@
   font-weight: 600;
 }
 
+.plan-part ~ .plan-part {
+  padding-top: 16px;
+  border-top: 1px solid var(--border-strong);
+}
+
+.plan-open.plan-reading {
+  width: 100%;
+  min-height: 60px;
+  gap: 18px;
+}
+
+.plan-reading > svg:first-child {
+  color: var(--accent-primary);
+}
+
+.plan-reading > span {
+  flex: 1;
+  min-width: 0;
+}
+
 .plan-section {
   display: flex;
   align-items: baseline;
@@ -143,9 +163,51 @@
   padding: 0;
 }
 
+.plan-reading-target {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
 .plan-stepper output {
   text-align: center;
   font-size: 20px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
+}
+
+/* Same height for both steps, so the page doesn't move after tapping Done */
+.reader-plan-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--reader-hairline);
+  background: var(--reader-bar);
+}
+
+.reader-plan-title {
+  overflow: hidden;
+  color: var(--reader-ink);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.reader-plan-grades {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.reader-plan-bar .btn {
+  min-height: 46px;
+  padding-inline: 6px;
 }

@@ -8,10 +8,11 @@ import type {
   MasteryLevel,
   VerseProgressRecord,
 } from "../types/memorization";
+import type { DailyLogEntry } from "../types/dailyLog";
+import type { DailyPlan } from "../types/plan";
+import { buildReviewLists } from "../domain/reviewSummary";
 import {
-  buildReviewQueue,
   formatLastReviewed,
-  isReviewedOn,
   type ReviewFilterMode,
   type ReviewQueueItem,
 } from "../domain/reviewQueue";
@@ -26,6 +27,8 @@ import { VERSE_SHEET_STATE } from "../domain/verseNavigation";
 interface ReviewPageProps {
   dataset: MadaniDataset;
   progressByVerse: Record<string, VerseProgressRecord>;
+  dailyLogsByDate: Record<string, DailyLogEntry>;
+  plan: DailyPlan | null;
   defaultAyatVisibility: AyatVisibilityMode;
   arabicScriptMode: ArabicScriptMode;
   onSaveVerseStatus: (verseKey: string, status: MasteryLevel, note: string) => void;
@@ -48,6 +51,8 @@ interface RevisionSession {
 export const ReviewPage: React.FC<ReviewPageProps> = ({
   dataset,
   progressByVerse,
+  dailyLogsByDate,
+  plan,
   defaultAyatVisibility,
   arabicScriptMode,
   onSaveVerseStatus,
@@ -69,16 +74,18 @@ export const ReviewPage: React.FC<ReviewPageProps> = ({
     [dataset.surahs]
   );
 
-  const allItems = useMemo(() => buildReviewQueue(progressByVerse), [progressByVerse]);
-  const pending = useMemo(
-    () => allItems.filter((item) => !isReviewedOn(item.lastReviewedAt, todayKey)),
-    [allItems, todayKey]
+  const {
+    pending,
+    doneToday: allDoneToday,
+    inPlanCount,
+  } = useMemo(
+    () => buildReviewLists(progressByVerse, dailyLogsByDate[todayKey], plan, todayKey),
+    [progressByVerse, dailyLogsByDate, plan, todayKey]
   );
+  const hasItems = pending.length + allDoneToday.length + inPlanCount > 0;
   const matchesFilter = (item: ReviewQueueItem) => filter === "all" || item.status === filter;
   const toRevise = pending.filter(matchesFilter);
-  const doneToday = allItems.filter(
-    (item) => isReviewedOn(item.lastReviewedAt, todayKey) && matchesFilter(item)
-  );
+  const doneToday = allDoneToday.filter(matchesFilter);
 
   const activeVerseKey = searchParams.get("verse");
   const selectedSlot = useMemo(
@@ -164,9 +171,9 @@ export const ReviewPage: React.FC<ReviewPageProps> = ({
       onTouchEnd={swipeHandlers.onTouchEnd}
     >
       <div>
-        <h1 style={{ margin: 0, fontSize: "20px", fontWeight: 700 }}>Revision</h1>
+        <h1 style={{ margin: 0, fontSize: "20px", fontWeight: 700 }}>Extra practice</h1>
         <div style={{ fontSize: "13px" }} className="muted">
-          Weak verses first, then the ones you haven&apos;t seen for longest
+          Weak and shaky verses, one by one. Today&apos;s plan verses aren&apos;t repeated here.
         </div>
       </div>
 
@@ -176,7 +183,7 @@ export const ReviewPage: React.FC<ReviewPageProps> = ({
             <CheckCircle2 size={18} style={{ color: "var(--mastery-solid)" }} aria-hidden="true" />
             <span>
               {sessionGrades.length} of {session.order.length}{" "}
-              {session.order.length === 1 ? "verse" : "verses"} revised
+              {session.order.length === 1 ? "verse" : "verses"} practised
             </span>
           </div>
           <div style={{ fontSize: "13px", marginTop: "4px" }} className="muted">
@@ -194,9 +201,9 @@ export const ReviewPage: React.FC<ReviewPageProps> = ({
         </div>
       )}
 
-      {allItems.length > 0 && (
+      {hasItems && (
         <>
-          <div className="mode-segmented" role="group" aria-label="Revision filter">
+          <div className="mode-segmented" role="group" aria-label="Practice filter">
             {(["all", "weak", "shaky"] as const).map((mode) => (
               <button
                 key={mode}
@@ -222,7 +229,7 @@ export const ReviewPage: React.FC<ReviewPageProps> = ({
             >
               <Play size={18} aria-hidden="true" />
               <span>
-                Start revision ({toRevise.length} {toRevise.length === 1 ? "verse" : "verses"})
+                Start practice ({toRevise.length} {toRevise.length === 1 ? "verse" : "verses"})
               </span>
             </button>
           ) : (
@@ -230,13 +237,17 @@ export const ReviewPage: React.FC<ReviewPageProps> = ({
               <div>
                 <div style={{ fontSize: "15px", fontWeight: 700 }}>
                   {pending.length === 0
-                    ? "All done for today"
+                    ? inPlanCount > 0
+                      ? "Nothing extra to practise"
+                      : "All done for today"
                     : `No ${FILTER_LABELS[filter].toLowerCase()} verses left today`}
                 </div>
                 <div style={{ fontSize: "13px" }} className="muted">
                   {pending.length === 0
-                    ? "Weak and shaky verses come back tomorrow"
-                    : `${pending.length} still to revise under All`}
+                    ? inPlanCount > 0
+                      ? `${inPlanCount} weak and shaky verses are in today's plan`
+                      : "Weak and shaky verses come back tomorrow"
+                    : `${pending.length} still to practise under All`}
                 </div>
               </div>
               {doneToday.length > 0 && (
@@ -246,7 +257,7 @@ export const ReviewPage: React.FC<ReviewPageProps> = ({
                   style={{ whiteSpace: "nowrap", flexShrink: 0 }}
                   onClick={() => startRevision(doneToday)}
                 >
-                  Revise again
+                  Practise again
                 </button>
               )}
             </div>
@@ -254,10 +265,10 @@ export const ReviewPage: React.FC<ReviewPageProps> = ({
         </>
       )}
 
-      {allItems.length === 0 && (
+      {!hasItems && (
         <div className="card" style={{ textAlign: "center", padding: "24px 16px" }}>
           <CheckCircle2 size={24} style={{ color: "var(--mastery-solid)", marginBottom: "8px" }} />
-          <div style={{ fontSize: "15px", fontWeight: 700 }}>Nothing to revise</div>
+          <div style={{ fontSize: "15px", fontWeight: 700 }}>Nothing to practise</div>
           <div style={{ fontSize: "13px", marginTop: "4px" }} className="muted">
             Verses you grade as Weak or Shaky will show up here.
           </div>
@@ -276,7 +287,7 @@ export const ReviewPage: React.FC<ReviewPageProps> = ({
 
       {visibleDone.length > 0 && (
         <>
-          <h2 className="review-section-title">Graded today, back tomorrow ({doneToday.length})</h2>
+          <h2 className="review-section-title">Done today, back tomorrow ({doneToday.length})</h2>
           {visibleDone.map((item) => renderRow(item, doneToday))}
         </>
       )}

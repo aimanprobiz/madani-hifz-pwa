@@ -1,6 +1,7 @@
 import type { DailyLogEntry, LogKind } from "../types/dailyLog";
 import { LOG_KINDS } from "./practiceLog";
 import { parsePlanSettings } from "./dailyPlan";
+import { parseReadingPage } from "./readingBookmark";
 import type { MasteryLevel, VerseProgressRecord } from "../types/memorization";
 import { createDefaultPersistedState, type PersistedAppState } from "../services/storageDb";
 
@@ -47,6 +48,13 @@ export function summarizeState(state: PersistedAppState): BackupSummary {
     loggedDays: Object.values(state.dailyLogsByDate).filter((d) => d.loggedVerseKeys.length > 0)
       .length,
   };
+}
+
+export function describeProgress(state: PersistedAppState): string {
+  const { gradedVerses, loggedDays } = summarizeState(state);
+  return `${gradedVerses} ${gradedVerses === 1 ? "verse" : "verses"} graded and ${loggedDays} ${
+    loggedDays === 1 ? "day" : "days"
+  } logged`;
 }
 
 /** Reads a backup file, keeping only entries the app understands so a damaged file can't break it. */
@@ -111,6 +119,7 @@ export function parseBackup(raw: string): BackupResult {
       arabicScriptMode: data.arabicScriptMode === "imlaei" ? "imlaei" : "uthmani",
       remoteSyncEndpoint: text(data.remoteSyncEndpoint),
       planSettings: parsePlanSettings(data.planSettings),
+      readingPage: parseReadingPage(data.readingPage),
     },
   };
 }

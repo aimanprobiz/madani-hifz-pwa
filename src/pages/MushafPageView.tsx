@@ -1,5 +1,6 @@
 import React, { useCallback, useMemo, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { Bookmark } from "lucide-react";
 import type { MadaniDataset } from "../types/quran";
 import type {
   ArabicScriptMode,
@@ -13,16 +14,20 @@ import {
   getAdjacentVerseKey,
   getNextKeyInList,
 } from "../domain/verseNavigation";
+import { getSectionForPage } from "../domain/quranSection";
+import type { DailyPlan } from "../types/plan";
+import { listPlanItems } from "../domain/dailyPlan";
+import { PlanDoneBar } from "../components/PlanDoneBar";
 import { usePageSwipe } from "../hooks/usePageSwipe";
 import { useSwipeBack } from "../hooks/useSwipeBack";
 import { useRecordLastPage } from "../hooks/useLastPage";
 import { useTodayKey } from "../hooks/useTodayKey";
 import { usePracticeLog } from "../hooks/usePracticeLog";
 import { readReaderOrigin } from "../hooks/useReaderOrigin";
+import { ReadingBar } from "../components/ReadingBar";
 import { ReaderBar } from "../components/ReaderBar";
 import { LogKindPicker } from "../components/LogKindPicker";
 import { ReaderMenu } from "../components/ReaderMenu";
-import { VerseBoxGrid } from "../components/VerseBoxGrid";
 import { MushafLinePage } from "../components/MushafLinePage";
 import { VerseStatusSheet } from "../components/VerseStatusSheet";
 import { VERSE_SHEET_STATE } from "../domain/verseNavigation";
@@ -30,6 +35,8 @@ import { VERSE_SHEET_STATE } from "../domain/verseNavigation";
 interface MushafPageViewProps {
   dataset: MadaniDataset;
   progressByVerse: Record<string, VerseProgressRecord>;
+  plan: DailyPlan | null;
+  readingTarget: number;
   defaultAyatVisibility: AyatVisibilityMode;
   arabicScriptMode: ArabicScriptMode;
   onSaveVerseStatus: (verseKey: string, status: MasteryLevel, note: string, dateKey?: string) => void;
@@ -39,6 +46,8 @@ interface MushafPageViewProps {
 export const MushafPageView: React.FC<MushafPageViewProps> = ({
   dataset,
   progressByVerse,
+  plan,
+  readingTarget,
   defaultAyatVisibility,
   arabicScriptMode,
   onSaveVerseStatus,
@@ -50,12 +59,9 @@ export const MushafPageView: React.FC<MushafPageViewProps> = ({
   const todayKey = useTodayKey();
 
   const quickLogMode = searchParams.get("log") === "1";
-  const viewMode: "boxes" | "page" =
-    searchParams.get("view") === "boxes" ? "boxes" : "page";
-
   const [menuOpen, setMenuOpen] = useState(false);
 
-  const { loggedToday, toggleVerse, openLog } = usePracticeLog();
+  const { kind, kindLabel, loggedToday, newVerses, toggleVerse, logVerses, openLog, readingPage, setReadingPage } = usePracticeLog();
 
   const parsedPage = Math.min(604, Math.max(1, Number(pageNumber) || 1));
   const pageData = dataset.pages[parsedPage - 1] ?? dataset.pages[0];
@@ -70,8 +76,29 @@ export const MushafPageView: React.FC<MushafPageViewProps> = ({
   }, [pageData.banners, pageData.pageNumber]);
 
   const pageAggregate = useMemo(
-    () => computeMasteryAggregate(pageVerseKeys, progressByVerse),
-    [pageVerseKeys, progressByVerse]
+    () => computeMasteryAggregate(pageVerseKeys, progressByVerse, newVerses),
+    [pageVerseKeys, progressByVerse, newVerses]
+  );
+
+  const section = useMemo(
+    () => getSectionForPage(dataset, pageData, searchParams),
+    [dataset, pageData, searchParams]
+  );
+  const sectionAggregate = useMemo(
+    () => computeMasteryAggregate(section.verseKeys, progressByVerse, newVerses),
+    [section, progressByVerse, newVerses]
+  );
+
+  const isBookmarked = readingPage === pageData.pageNumber;
+
+  // Only when the page was opened from the plan on Today
+  const isFromPlan = searchParams.get("plan") === "1";
+  const planItems = useMemo(
+    () =>
+      isFromPlan && plan?.dateKey === todayKey
+        ? listPlanItems(dataset, plan).filter((item) => item.pageNumber === pageData.pageNumber)
+        : [],
+    [dataset, isFromPlan, pageData.pageNumber, plan, todayKey]
   );
 
   const activeVerseKey = searchParams.get("verse");
@@ -108,18 +135,6 @@ export const MushafPageView: React.FC<MushafPageViewProps> = ({
     onSwipeRight: () => goToPage(pageData.pageNumber + 1),
   });
 
-  const setViewMode = (nextMode: "boxes" | "page") => {
-    setSearchParams(
-      (prev) => {
-        const next = new URLSearchParams(prev);
-        if (nextMode === "boxes") next.set("view", "boxes");
-        else next.delete("view");
-        return next;
-      },
-      { replace: true }
-    );
-  };
-
   const toggleQuickLogMode = () => {
     setSearchParams(
       (prev) => {
@@ -150,9 +165,7 @@ export const MushafPageView: React.FC<MushafPageViewProps> = ({
 
   return (
     <div
-      className={`is-immersive-reader ${
-        viewMode === "page" ? "is-fullscreen-reader" : "is-fullscreen-boxes"
-      }`}
+      className="is-immersive-reader is-fullscreen-reader"
       onTouchStart={(e) => {
         swipeBackHandlers.onTouchStart(e);
         pageSwipeHandlers.onTouchStart(e);
@@ -172,38 +185,18 @@ export const MushafPageView: React.FC<MushafPageViewProps> = ({
         onOpenMenu={() => setMenuOpen(true)}
       />
 
-      <div className={`reader-canvas ${viewMode === "boxes" ? "is-boxes-mode" : ""}`}>
-        {viewMode === "page" ? (
-          <MushafLinePage
-            pageNumber={pageData.pageNumber}
-            juzNumbers={pageData.juzNumbers}
-            surahs={dataset.surahs}
-            progressByVerse={progressByVerse}
-            arabicScriptMode={arabicScriptMode}
-            loggedTodaySet={quickLogMode ? loggedToday : undefined}
-            immersive
-            onSelectVerse={handleOpenVerse}
-            onToggleQuickLog={
-              quickLogMode
-                ? (verseKey) => toggleVerse(verseKey)
-                : undefined
-            }
-            onSwitchToBoxes={() => setViewMode("boxes")}
-          />
-        ) : (
-          <VerseBoxGrid
-            banners={pageData.banners}
-            verses={pageData.verses}
-            progressByVerse={progressByVerse}
-            onSelectVerse={handleOpenVerse}
-            loggedTodaySet={quickLogMode ? loggedToday : undefined}
-            onToggleQuickLog={
-              quickLogMode
-                ? (verseKey) => toggleVerse(verseKey)
-                : undefined
-            }
-          />
-        )}
+      <div className="reader-canvas">
+        <MushafLinePage
+          pageNumber={pageData.pageNumber}
+          juzNumbers={pageData.juzNumbers}
+          surahs={dataset.surahs}
+          progressByVerse={progressByVerse}
+          arabicScriptMode={arabicScriptMode}
+          immersive
+          onSelectVerse={handleOpenVerse}
+          onToggleQuickLog={quickLogMode ? (verseKey) => toggleVerse(verseKey) : undefined}
+          onOpenOverview={() => navigate(section.overviewPath)}
+        />
       </div>
 
       {quickLogMode ? (
@@ -213,6 +206,20 @@ export const MushafPageView: React.FC<MushafPageViewProps> = ({
             {loggedOnPage > 0 ? `Done (${loggedOnPage})` : "Done"}
           </button>
         </div>
+      ) : planItems.length > 0 ? (
+        <PlanDoneBar
+          key={pageData.pageNumber}
+          items={planItems}
+          onFinish={() => navigate("/dashboard")}
+        />
+      ) : searchParams.get("read") === "1" ? (
+        <ReadingBar
+          page={pageData}
+          dailyTarget={readingTarget}
+          onNext={() =>
+            pageData.pageNumber < 604 ? goToPage(pageData.pageNumber + 1) : navigate("/dashboard")
+          }
+        />
       ) : (
         <button
           type="button"
@@ -220,6 +227,7 @@ export const MushafPageView: React.FC<MushafPageViewProps> = ({
           onClick={() => setMenuOpen(true)}
           aria-label={`Page ${pageData.pageNumber}, open page menu`}
         >
+          {isBookmarked && <Bookmark size={13} fill="currentColor" aria-label="Reading bookmark" />}
           {pageData.pageNumber}
         </button>
       )}
@@ -227,21 +235,30 @@ export const MushafPageView: React.FC<MushafPageViewProps> = ({
       {menuOpen && !activeVerseKey && (
         <ReaderMenu
           pageNumber={pageData.pageNumber}
-          summary={`${pageSurahLabel} · ${pageAggregate.memorizedCount} of ${pageVerseKeys.length} verses graded`}
-          viewMode={viewMode}
+          section={section}
+          sectionAggregate={sectionAggregate}
+          summary={`${pageAggregate.gradedCount} of ${pageVerseKeys.length} verses graded`}
           quickLogMode={quickLogMode}
           verseCount={pageVerseKeys.length}
-          gradedCount={pageAggregate.memorizedCount}
+          gradedCount={pageAggregate.gradedCount}
           onClose={() => setMenuOpen(false)}
-          onGoTo={navigate}
+          onOpenOverview={() => navigate(section.overviewPath)}
           onJumpPage={goToPage}
           onToggleQuickLog={toggleQuickLogMode}
+          logKindLabel={kindLabel}
+          isBookmarked={isBookmarked}
+          onToggleBookmark={() => setReadingPage(isBookmarked ? null : pageData.pageNumber)}
+          isPageLogged={loggedOnPage === pageVerseKeys.length}
           onLogPage={() => {
+            setMenuOpen(false);
+            logVerses(pageVerseKeys, kind, `Page ${pageData.pageNumber} logged as ${kindLabel}`);
+            goToPage(pageData.pageNumber + 1);
+          }}
+          onOpenLogOptions={() => {
             setMenuOpen(false);
             openLog({ scope: "page", pageNumber: pageData.pageNumber });
           }}
           onApplyBulkStatus={handleBulkPick}
-          onChangeViewMode={setViewMode}
         />
       )}
 

@@ -64,7 +64,7 @@ export const VerseStatusSheet: React.FC<VerseStatusSheetProps> = ({
 }) => {
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
-  const { kindLabel, loggedToday, toggleVerse } = usePracticeLog();
+  const { kindLabel, loggedToday, newVerses, toggleVerse } = usePracticeLog();
   const { state: locationState } = useLocation();
   const isClosingRef = useRef(false);
   const activeKey = searchParams.get("verse");
@@ -256,7 +256,7 @@ export const VerseStatusSheet: React.FC<VerseStatusSheetProps> = ({
               ) : (
                 <>Page {verseSlot.pageNumber} · Juz&apos; {verseSlot.juzNumber} · Status: </>
               )}
-              <strong>{currentStatus === "unmemorized" ? "Not graded" : LEVELS.find((l) => l.id === currentStatus)?.label}</strong>
+              <strong>{currentStatus === "unmemorized" ? (newVerses.has(activeKey) ? "New, not graded yet" : "Not graded") : LEVELS.find((l) => l.id === currentStatus)?.label}</strong>
             </div>
           </div>
 

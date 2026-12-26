@@ -4,16 +4,19 @@ import type { DailyPlan, PlanSettings, RevisionItem, RevisionReason } from "../t
 import type { MadaniDataset } from "../types/quran";
 import { VERSE_LINES } from "../data/verseLines";
 import { parseDateKey, toLocalDateKey } from "./dailyLogRollup";
+import { countPages, getVersesOfKind } from "./practiceLog";
 
 type Progress = Record<string, VerseProgressRecord>;
 type DailyLogs = Record<string, DailyLogEntry>;
 
 export const MAX_NEW_LINES = 60;
 export const MAX_REVISION_PAGES = 60;
+export const MAX_READING_PAGES = 604;
 
 export const DEFAULT_PLAN_SETTINGS: PlanSettings = {
   newLines: 5,
   revisionPages: 2,
+  readingPages: 0,
   surahNumber: null,
   direction: "forward",
 };
@@ -44,6 +47,7 @@ export function parsePlanSettings(value: unknown): PlanSettings {
       MAX_REVISION_PAGES,
       DEFAULT_PLAN_SETTINGS.revisionPages
     ),
+    readingPages: whole(saved.readingPages, MAX_READING_PAGES, DEFAULT_PLAN_SETTINGS.readingPages),
     surahNumber: whole(saved.surahNumber, 114, 0) || null,
     direction: saved.direction === "backward" ? "backward" : "forward",
   };
@@ -331,6 +335,7 @@ export interface PlanProgress {
   newLinesDone: number;
   newLinesTotal: number;
   revisionPagesDone: number;
+  readingPages: number;
 }
 
 /** Counts everything logged today, whether or not the plan suggested it. */
@@ -339,23 +344,18 @@ export function computePlanProgress(
   plan: DailyPlan,
   entry: DailyLogEntry | undefined
 ): PlanProgress {
-  const ofKind = (kind: "new" | "revision") =>
-    new Set(entry?.loggedVerseKeys.filter((key) => entry.kinds?.[key]?.includes(kind)));
-  const revised = ofKind("revision");
-
+  const revised = getVersesOfKind(entry, "revision");
   let revisionPagesDone = 0;
   for (const { verseKeys } of plan.revision) {
     revisionPagesDone += verseKeys.filter((key) => revised.has(key)).length / verseKeys.length;
     for (const key of verseKeys) revised.delete(key);
   }
-  for (const key of revised) {
-    const page = dataset.pages[dataset.verseToPage[key] - 1];
-    if (page) revisionPagesDone += 1 / page.verses.length;
-  }
+  revisionPagesDone += countPages(dataset, revised);
   return {
-    newLinesDone: countLines(dataset, ofKind("new")),
+    newLinesDone: countLines(dataset, getVersesOfKind(entry, "new")),
     newLinesTotal: countLines(dataset, plan.newVerses),
     revisionPagesDone,
+    readingPages: countPages(dataset, getVersesOfKind(entry, "reading")),
   };
 }
 
@@ -392,4 +392,40 @@ export function groupPassages(dataset: MadaniDataset, verseKeys: string[]): Plan
     }
   }
   return passages;
+}
+
+/** One part of the plan: verses on a single page to memorise or revise. */
+export interface PlanItem {
+  id: string;
+  kind: "new" | "revision";
+  pageNumber: number;
+  verseKeys: string[];
+  title: string;
+}
+
+export function listPlanItems(dataset: MadaniDataset, plan: DailyPlan): PlanItem[] {
+  const describe = ({ surahNumber, firstVerse, lastVerse }: PlanPassage) => {
+    const name = dataset.surahs[surahNumber - 1].nameTransliterated;
+    return `${name} ${firstVerse}${lastVerse > firstVerse ? `–${lastVerse}` : ""}`;
+  };
+  const toItem = (
+    kind: PlanItem["kind"],
+    pageNumber: number,
+    verseKeys: string[],
+    title: string
+  ): PlanItem => ({ id: `${kind}-${verseKeys[0]}`, kind, pageNumber, verseKeys, title });
+
+  return [
+    ...groupPassages(dataset, plan.newVerses).map((passage) =>
+      toItem("new", passage.pageNumber, passage.verseKeys, describe(passage))
+    ),
+    ...plan.revision.map(({ pageNumber, verseKeys }) => {
+      const passages = groupPassages(dataset, verseKeys);
+      const title =
+        passages.length > 2
+          ? `${describe(passages[0])} and ${passages.length - 1} more parts`
+          : passages.map(describe).join(", ");
+      return toItem("revision", pageNumber, verseKeys, title);
+    }),
+  ];
 }

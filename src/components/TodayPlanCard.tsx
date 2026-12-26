@@ -1,17 +1,18 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Check, ChevronRight, Flame, Plus, SlidersHorizontal } from "lucide-react";
-import type { LogKind, DailyLogEntry } from "../types/dailyLog";
+import { Bookmark, Check, ChevronRight, Flame, Plus, SlidersHorizontal } from "lucide-react";
+import type { DailyLogEntry } from "../types/dailyLog";
 import type { DailyPlan, PlanSettings, RevisionItem, RevisionReason } from "../types/plan";
 import type { MadaniDataset } from "../types/quran";
 import {
   computePlanProgress,
   getLineSpan,
-  groupPassages,
-  type PlanPassage,
+  listPlanItems,
+  type PlanItem,
 } from "../domain/dailyPlan";
 import { parseDateKey } from "../domain/dailyLogRollup";
 import { formatOneDecimal } from "../domain/pageMastery";
+import { readLastPage } from "../hooks/useLastPage";
 import { usePracticeLog } from "../hooks/usePracticeLog";
 import { PlanSettingsSheet } from "./PlanSettingsSheet";
 import { ProgressBar } from "./ProgressBar";
@@ -51,29 +52,33 @@ export const TodayPlanCard: React.FC<TodayPlanCardProps> = ({
   onSaveSettings,
 }) => {
   const navigate = useNavigate();
-  const { isLoggedToday, logVerses, removeVerses, openLog } = usePracticeLog();
+  const { isLoggedToday, logVerses, readingPage, removeVerses, openLog } = usePracticeLog();
   const [isEditing, setIsEditing] = useState(false);
 
   const progress = computePlanProgress(dataset, plan, todayEntry);
-  const surahName = (number: number) => dataset.surahs[number - 1].nameTransliterated;
-  const verseRange = ({ surahNumber, firstVerse, lastVerse }: PlanPassage) =>
-    `${surahName(surahNumber)} ${firstVerse}${lastVerse > firstVerse ? `–${lastVerse}` : ""}`;
+  const items = listPlanItems(dataset, plan);
 
   const newDone = progress.newLinesDone >= progress.newLinesTotal;
   const revisionDone = progress.revisionPagesDone >= plan.revision.length - 0.01;
-  const hasPlan = plan.newVerses.length + plan.revision.length > 0;
+  const readingDone = progress.readingPages >= settings.readingPages - 0.01;
+  const hasPlan = plan.newVerses.length + plan.revision.length + settings.readingPages > 0;
   const waiting = plan.dueCount - plan.revision.length;
 
-  const renderItem = (
-    pageNumber: number,
-    title: string,
-    detail: string,
-    verseKeys: string[],
-    kind: LogKind
-  ) => {
+  // Until there's a bookmark, offer the last page opened
+  const lastPage = readLastPage();
+  const readFrom = readingPage ?? lastPage ?? 1;
+  const readFromSurah = dataset.surahs[dataset.pages[readFrom - 1].verses[0].surahNumber - 1];
+  const readFromNote = readingPage
+    ? "Your bookmark"
+    : lastPage
+      ? "Last page you opened"
+      : "Start from the beginning";
+  const pagesRead = formatOneDecimal(progress.readingPages);
+
+  const renderItem = ({ id, kind, pageNumber, title, verseKeys }: PlanItem, detail: string) => {
     const isDone = verseKeys.every((key) => isLoggedToday(key, kind));
     return (
-      <li key={`${kind}-${verseKeys[0]}`} className={isDone ? "is-done" : ""}>
+      <li key={id} className={isDone ? "is-done" : ""}>
         <button
           type="button"
           className="plan-check"
@@ -88,12 +93,14 @@ export const TodayPlanCard: React.FC<TodayPlanCardProps> = ({
         <button
           type="button"
           className="plan-open"
-          onClick={() => navigate(`/page/${pageNumber}`)}
+          onClick={() => navigate(`/page/${pageNumber}?plan=1`)}
           aria-label={`Open page ${pageNumber}: ${title}`}
         >
           <span>
             <span className="plan-title">{title}</span>
-            <span className="muted">{detail}</span>
+            <span className="muted">
+              Page {pageNumber} · {isDone ? "Done today" : detail}
+            </span>
           </span>
           <ChevronRight size={18} className="muted" aria-hidden="true" />
         </button>
@@ -113,14 +120,14 @@ export const TodayPlanCard: React.FC<TodayPlanCardProps> = ({
         )}
       </div>
 
-      {hasPlan && newDone && revisionDone && (
+      {hasPlan && newDone && revisionDone && readingDone && (
         <p className="plan-finished" role="status">
           <Check size={17} strokeWidth={3} aria-hidden="true" /> Today&apos;s plan is done, well done!
         </p>
       )}
 
       {plan.newVerses.length > 0 && (
-        <div>
+        <div className="plan-part">
           <div className="plan-section">
             <h3>New hifz</h3>
             <span className="muted">
@@ -134,23 +141,22 @@ export const TodayPlanCard: React.FC<TodayPlanCardProps> = ({
             ariaLabel="New lines memorised today"
           />
           <ul className="plan-list">
-            {groupPassages(dataset, plan.newVerses).map((passage) => {
-              const first = getLineSpan(passage.verseKeys[0]).first;
-              const last = getLineSpan(passage.verseKeys[passage.verseKeys.length - 1]).last;
-              return renderItem(
-                passage.pageNumber,
-                verseRange(passage),
-                `Page ${passage.pageNumber} · ${first === last ? `line ${first}` : `lines ${first}–${last}`}`,
-                passage.verseKeys,
-                "new"
-              );
-            })}
+            {items
+              .filter((item) => item.kind === "new")
+              .map((item) => {
+                const { first } = getLineSpan(item.verseKeys[0]);
+                const { last } = getLineSpan(item.verseKeys[item.verseKeys.length - 1]);
+                return renderItem(
+                  item,
+                  first === last ? `line ${first}` : `lines ${first}–${last}`
+                );
+              })}
           </ul>
         </div>
       )}
 
       {settings.revisionPages > 0 && (
-        <div>
+        <div className="plan-part">
           <div className="plan-section">
             <h3>Revision</h3>
             {plan.revision.length > 0 && (
@@ -168,20 +174,14 @@ export const TodayPlanCard: React.FC<TodayPlanCardProps> = ({
                 ariaLabel="Pages revised today"
               />
               <ul className="plan-list">
-                {plan.revision.map((item) => {
-                  const passages = groupPassages(dataset, item.verseKeys);
-                  const title =
-                    passages.length > 2
-                      ? `${verseRange(passages[0])} and ${passages.length - 1} more parts`
-                      : passages.map(verseRange).join(", ");
-                  return renderItem(
-                    item.pageNumber,
-                    title,
-                    `Page ${item.pageNumber} · ${REASONS[item.reason]} · ${describeLastPractised(item, plan.dateKey)}`,
-                    item.verseKeys,
-                    "revision"
-                  );
-                })}
+                {items
+                  .filter((item) => item.kind === "revision")
+                  .map((item, i) =>
+                    renderItem(
+                      item,
+                      `${REASONS[plan.revision[i].reason]} · ${describeLastPractised(plan.revision[i], plan.dateKey)}`
+                    )
+                  )}
               </ul>
               {waiting > 0 && (
                 <p className="progress-note muted">
@@ -203,9 +203,48 @@ export const TodayPlanCard: React.FC<TodayPlanCardProps> = ({
         </div>
       )}
 
-      {settings.newLines + settings.revisionPages === 0 && (
-        <p className="muted">Your daily amounts are set to 0, so there&apos;s nothing planned.</p>
-      )}
+      <div className="plan-part">
+        <div className="plan-section">
+          <h3>Reading</h3>
+          {settings.readingPages > 0 ? (
+            <span className="muted">
+              {pagesRead} of {settings.readingPages} {settings.readingPages === 1 ? "page" : "pages"}
+            </span>
+          ) : (
+            progress.readingPages > 0 && (
+              <span className="muted">
+                {pagesRead} {pagesRead === "1" ? "page" : "pages"} today
+              </span>
+            )
+          )}
+        </div>
+        {settings.readingPages > 0 && (
+          <ProgressBar
+            percent={(progress.readingPages / settings.readingPages) * 100}
+            colorHex="var(--log-reading)"
+            ariaLabel="Pages read today"
+          />
+        )}
+        <button
+          type="button"
+          className="plan-open plan-reading"
+          onClick={() => navigate(`/page/${readFrom}?read=1`)}
+          aria-label={`Read from page ${readFrom}, ${readFromSurah.nameTransliterated}`}
+        >
+          <Bookmark
+            size={24}
+            fill={readingPage ? "currentColor" : "none"}
+            aria-hidden="true"
+          />
+          <span>
+            <span className="plan-title">{readFromSurah.nameTransliterated}</span>
+            <span className="muted">
+              Page {readFrom} · {readFromNote}
+            </span>
+          </span>
+          <ChevronRight size={18} className="muted" aria-hidden="true" />
+        </button>
+      </div>
 
       <div className="plan-actions">
         <button type="button" className="btn" onClick={() => openLog()}>

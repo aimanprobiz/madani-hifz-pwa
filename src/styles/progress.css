@@ -8,6 +8,8 @@
   --recent-month: #2aa883;
   --recent-older: #75bfa6;
   --map-empty: #e3e8ec;
+  /* Pink like the New hifz log colour would be too close to Weak's red */
+  --mastery-new: #2563eb;
 }
 
 [data-theme="dark"] {
@@ -19,6 +21,7 @@
   --recent-month: #22a583;
   --recent-older: #1f6b57;
   --map-empty: #35312a;
+  --mastery-new: #5b9bff;
 }
 
 .is-reading { background: var(--log-reading); }
@@ -250,6 +253,7 @@
 
 .map-cell.is-solid { background: var(--mastery-solid); }
 .map-cell.is-shaky { background: var(--mastery-shaky); }
+.map-cell.is-ungraded { background: var(--mastery-new); }
 .map-cell.is-weak { background: var(--mastery-weak); }
 .map-cell.is-week { background: var(--recent-week); }
 .map-cell.is-month { background: var(--recent-month); }

@@ -16,22 +16,6 @@
   touch-action: pan-y pinch-zoom;
 }
 
-.is-immersive-reader.is-fullscreen-boxes {
-  position: fixed;
-  inset: 0;
-  z-index: 1;
-  height: 100dvh;
-  min-height: 0;
-  margin: 0;
-  padding: 0;
-  background: var(--reader-paper);
-  overflow-x: clip;
-  overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-  overscroll-behavior-y: none;
-}
-
 /* Full-screen reading canvas */
 .is-fullscreen-reader .reader-canvas {
   flex: 1 1 auto;
@@ -81,11 +65,6 @@
   line-height: 1.78;
 }
 
-.is-fullscreen-boxes .reader-canvas.is-boxes-mode {
-  flex: 1 0 auto;
-  padding: 10px 14px calc(32px + env(safe-area-inset-bottom, 0px));
-}
-
 /* Reader bar, page menu and logging bar */
 .reader-bar {
   position: sticky;
@@ -96,7 +75,7 @@
   grid-template-columns: 48px minmax(0, 1fr) 48px;
   align-items: center;
   padding: env(safe-area-inset-top, 0px) 4px 0;
-  background: var(--reader-paper);
+  background: var(--reader-bar);
   border-bottom: 1px solid var(--reader-hairline);
 }
 
@@ -142,7 +121,22 @@
   color: var(--reader-muted);
 }
 
+.reading-bar-title {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.35;
+}
+
+.reading-bar-title > span:first-child {
+  font-weight: 700;
+}
+
 .reader-page-number {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
   flex-shrink: 0;
   width: 100%;
   min-height: calc(30px + env(safe-area-inset-bottom, 0px));
@@ -165,7 +159,7 @@
   justify-content: space-between;
   gap: 12px;
   padding: 6px 12px calc(6px + env(safe-area-inset-bottom, 0px));
-  background: var(--reader-paper);
+  background: var(--reader-bar);
   border-top: 1px solid var(--reader-hairline);
   color: var(--reader-ink);
   font-size: 13px;
@@ -186,6 +180,68 @@
   gap: 16px;
 }
 
+.reader-menu-top {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: -8px;
+}
+
+.reader-menu-top .btn {
+  justify-self: start;
+}
+
+.reader-menu-top .btn:last-child {
+  justify-self: end;
+}
+
+.reader-menu-overview {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: 16px;
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.reader-menu-overview-more {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  color: var(--accent-primary);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+/* One tap logs the page; the small part opens every option */
+.reader-log-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 52px;
+  gap: 2px;
+}
+
+.reader-log-split .btn:first-child {
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
+}
+
+.reader-log-split .btn:last-child {
+  padding-inline: 0;
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
+}
+
+.reader-log-split .btn:disabled {
+  opacity: 0.65;
+}
+
 .reader-menu-heading {
   font-size: 18px;
   font-weight: 700;
@@ -200,6 +256,19 @@
   font-size: 13px;
   font-weight: 600;
   color: var(--text-secondary);
+}
+
+.reader-menu-grade-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+}
+
+h2.reader-menu-heading {
+  margin: 0;
+  font-size: 15px;
 }
 
 .reader-menu-grid {

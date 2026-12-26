@@ -3,6 +3,7 @@ import { BookOpen, MoreVertical } from "lucide-react";
 import type { PageVerseSlot, SurahPageBanner } from "../types/quran";
 import type { MasteryLevel, VerseProgressRecord } from "../types/memorization";
 import { computeMasteryAggregate } from "../domain/masteryRollup";
+import { usePracticeLog } from "../hooks/usePracticeLog";
 import { GradeSheet } from "./GradeSheet";
 import { VerseBoxGrid } from "./VerseBoxGrid";
 
@@ -11,7 +12,6 @@ interface PageSectionCardProps {
   verses: PageVerseSlot[];
   banners?: SurahPageBanner[];
   progressByVerse: Record<string, VerseProgressRecord>;
-  loggedTodaySet?: Set<string>;
   onOpenPage: () => void;
   onSelectVerse: (verseKey: string) => void;
   onToggleQuickLog?: (verseKey: string) => void;
@@ -25,7 +25,6 @@ export const PageSectionCard: React.FC<PageSectionCardProps> = ({
   verses,
   banners = [],
   progressByVerse,
-  loggedTodaySet,
   onOpenPage,
   onSelectVerse,
   onToggleQuickLog,
@@ -33,8 +32,13 @@ export const PageSectionCard: React.FC<PageSectionCardProps> = ({
   onLogPage,
 }) => {
   const [gradeOpen, setGradeOpen] = useState(false);
+  const { newVerses } = usePracticeLog();
   const verseKeys = verses.map((v) => v.verseKey);
-  const agg = computeMasteryAggregate(verseKeys, progressByVerse);
+  const agg = computeMasteryAggregate(verseKeys, progressByVerse, newVerses);
+  const counts = [
+    agg.gradedCount > 0 && `${agg.gradedCount} of ${verses.length} graded`,
+    agg.newCount > 0 && `${agg.newCount} new`,
+  ].filter(Boolean);
 
   return (
     <section className="card page-section" aria-label={`Mushaf page ${pageNumber}`}>
@@ -48,8 +52,8 @@ export const PageSectionCard: React.FC<PageSectionCardProps> = ({
           <BookOpen size={18} aria-hidden="true" />
           <span className="page-section-title">Page {pageNumber}</span>
           <span className="page-section-count">
-            {agg.memorizedCount > 0
-              ? `${agg.memorizedCount} of ${verses.length} graded`
+            {counts.length > 0
+              ? counts.join(" · ")
               : `${verses.length} ${verses.length === 1 ? "verse" : "verses"}`}
           </span>
         </button>
@@ -69,7 +73,6 @@ export const PageSectionCard: React.FC<PageSectionCardProps> = ({
         verses={verses}
         progressByVerse={progressByVerse}
         onSelectVerse={onSelectVerse}
-        loggedTodaySet={loggedTodaySet}
         onToggleQuickLog={onToggleQuickLog}
       />
 
@@ -77,7 +80,7 @@ export const PageSectionCard: React.FC<PageSectionCardProps> = ({
         <GradeSheet
           title={`Page ${pageNumber}`}
           verseCount={verses.length}
-          gradedCount={agg.memorizedCount}
+          gradedCount={agg.gradedCount}
           onApply={(status) => onApplyBulkStatus(verseKeys, status)}
           onLog={onLogPage}
           onClose={() => setGradeOpen(false)}

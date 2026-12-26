@@ -1,9 +1,9 @@
-﻿import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+﻿import { usePracticeLog } from "../hooks/usePracticeLog";
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Grid, RefreshCw } from "lucide-react";
 import type { SurahInfo } from "../types/quran";
 import type {
   ArabicScriptMode,
-  MasteryLevel,
   VerseProgressRecord,
 } from "../types/memorization";
 import type { MushafPageLayoutPayload, MushafWordToken } from "../types/mushafLayout";
@@ -17,11 +17,10 @@ interface MushafLinePageProps {
   surahs: SurahInfo[];
   progressByVerse: Record<string, VerseProgressRecord>;
   arabicScriptMode: ArabicScriptMode;
-  loggedTodaySet?: Set<string>;
   immersive?: boolean;
   onSelectVerse: (verseKey: string) => void;
   onToggleQuickLog?: (verseKey: string) => void;
-  onSwitchToBoxes: () => void;
+  onOpenOverview: () => void;
 }
 
 const BISMILLAH_TEXT = "بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ";
@@ -56,11 +55,10 @@ export const MushafLinePage: React.FC<MushafLinePageProps> = ({
   surahs,
   progressByVerse,
   arabicScriptMode,
-  loggedTodaySet,
   immersive = false,
   onSelectVerse,
   onToggleQuickLog,
-  onSwitchToBoxes,
+  onOpenOverview,
 }) => {
   const quickLogEnabled = Boolean(onToggleQuickLog);
   const linesContainerRef = useRef<HTMLDivElement | null>(null);
@@ -204,6 +202,10 @@ export const MushafLinePage: React.FC<MushafLinePageProps> = ({
 
   const skeletonLines = pageNumber <= 2 ? 8 : 15;
 
+  const { newVerses, loggedToday, loggedTodayAnyKind } = usePracticeLog();
+  // While picking verses, only the chosen kind counts, because a tap adds or removes that kind
+  const markedAsLogged = quickLogEnabled ? loggedToday : loggedTodayAnyKind;
+
   const handleTokenTap = (verseKey: string) => {
     if (onToggleQuickLog) {
       onToggleQuickLog(verseKey);
@@ -253,10 +255,10 @@ export const MushafLinePage: React.FC<MushafLinePageProps> = ({
               type="button"
               className="btn"
               style={{ minHeight: "38px", fontSize: "12px" }}
-              onClick={onSwitchToBoxes}
+              onClick={onOpenOverview}
             >
               <Grid size={14} />
-              <span>Switch to Boxes</span>
+              <span>Show verse boxes</span>
             </button>
           </div>
         </div>
@@ -307,11 +309,12 @@ export const MushafLinePage: React.FC<MushafLinePageProps> = ({
             return (
               <div key={`line-${row.lineNumber}`} className="mushaf-line-row mushaf-word-line">
                 {tokens.map((word, index) => {
-                  const status: MasteryLevel =
-                    progressByVerse[word.verseKey]?.status ?? "unmemorized";
-                  const isLogged = loggedTodaySet?.has(word.verseKey) ?? false;
+                  const grade = progressByVerse[word.verseKey]?.status ?? "unmemorized";
+                  const status =
+                    grade === "unmemorized" && newVerses.has(word.verseKey) ? "new" : grade;
+                  const isLogged = markedAsLogged.has(word.verseKey);
                   const isEnd = word.charTypeName === "end";
-                  const logClass = quickLogEnabled ? (isLogged ? "is-logged" : "is-unlogged") : "";
+                  const logClass = isLogged ? "is-logged" : quickLogEnabled ? "is-unlogged" : "";
 
                   // Neighbouring words of a verse share one highlight, joined across the gap
                   const isSameVerseWord = (other: MushafWordToken | undefined) =>
@@ -364,7 +367,7 @@ export const MushafLinePage: React.FC<MushafLinePageProps> = ({
                         data-mastery-status={status}
                         onClick={() => handleTokenTap(word.verseKey)}
                         aria-label={`Verse ${word.verseKey}${
-                          quickLogEnabled ? (isLogged ? ", logged today" : ", not logged today") : ""
+                          isLogged ? ", logged today" : quickLogEnabled ? ", not logged today" : ""
                         }, status ${status}`}
                       >
                         {pickWordText(word, arabicScriptMode)}

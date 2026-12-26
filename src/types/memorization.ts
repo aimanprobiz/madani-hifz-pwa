@@ -15,7 +15,10 @@ export interface VerseProgressRecord {
 
 export interface MasteryAggregate {
   totalVerses: number;
+  /** Graded verses plus new hifz that has no grade yet. */
   memorizedCount: number;
+  gradedCount: number;
+  newCount: number;
   unmemorizedCount: number;
   weakCount: number;
   shakyCount: number;

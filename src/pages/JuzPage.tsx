@@ -7,6 +7,8 @@ import type {
   MasteryLevel,
   VerseProgressRecord,
 } from "../types/memorization";
+import { getJuzSection, getSectionReaderPath } from "../domain/quranSection";
+import { readReaderPath } from "../hooks/useReaderOrigin";
 import { computeMasteryAggregate } from "../domain/masteryRollup";
 import { getJuzPages } from "../domain/juzPages";
 import {
@@ -14,12 +16,6 @@ import {
   getAdjacentVerseKey,
   getNextKeyInList,
 } from "../domain/verseNavigation";
-import {
-  filterByNumber,
-  isNumberSearch,
-  matchesSurahName,
-  normalizeSearch,
-} from "../domain/listSearch";
 import { useSwipeBack } from "../hooks/useSwipeBack";
 import { useRecordLastPage } from "../hooks/useLastPage";
 import { useTodayKey } from "../hooks/useTodayKey";
@@ -27,7 +23,6 @@ import { usePracticeLog } from "../hooks/usePracticeLog";
 import { DetailHeroHeader } from "../components/DetailHeroHeader";
 import { BackToTopButton } from "../components/BackToTopButton";
 import { QuranListSwitch } from "../components/QuranListSwitch";
-import { ListSearch } from "../components/ListSearch";
 import { ProgressListRow } from "../components/ProgressListRow";
 import { PageSectionCard } from "../components/PageSectionCard";
 import { VerseStatusSheet } from "../components/VerseStatusSheet";
@@ -58,14 +53,20 @@ export const JuzPage: React.FC<JuzPageProps> = ({
   const activeJuzNumber = selectedJuzParam ? Number(selectedJuzParam) : null;
   const quickLogMode = searchParams.get("log") === "1";
   const [focusedPageNumber, setFocusedPageNumber] = useState<number | null>(null);
-  const [search, setSearch] = useState("");
 
-  const { loggedToday, toggleVerse, openLog } = usePracticeLog();
+  const { newVerses, toggleVerse, openLog } = usePracticeLog();
 
   React.useEffect(() => {
     setFocusedPageNumber(null);
   }, [activeJuzNumber]);
-  const swipeHandlers = useSwipeBack(activeJuzNumber !== null, () => navigate("/juz"));
+  const activeSection = useMemo(
+    () => (activeJuzNumber ? getJuzSection(dataset, activeJuzNumber) : null),
+    [dataset, activeJuzNumber]
+  );
+  const backToMushaf = () => {
+    if (activeSection) navigate(readReaderPath(activeSection), { replace: true });
+  };
+  const swipeHandlers = useSwipeBack(activeJuzNumber !== null, backToMushaf);
 
   const juzCards = useMemo(() => {
     return dataset.juzList.map((juz) => {
@@ -74,31 +75,10 @@ export const JuzPage: React.FC<JuzPageProps> = ({
       for (const page of pagesInJuz) {
         for (const v of page.verses) keys.push(v.verseKey);
       }
-      const agg = computeMasteryAggregate(keys, progressByVerse);
+      const agg = computeMasteryAggregate(keys, progressByVerse, newVerses);
       return { juz, pagesInJuz, keys, agg };
     });
-  }, [dataset, progressByVerse]);
-
-  const visibleJuzCards = useMemo(() => {
-    const query = normalizeSearch(search).replace(/^juz(?=\d)/, "");
-    if (!query) return juzCards.map((card) => ({ ...card, foundSurahs: "" }));
-    if (isNumberSearch(query)) {
-      return filterByNumber(juzCards, query, (c) => c.juz.juzNumber).map((card) => ({
-        ...card,
-        foundSurahs: "",
-      }));
-    }
-    const surahs = dataset.surahs.filter((surah) => matchesSurahName(surah, query));
-    return juzCards
-      .map((card) => ({
-        ...card,
-        foundSurahs: surahs
-          .filter((surah) => surah.juzNumbers.includes(card.juz.juzNumber))
-          .map((surah) => surah.nameTransliterated)
-          .join(", "),
-      }))
-      .filter((card) => card.foundSurahs);
-  }, [juzCards, dataset.surahs, search]);
+  }, [dataset, progressByVerse, newVerses]);
 
   const activeJuzEntry = useMemo(
     () => juzCards.find((entry) => entry.juz.juzNumber === activeJuzNumber) ?? null,
@@ -141,19 +121,11 @@ export const JuzPage: React.FC<JuzPageProps> = ({
     setSearchParams(next, { replace: true, state: window.history.state?.usr });
   };
 
-  const openFullScreenJuz = (juzNumber: number) => {
-    setSearchParams({ juz: String(juzNumber) });
-  };
-
-  const closeFullScreenJuz = () => {
-    navigate("/juz");
-  };
-
   const handleBulkSelect = (keys: string[], status: MasteryLevel) => {
     onApplyBulkStatus(keys, status);
   };
 
-  if (activeJuzEntry) {
+  if (activeJuzEntry && activeSection) {
     const { juz, pagesInJuz, keys, agg } = activeJuzEntry;
 
     return (
@@ -163,19 +135,22 @@ export const JuzPage: React.FC<JuzPageProps> = ({
         onTouchEnd={swipeHandlers.onTouchEnd}
       >
         <DetailHeroHeader
-          topLabel={`Juz' ${juz.juzNumber}`}
-          title={`Juz' ${juz.juzNumber}`}
-          subtitle={`${juz.surahRangeLabel} · Pages ${juz.startPage}–${juz.endPage}`}
-          arabicLabel={`جزء ${juz.juzNumber}`}
+          topLabel={activeSection.label}
+          title={activeSection.title}
+          subtitle={activeSection.subtitle}
+          arabicLabel={activeSection.arabicLabel}
           agg={agg}
           quickLogMode={quickLogMode}
-          pageViewAriaLabel={`Open Page View for Page ${focusedPageNumber ?? juz.startPage}`}
-          onBack={closeFullScreenJuz}
+          onBack={backToMushaf}
           onStopPicking={toggleQuickLogMode}
           onOpenLog={() =>
             openLog({ scope: "juz", juzNumber: juz.juzNumber, onPickVerses: toggleQuickLogMode })
           }
-          onOpenPageView={() => navigate(`/page/${focusedPageNumber ?? juz.startPage}`)}
+          onOpenPageView={() =>
+            focusedPageNumber
+              ? navigate(getSectionReaderPath(activeSection, focusedPageNumber))
+              : backToMushaf()
+          }
           onApplyBulkStatus={(status) => handleBulkSelect(keys, status)}
         />
 
@@ -186,7 +161,7 @@ export const JuzPage: React.FC<JuzPageProps> = ({
             verses={page.verses}
             banners={page.banners}
             progressByVerse={progressByVerse}
-            onOpenPage={() => navigate(`/page/${page.pageNumber}`)}
+            onOpenPage={() => navigate(getSectionReaderPath(activeSection, page.pageNumber))}
             onSelectVerse={(verseKey) => {
               setFocusedPageNumber(page.pageNumber);
               const next = new URLSearchParams(searchParams);
@@ -194,7 +169,6 @@ export const JuzPage: React.FC<JuzPageProps> = ({
               next.set("verse", verseKey);
               setSearchParams(next, { state: VERSE_SHEET_STATE });
             }}
-            loggedTodaySet={quickLogMode ? loggedToday : undefined}
             onToggleQuickLog={
               quickLogMode
                 ? (verseKey) => {
@@ -229,24 +203,14 @@ export const JuzPage: React.FC<JuzPageProps> = ({
   return (
     <div className="progress-list">
       <QuranListSwitch active="/juz" />
-      <ListSearch
-        value={search}
-        placeholder="Juz' number, surah or page"
-        resultCount={visibleJuzCards.length}
-        onChange={setSearch}
-      />
-      {visibleJuzCards.map(({ juz, agg, foundSurahs }) => (
+      {juzCards.map(({ juz, agg }) => (
         <ProgressListRow
           key={juz.juzNumber}
           number={juz.juzNumber}
           title={`Juz' ${juz.juzNumber}`}
-          meta={
-            foundSurahs
-              ? `Includes ${foundSurahs}`
-              : `${juz.surahRangeLabel.replace(/ \d+:\d+/g, "").replace(/ –$/, "")} · Page ${juz.startPage}`
-          }
+          meta={`${juz.surahRangeLabel.replace(/ \d+:\d+/g, "").replace(/ –$/, "")} · Page ${juz.startPage}`}
           agg={agg}
-          onClick={() => openFullScreenJuz(juz.juzNumber)}
+          onClick={() => navigate(getSectionReaderPath(getJuzSection(dataset, juz.juzNumber)))}
         />
       ))}
     </div>

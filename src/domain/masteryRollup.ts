@@ -51,7 +51,8 @@ export function masteryScoreToColor(score: number, hasMemorizedVerses: boolean):
 
 export function computeMasteryAggregate(
   verseKeys: string[],
-  progressByVerse: Record<string, VerseProgressRecord>
+  progressByVerse: Record<string, VerseProgressRecord>,
+  newVerses: Set<string>
 ): MasteryAggregate {
   const totalVerses = verseKeys.length;
   if (totalVerses === 0) {
@@ -59,6 +60,8 @@ export function computeMasteryAggregate(
     return {
       totalVerses: 0,
       memorizedCount: 0,
+      gradedCount: 0,
+      newCount: 0,
       unmemorizedCount: 0,
       weakCount: 0,
       shakyCount: 0,
@@ -69,7 +72,8 @@ export function computeMasteryAggregate(
     };
   }
 
-  let memorizedCount = 0;
+  let gradedCount = 0;
+  let newCount = 0;
   let weakCount = 0;
   let shakyCount = 0;
   let solidCount = 0;
@@ -79,29 +83,37 @@ export function computeMasteryAggregate(
     const rec = progressByVerse[key];
     const status: MasteryLevel = rec?.status ?? "unmemorized";
     if (status === "weak") {
-      memorizedCount += 1;
+      gradedCount += 1;
       weakCount += 1;
       memorizedStrengthSum += GRADED_WEIGHT.weak;
     } else if (status === "shaky") {
-      memorizedCount += 1;
+      gradedCount += 1;
       shakyCount += 1;
       memorizedStrengthSum += GRADED_WEIGHT.shaky;
     } else if (status === "solid") {
-      memorizedCount += 1;
+      gradedCount += 1;
       solidCount += 1;
       memorizedStrengthSum += GRADED_WEIGHT.solid;
+    } else if (newVerses.has(key)) {
+      newCount += 1;
     }
   }
 
+  const memorizedCount = gradedCount + newCount;
   const unmemorizedCount = totalVerses - memorizedCount;
   const completionPercent = Math.round((memorizedCount / totalVerses) * 100);
   const strengthScore =
-    memorizedCount > 0 ? Number((memorizedStrengthSum / memorizedCount).toFixed(4)) : 0;
-  const palette = masteryScoreToColor(strengthScore, memorizedCount > 0);
+    gradedCount > 0 ? Number((memorizedStrengthSum / gradedCount).toFixed(4)) : 0;
+  const palette = {
+    ...masteryScoreToColor(strengthScore, gradedCount > 0),
+    ...(gradedCount === 0 && newCount > 0 ? { colorHex: "var(--mastery-new)", label: "New" } : {}),
+  };
 
   return {
     totalVerses,
     memorizedCount,
+    gradedCount,
+    newCount,
     unmemorizedCount,
     weakCount,
     shakyCount,

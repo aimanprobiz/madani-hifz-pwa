@@ -2,17 +2,28 @@
 import { Eye } from "lucide-react";
 import type { PageVerseSlot, SurahPageBanner } from "../types/quran";
 import type { MasteryLevel, VerseProgressRecord } from "../types/memorization";
+import { usePracticeLog } from "../hooks/usePracticeLog";
 
 interface VerseBoxGridProps {
   banners: SurahPageBanner[];
   verses: PageVerseSlot[];
   progressByVerse: Record<string, VerseProgressRecord>;
   onSelectVerse: (verseKey: string) => void;
-  loggedTodaySet?: Set<string>;
   onToggleQuickLog?: (verseKey: string) => void;
 }
 
-function getBaseBoxStyle(status: MasteryLevel): React.CSSProperties {
+/** "new" is hifz that was logged but not graded yet. */
+type BoxStatus = MasteryLevel | "new";
+
+const STATUS_LABELS: Record<BoxStatus, string> = {
+  unmemorized: "not graded",
+  new: "new, not graded yet",
+  weak: "weak",
+  shaky: "shaky",
+  solid: "solid",
+};
+
+function getBaseBoxStyle(status: BoxStatus): React.CSSProperties {
   switch (status) {
     case "weak":
       return {
@@ -32,6 +43,12 @@ function getBaseBoxStyle(status: MasteryLevel): React.CSSProperties {
         borderColor: "var(--mastery-solid)",
         color: "var(--text-primary)",
       };
+    case "new":
+      return {
+        backgroundColor: "color-mix(in srgb, var(--mastery-new) 12%, var(--bg-surface))",
+        borderColor: "var(--mastery-new)",
+        color: "var(--text-primary)",
+      };
     default:
       return {
         backgroundColor: "var(--mastery-unmem-bg)",
@@ -46,10 +63,12 @@ export const VerseBoxGrid: React.FC<VerseBoxGridProps> = ({
   verses,
   progressByVerse,
   onSelectVerse,
-  loggedTodaySet,
   onToggleQuickLog,
 }) => {
+  const { newVerses, loggedToday, loggedTodayAnyKind } = usePracticeLog();
   const quickLogEnabled = Boolean(onToggleQuickLog);
+  // While picking verses, only the chosen kind counts, because a tap adds or removes that kind
+  const markedAsLogged = quickLogEnabled ? loggedToday : loggedTodayAnyKind;
 
   // Verse numbers restart with each surah, so name the surahs when a page has several
   const groups: PageVerseSlot[][] = [];
@@ -60,12 +79,13 @@ export const VerseBoxGrid: React.FC<VerseBoxGridProps> = ({
   }
 
   const renderBox = (slot: PageVerseSlot) => {
-    const rec = progressByVerse[slot.verseKey];
-    const status: MasteryLevel = rec?.status ?? "unmemorized";
-    const isLoggedToday = loggedTodaySet?.has(slot.verseKey) ?? false;
+    const grade = progressByVerse[slot.verseKey]?.status ?? "unmemorized";
+    const status: BoxStatus =
+      grade === "unmemorized" && newVerses.has(slot.verseKey) ? "new" : grade;
+    const isLoggedToday = markedAsLogged.has(slot.verseKey);
     const base = getBaseBoxStyle(status);
 
-    const style: React.CSSProperties = quickLogEnabled
+    const style: React.CSSProperties = quickLogEnabled || isLoggedToday
       ? {
           ...base,
           width: "100%",
@@ -90,7 +110,7 @@ export const VerseBoxGrid: React.FC<VerseBoxGridProps> = ({
         <button
           type="button"
           className={`verse-box ed-verse-box ${
-            quickLogEnabled ? (isLoggedToday ? "is-logged" : "is-unlogged") : ""
+            isLoggedToday ? "is-logged" : quickLogEnabled ? "is-unlogged" : ""
           }`}
           data-mastery-status={status}
           style={style}
@@ -100,11 +120,11 @@ export const VerseBoxGrid: React.FC<VerseBoxGridProps> = ({
               : onSelectVerse(slot.verseKey)
           }
           aria-label={
-            quickLogEnabled
+            quickLogEnabled || isLoggedToday
               ? `Verse ${slot.verseKey}, ${
                   isLoggedToday ? "logged today" : "not logged today"
-                }, status ${status}`
-              : `Verse ${slot.verseKey}, status ${status}`
+                }, ${STATUS_LABELS[status]}`
+              : `Verse ${slot.verseKey}, ${STATUS_LABELS[status]}`
           }
         >
           {slot.verseNumber}

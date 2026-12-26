@@ -1,61 +1,53 @@
 import React, { useState } from "react";
 import { createPortal } from "react-dom";
-import {
-  BookOpen,
-  CalendarCheck,
-  CheckCheck,
-  Grid,
-  Home,
-  Layers,
-  List,
-  Minus,
-  Plus,
-  X,
-} from "lucide-react";
-import type { MasteryLevel } from "../types/memorization";
+import { Bookmark, Check, ChevronDown, ChevronRight, Minus, MousePointerClick, Plus, X } from "lucide-react";
+import type { MasteryAggregate, MasteryLevel } from "../types/memorization";
+import type { QuranSection } from "../domain/quranSection";
 import { BulkGradeButtons } from "./BulkGradeButtons";
+import { SectionSummary } from "./SectionSummary";
 
 interface ReaderMenuProps {
   pageNumber: number;
+  /** The surah or Juz' shown at the top. */
+  section: QuranSection;
+  sectionAggregate: MasteryAggregate;
   summary: string;
-  viewMode: "boxes" | "page";
   quickLogMode: boolean;
   verseCount: number;
   gradedCount: number;
   onClose: () => void;
-  onGoTo: (path: string) => void;
+  onOpenOverview: () => void;
   onJumpPage: (targetPage: number) => void;
   onToggleQuickLog: () => void;
+  /** What the last log was, such as "Reading". One tap logs the page as the same. */
+  logKindLabel: string;
+  isBookmarked: boolean;
+  onToggleBookmark: () => void;
+  isPageLogged: boolean;
   onLogPage: () => void;
+  onOpenLogOptions: () => void;
   onApplyBulkStatus: (status: MasteryLevel) => void;
-  onChangeViewMode: (mode: "boxes" | "page") => void;
 }
-
-const PLACES = [
-  { path: "/dashboard", label: "Today", icon: Home },
-  { path: "/surahs", label: "Surahs", icon: List },
-  { path: "/juz", label: "Juz'", icon: Layers },
-];
-
-const VIEWS = [
-  { id: "page", label: "Mushaf page", icon: BookOpen },
-  { id: "boxes", label: "Verse boxes", icon: Grid },
-] as const;
 
 export const ReaderMenu: React.FC<ReaderMenuProps> = ({
   pageNumber,
+  section,
+  sectionAggregate,
   summary,
-  viewMode,
   quickLogMode,
   verseCount,
   gradedCount,
   onClose,
-  onGoTo,
+  onOpenOverview,
   onJumpPage,
   onToggleQuickLog,
+  logKindLabel,
+  isBookmarked,
+  onToggleBookmark,
+  isPageLogged,
   onLogPage,
+  onOpenLogOptions,
   onApplyBulkStatus,
-  onChangeViewMode,
 }) => {
   // While dragging, the slider shows a draft page; the reader moves on release
   const [draftPage, setDraftPage] = useState<number | null>(null);
@@ -81,28 +73,99 @@ export const ReaderMenu: React.FC<ReaderMenuProps> = ({
       onKeyDown={(e) => e.key === "Escape" && onClose()}
     >
       <div className="sheet-panel reader-menu-panel" onClick={(e) => e.stopPropagation()}>
-        <div className="row-between">
-          <div>
-            <div className="reader-menu-heading">Page {shownPage}</div>
-            <div className="reader-menu-summary muted" role="status">
-              {message || summary}
-            </div>
-          </div>
+        <div className="reader-menu-top">
+          <button
+            type="button"
+            className={`btn ${isBookmarked ? "is-on" : ""}`}
+            aria-pressed={isBookmarked}
+            aria-label={`Reading bookmark on page ${pageNumber}`}
+            onClick={onToggleBookmark}
+          >
+            <Bookmark size={17} fill={isBookmarked ? "currentColor" : "none"} aria-hidden="true" />
+            <span>{isBookmarked ? "Bookmarked" : "Bookmark"}</span>
+          </button>
+          <span className="detail-hero-top-label">{section.label}</span>
           <button type="button" className="btn" onClick={onClose} aria-label="Close menu" autoFocus>
             <X size={18} aria-hidden="true" />
           </button>
         </div>
 
+        <button
+          type="button"
+          className="reader-menu-overview"
+          onClick={onOpenOverview}
+          aria-label={`${section.title}, ${sectionAggregate.completionPercent}% memorized. See all verses`}
+        >
+          <SectionSummary
+            titleAs="span"
+            title={section.title}
+            subtitle={section.subtitle}
+            arabicLabel={section.arabicLabel}
+            agg={sectionAggregate}
+          />
+          <span className="reader-menu-overview-more">
+            See all verses <ChevronRight size={16} aria-hidden="true" />
+          </span>
+        </button>
+
         <section>
-          <h2 className="reader-menu-label">Go to</h2>
-          <div className="reader-menu-grid">
-            {PLACES.map(({ path, label, icon: Icon }) => (
-              <button key={path} type="button" className="btn" onClick={() => onGoTo(path)}>
-                <Icon size={17} aria-hidden="true" />
-                <span>{label}</span>
-              </button>
-            ))}
+          <div className="reader-menu-grade-head">
+            <h2 className="reader-menu-label">Grade the whole page</h2>
+            <span className="muted" role="status">
+              {message || summary}
+            </span>
           </div>
+          <BulkGradeButtons
+            key={pageNumber}
+            verseCount={verseCount}
+            gradedCount={gradedCount}
+            onApply={(status, label) => {
+              onApplyBulkStatus(status);
+              setMessage(
+                status === "unmemorized" ? "Grades cleared" : `Whole page graded ${label}`
+              );
+            }}
+          />
+        </section>
+
+        <section>
+          <div className="reader-log-split">
+            <button
+              type="button"
+              className="btn btn-primary"
+              disabled={isPageLogged}
+              onClick={onLogPage}
+            >
+              <Check size={18} strokeWidth={2.6} aria-hidden="true" />
+              <span>
+                {isPageLogged ? "Logged" : "Log page"} as {logKindLabel}
+              </span>
+            </button>
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={onOpenLogOptions}
+              aria-label="More log options"
+              aria-haspopup="dialog"
+            >
+              <ChevronDown size={20} aria-hidden="true" />
+            </button>
+          </div>
+          <button
+            type="button"
+            className="reader-menu-clear"
+            onClick={() => {
+              onToggleQuickLog();
+              onClose();
+            }}
+          >
+            <MousePointerClick size={15} aria-hidden="true" />
+            <span>{quickLogMode ? "Stop picking verses" : "Pick verses one by one"}</span>
+          </button>
+        </section>
+
+        <section>
+          <h2 className="reader-menu-heading">Page {shownPage}</h2>
           <div className="reader-menu-jump">
             <button
               type="button"
@@ -133,64 +196,6 @@ export const ReaderMenu: React.FC<ReaderMenuProps> = ({
             >
               <Plus size={17} aria-hidden="true" />
             </button>
-          </div>
-        </section>
-
-        <section>
-          <h2 className="reader-menu-label">Log what you recited</h2>
-          <div className="reader-menu-grid is-two">
-            <button type="button" className="btn" onClick={onLogPage}>
-              <CheckCheck size={17} aria-hidden="true" />
-              <span>Log this page</span>
-            </button>
-            <button
-              type="button"
-              className={`btn ${quickLogMode ? "is-on" : ""}`}
-              aria-pressed={quickLogMode}
-              onClick={() => {
-                onToggleQuickLog();
-                onClose();
-              }}
-            >
-              <CalendarCheck size={17} aria-hidden="true" />
-              <span>{quickLogMode ? "Stop picking" : "Pick verses"}</span>
-            </button>
-          </div>
-        </section>
-
-        <section>
-          <h2 className="reader-menu-label">Grade the whole page</h2>
-          <BulkGradeButtons
-            key={pageNumber}
-            verseCount={verseCount}
-            gradedCount={gradedCount}
-            onApply={(status, label) => {
-              onApplyBulkStatus(status);
-              setMessage(
-                status === "unmemorized" ? "Grades cleared" : `Whole page graded ${label}`
-              );
-            }}
-          />
-        </section>
-
-        <section>
-          <h2 className="reader-menu-label">View</h2>
-          <div className="reader-menu-grid is-two">
-            {VIEWS.map(({ id, label, icon: Icon }) => (
-              <button
-                key={id}
-                type="button"
-                className={`btn ${viewMode === id ? "is-on" : ""}`}
-                aria-pressed={viewMode === id}
-                onClick={() => {
-                  onChangeViewMode(id);
-                  onClose();
-                }}
-              >
-                <Icon size={17} aria-hidden="true" />
-                <span>{label}</span>
-              </button>
-            ))}
           </div>
         </section>
       </div>

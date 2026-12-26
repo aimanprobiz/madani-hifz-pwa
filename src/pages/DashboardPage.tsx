@@ -1,15 +1,14 @@
 import React, { useEffect, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
-import { BookOpen, ChevronRight, RefreshCw } from "lucide-react";
+import { ChevronRight, RefreshCw } from "lucide-react";
 import type { MadaniDataset } from "../types/quran";
 import type { VerseProgressRecord } from "../types/memorization";
 import type { DailyLogEntry } from "../types/dailyLog";
 import type { DailyPlan, PlanSettings } from "../types/plan";
 import { refreshDailyPlan } from "../domain/dailyPlan";
-import { computeReviewSummary } from "../domain/reviewSummary";
+import { buildReviewLists } from "../domain/reviewSummary";
 import { computeStreakMetrics } from "../domain/streakMetrics";
 import { parseDateKey } from "../domain/dailyLogRollup";
-import { readLastPage } from "../hooks/useLastPage";
 import { useTodayKey } from "../hooks/useTodayKey";
 import { TodayPlanCard } from "../components/TodayPlanCard";
 
@@ -36,19 +35,6 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
 
   const todayKey = useTodayKey();
 
-  const lastPageNumber = readLastPage();
-  const lastPageSurah = useMemo(() => {
-    const surahNumber = lastPageNumber
-      ? dataset.pages[lastPageNumber - 1]?.verses[0]?.surahNumber
-      : undefined;
-    return dataset.surahs.find((s) => s.number === surahNumber)?.nameTransliterated;
-  }, [dataset.pages, dataset.surahs, lastPageNumber]);
-
-  const reviewSummary = useMemo(
-    () => computeReviewSummary(progressByVerse, todayKey),
-    [progressByVerse, todayKey]
-  );
-
   const streakMetrics = useMemo(
     () => computeStreakMetrics(dailyLogsByDate, 10),
     [dailyLogsByDate]
@@ -72,6 +58,12 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
     if (plan !== savedPlan) onSaveTodayPlan(plan);
   }, [plan, savedPlan, onSaveTodayPlan]);
 
+  const extraPractice = useMemo(
+    () => buildReviewLists(progressByVerse, dailyLogsByDate[todayKey], plan, todayKey).pending,
+    [progressByVerse, dailyLogsByDate, plan, todayKey]
+  );
+  const weakCount = extraPractice.filter((item) => item.status === "weak").length;
+
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
       <div>
@@ -94,32 +86,13 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
         onSaveSettings={onSavePlanSettings}
       />
 
-      <button
-        type="button"
-        className="card today-action"
-        onClick={() => navigate(lastPageNumber ? `/page/${lastPageNumber}` : "/surahs")}
-      >
-        <BookOpen size={22} style={{ color: "var(--accent-primary)" }} aria-hidden="true" />
-        <span className="today-action-text">
-          <span className="today-action-title">
-            {lastPageNumber ? "Continue where you left off" : "Start memorizing"}
-          </span>
-          <span className="today-action-sub muted">
-            {lastPageNumber
-              ? `${lastPageSurah ? `${lastPageSurah} · ` : ""}Page ${lastPageNumber}`
-              : "Pick a surah to begin"}
-          </span>
-        </span>
-        <ChevronRight size={20} className="muted" aria-hidden="true" />
-      </button>
-
-      {reviewSummary.totalDue > 0 && (
+      {extraPractice.length > 0 && (
         <button type="button" className="card today-action" onClick={() => navigate("/review")}>
           <RefreshCw size={22} style={{ color: "var(--accent-primary)" }} aria-hidden="true" />
           <span className="today-action-text">
-            <span className="today-action-title">Practise weak and shaky verses</span>
+            <span className="today-action-title">Extra practice</span>
             <span className="today-action-sub muted">
-              {reviewSummary.weakCount} weak · {reviewSummary.shakyCount} shaky, one by one
+              {weakCount} weak · {extraPractice.length - weakCount} shaky, one by one
             </span>
           </span>
           <ChevronRight size={20} className="muted" aria-hidden="true" />

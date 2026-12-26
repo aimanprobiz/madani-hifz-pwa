@@ -2,6 +2,7 @@ import React, { useMemo } from "react";
 import type { MadaniDataset } from "../types/quran";
 import type { VerseProgressRecord } from "../types/memorization";
 import { computePageMastery, formatOneDecimal } from "../domain/pageMastery";
+import { usePracticeLog } from "../hooks/usePracticeLog";
 import { countCompleted } from "../domain/progressStats";
 
 interface MemorizedCardProps {
@@ -10,18 +11,22 @@ interface MemorizedCardProps {
 }
 
 export const MemorizedCard: React.FC<MemorizedCardProps> = ({ dataset, progressByVerse }) => {
+  const { newVerses } = usePracticeLog();
   const mastery = useMemo(
-    () => computePageMastery(dataset.pages, progressByVerse),
-    [dataset.pages, progressByVerse]
+    () => computePageMastery(dataset.pages, progressByVerse, newVerses),
+    [dataset.pages, progressByVerse, newVerses]
   );
   const completed = useMemo(
-    () => countCompleted(dataset, progressByVerse),
-    [dataset, progressByVerse]
+    () => countCompleted(dataset, progressByVerse, newVerses),
+    [dataset, progressByVerse, newVerses]
   );
   const levels = [
     { label: "Solid", pages: mastery.solidPages, color: "var(--mastery-solid)" },
     { label: "Shaky", pages: mastery.shakyPages, color: "var(--mastery-shaky)" },
     { label: "Weak", pages: mastery.weakPages, color: "var(--mastery-weak)" },
+    ...(mastery.newPages > 0
+      ? [{ label: "New", pages: mastery.newPages, color: "var(--mastery-new)" }]
+      : []),
   ];
 
   return (
@@ -61,6 +66,10 @@ export const MemorizedCard: React.FC<MemorizedCardProps> = ({ dataset, progressB
           </span>
         ))}
       </div>
+
+      {mastery.newPages > 0 && (
+        <p className="progress-note muted">New is hifz you logged but haven&apos;t graded yet.</p>
+      )}
 
       <div className="progress-tiles">
         <div>

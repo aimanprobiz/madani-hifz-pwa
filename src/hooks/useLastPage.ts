@@ -11,14 +11,19 @@ export function readLastPage(): number | null {
   }
 }
 
+export function writeLastPage(pageNumber: number | null): void {
+  try {
+    if (pageNumber) localStorage.setItem(STORAGE_KEY, String(pageNumber));
+    else localStorage.removeItem(STORAGE_KEY);
+  } catch {
+    // Private mode or full storage: the shortcut just won't appear
+  }
+}
+
 /** Remembers the Mushaf page being read or graded, for "Continue where you left off". */
 export function useRecordLastPage(pageNumber: number | null | undefined): void {
   useEffect(() => {
     if (!pageNumber) return;
-    try {
-      localStorage.setItem(STORAGE_KEY, String(pageNumber));
-    } catch {
-      // Private mode or full storage: the shortcut just won't appear
-    }
+    writeLastPage(pageNumber);
   }, [pageNumber]);
 }

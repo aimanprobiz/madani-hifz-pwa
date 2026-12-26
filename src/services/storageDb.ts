@@ -1,4 +1,5 @@
-﻿import { openDB, type DBSchema } from "idb";
+﻿import { parseReadingPage } from "../domain/readingBookmark";
+import { openDB, type DBSchema } from "idb";
 import type {
   AppThemeMode,
   ArabicScriptMode,
@@ -23,6 +24,8 @@ export interface PersistedAppState {
   remoteSyncEndpoint: string;
   planSettings: PlanSettings;
   todayPlan: DailyPlan | null;
+  /** Mushaf page to carry on reading from. */
+  readingPage: number | null;
 }
 
 interface MadaniDbSchema extends DBSchema {
@@ -42,6 +45,7 @@ export function createDefaultPersistedState(): PersistedAppState {
     remoteSyncEndpoint: "",
     planSettings: DEFAULT_PLAN_SETTINGS,
     todayPlan: null,
+    readingPage: null,
   };
 }
 
@@ -91,6 +95,7 @@ export async function loadPersistedState(): Promise<PersistedAppState> {
       remoteSyncEndpoint: saved.remoteSyncEndpoint ?? "",
       planSettings: parsePlanSettings(saved.planSettings),
       todayPlan: saved.todayPlan ?? null,
+      readingPage: parseReadingPage(saved.readingPage),
     };
     memoryFallback.state = merged;
     return merged;
