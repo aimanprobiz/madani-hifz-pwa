@@ -5,7 +5,7 @@
   QuranApiPageVerseRaw,
   QuranApiWordRaw,
 } from "../types/mushafLayout";
-import { buildMushafPageRows } from "../domain/mushafLineLayout";
+import { BROKEN_SAJDAH_WORD, buildMushafPageRows } from "../domain/mushafLineLayout";
 import {
   makeMushafCacheKey,
   readCachedMushafPage,
@@ -202,6 +202,8 @@ function build1441Rows(
     const tokens: MushafWordToken[] = [];
     for (const w of lineWords) {
       if (w.type === "surah_header" || w.type === "bismillah") continue;
+
+      if (w.text === BROKEN_SAJDAH_WORD) continue;
 
       const verseKey = w.verse_key ?? "1:1";
       const parsed = parseVerseKey(verseKey);

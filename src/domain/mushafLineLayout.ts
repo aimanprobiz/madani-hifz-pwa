@@ -12,6 +12,20 @@ function parseVerseKey(verseKey: string): { surahNumber: number; verseNumber: nu
   };
 }
 
+/**
+ * The page source lists the prostration sign as an extra word reading "#1969".
+ * The real sign already comes attached to the word before it.
+ */
+export const BROKEN_SAJDAH_WORD = "#1969";
+
+export function removeBrokenSajdahWords(rows: MushafLineRow[]): MushafLineRow[] {
+  return rows.map((row) =>
+    row.type === "words"
+      ? { ...row, words: row.words.filter((w) => w.textQpcHafs !== BROKEN_SAJDAH_WORD) }
+      : row
+  );
+}
+
 function hasBismillahPre(surahNumber: number): boolean {
   // Al-Fatihah (1) counts Bismillah as verse 1; At-Tawbah (9) has no Bismillah header
   return surahNumber !== 1 && surahNumber !== 9;
