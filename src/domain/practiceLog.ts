@@ -1,3 +1,4 @@
+import { getJuzPages } from "./juzPages";
 import type { DailyLogEntry, LogKind } from "../types/dailyLog";
 import type { MasteryLevel, VerseProgressRecord } from "../types/memorization";
 import type { MadaniDataset } from "../types/quran";
@@ -158,7 +159,12 @@ export function resolveSelection(
     case "juz": {
       const juz = dataset.juzList.find((j) => j.juzNumber === selection.juzNumber);
       return juz
-        ? { label: `Juz' ${juz.juzNumber}`, verseKeys: pageVerses(juz.startPage, juz.endPage) }
+        ? {
+            label: `Juz' ${juz.juzNumber}`,
+            verseKeys: getJuzPages(dataset, juz.juzNumber).flatMap((p) =>
+              p.verses.map((v) => v.verseKey)
+            ),
+          }
         : null;
     }
   }

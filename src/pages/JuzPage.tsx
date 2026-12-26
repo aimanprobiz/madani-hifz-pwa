@@ -8,6 +8,7 @@ import type {
   VerseProgressRecord,
 } from "../types/memorization";
 import { computeMasteryAggregate } from "../domain/masteryRollup";
+import { getJuzPages } from "../domain/juzPages";
 import {
   findVerseSlotAcrossDataset,
   getAdjacentVerseKey,
@@ -68,9 +69,7 @@ export const JuzPage: React.FC<JuzPageProps> = ({
 
   const juzCards = useMemo(() => {
     return dataset.juzList.map((juz) => {
-      const pagesInJuz = dataset.pages.filter(
-        (p) => p.pageNumber >= juz.startPage && p.pageNumber <= juz.endPage
-      );
+      const pagesInJuz = getJuzPages(dataset, juz.juzNumber);
       const keys: string[] = [];
       for (const page of pagesInJuz) {
         for (const v of page.verses) keys.push(v.verseKey);
@@ -78,7 +77,7 @@ export const JuzPage: React.FC<JuzPageProps> = ({
       const agg = computeMasteryAggregate(keys, progressByVerse);
       return { juz, pagesInJuz, keys, agg };
     });
-  }, [dataset.juzList, dataset.pages, progressByVerse]);
+  }, [dataset, progressByVerse]);
 
   const visibleJuzCards = useMemo(() => {
     const query = normalizeSearch(search).replace(/^juz(?=\d)/, "");

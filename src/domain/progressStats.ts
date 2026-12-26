@@ -1,6 +1,7 @@
 import type { DailyLogEntry, LogKind } from "../types/dailyLog";
 import type { VerseProgressRecord } from "../types/memorization";
 import type { MadaniDataset, MushafPageData } from "../types/quran";
+import { getJuzPages } from "./juzPages";
 import { computePageMastery, type PageMastery } from "./pageMastery";
 import { parseDateKey, toLocalDateKey } from "./dailyLogRollup";
 
@@ -25,9 +26,7 @@ export function countCompleted(
     Array.from({ length: s.verseCount }, (_, i) => `${s.number}:${i + 1}`).every(known)
   ).length;
   const juz = dataset.juzList.filter((j) =>
-    dataset.pages
-      .slice(j.startPage - 1, j.endPage)
-      .every((p) => p.verses.every((v) => known(v.verseKey)))
+    getJuzPages(dataset, j.juzNumber).every((p) => p.verses.every((v) => known(v.verseKey)))
   ).length;
   return { surahs, juz };
 }
@@ -109,12 +108,13 @@ function getRecency(
   return date >= monthStart ? "month" : "older";
 }
 
+/** A row per Juz'. A page shared by two is in both rows, each with its own verses. */
 export function buildQuranMap(
   dataset: MadaniDataset,
   progress: Progress,
   logs: DailyLogs,
   todayKey: string
-): MapJuz[] {
+): { rows: MapJuz[]; neglectedPages: number } {
   const lastRecited = new Map<string, string>();
   for (const dateKey of Object.keys(logs).sort()) {
     if (dateKey > todayKey) continue;
@@ -123,29 +123,33 @@ export function buildQuranMap(
   const weekStart = shiftDays(todayKey, -6);
   const monthStart = shiftDays(todayKey, -29);
 
-  return dataset.juzList.map((juz) => {
-    const pages = dataset.pages.slice(juz.startPage - 1, juz.endPage);
+  const toMapPage = (page: MushafPageData): MapPage => {
+    const { solidPages, shakyPages, weakPages } = computePageMastery([page], progress);
     return {
-      juzNumber: juz.juzNumber,
-      mastery: computePageMastery(pages, progress),
-      pages: pages.map((page) => {
-        const { solidPages, shakyPages, weakPages } = computePageMastery([page], progress);
-        return {
-          pageNumber: page.pageNumber,
-          solid: solidPages,
-          shaky: shakyPages,
-          weak: weakPages,
-          recency: getRecency(page, lastRecited, weekStart, monthStart),
-        };
-      }),
+      pageNumber: page.pageNumber,
+      solid: solidPages,
+      shaky: shakyPages,
+      weak: weakPages,
+      recency: getRecency(page, lastRecited, weekStart, monthStart),
     };
-  });
+  };
+
+  return {
+    rows: dataset.juzList.map(({ juzNumber }) => {
+      const pages = getJuzPages(dataset, juzNumber);
+      return {
+        juzNumber,
+        mastery: computePageMastery(pages, progress),
+        pages: pages.map(toMapPage),
+      };
+    }),
+    neglectedPages: countNeglected(dataset.pages.map(toMapPage)),
+  };
 }
 
 /** Pages at least half memorised but not recited in the last 30 days. */
-export function countNeglected(map: MapJuz[]): number {
-  return map
-    .flatMap((juz) => juz.pages)
+function countNeglected(pages: MapPage[]): number {
+  return pages
     .filter((p) => p.solid + p.shaky + p.weak >= 0.5 && (p.recency === "older" || p.recency === "never"))
     .length;
 }

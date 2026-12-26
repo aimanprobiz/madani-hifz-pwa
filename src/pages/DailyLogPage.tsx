@@ -63,11 +63,8 @@ export const DailyLogPage: React.FC<DailyLogPageProps> = ({
     if (scopeType === "surah") {
       return dataset.pages.flatMap((p) => p.verses.filter((v) => v.surahNumber === scopeId));
     }
-    const juz = dataset.juzList.find((j) => j.juzNumber === scopeId) ?? dataset.juzList[29];
-    return dataset.pages
-      .filter((p) => p.pageNumber >= juz.startPage && p.pageNumber <= juz.endPage)
-      .flatMap((p) => p.verses);
-  }, [dataset.juzList, dataset.pages, scopeId, scopeType]);
+    return dataset.pages.flatMap((p) => p.verses.filter((v) => v.juzNumber === scopeId));
+  }, [dataset.pages, scopeId, scopeType]);
 
   const activeEntry = dailyLogsByDate[activeDateKey];
   const loggedSet = useMemo(

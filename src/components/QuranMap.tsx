@@ -7,7 +7,6 @@ import type { VerseProgressRecord } from "../types/memorization";
 import { formatOneDecimal } from "../domain/pageMastery";
 import {
   buildQuranMap,
-  countNeglected,
   type MapJuz,
   type MapPage,
   type PageRecency,
@@ -90,11 +89,10 @@ export const QuranMap: React.FC<QuranMapProps> = ({
   const [mode, setMode] = useState<MapMode>("strength");
   const [openJuz, setOpenJuz] = useState<number | null>(null);
 
-  const map = useMemo(
+  const { rows, neglectedPages: neglected } = useMemo(
     () => buildQuranMap(dataset, progressByVerse, dailyLogsByDate, todayKey),
     [dataset, progressByVerse, dailyLogsByDate, todayKey]
   );
-  const neglected = useMemo(() => countNeglected(map), [map]);
 
   return (
     <>
@@ -133,7 +131,7 @@ export const QuranMap: React.FC<QuranMapProps> = ({
       )}
 
       <div className="map-rows">
-        {map.map((juz) => {
+        {rows.map((juz) => {
           const isOpen = openJuz === juz.juzNumber;
           const description = describeJuz(juz, mode);
           return (
