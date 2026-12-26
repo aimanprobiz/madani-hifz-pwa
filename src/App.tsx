@@ -1,4 +1,4 @@
-﻿import React, { useEffect, useState } from "react";
+﻿import React, { useCallback, useEffect, useState } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import type { MadaniDataset } from "./types/quran";
 import type {
@@ -6,7 +6,9 @@ import type {
   AyatVisibilityMode,
   MasteryLevel,
 } from "./types/memorization";
+import type { DailyPlan, PlanSettings } from "./types/plan";
 import { toLocalDateKey } from "./domain/dailyLogRollup";
+import { buildDailyPlan } from "./domain/dailyPlan";
 import { updateLoggedGrades, type DailyLogs } from "./domain/practiceLog";
 import { PracticeLogProvider } from "./components/PracticeLogProvider";
 import { createSeedMadaniDataset } from "./data/seedSample";
@@ -193,6 +195,27 @@ export const App: React.FC = () => {
     }));
   };
 
+  const handleSavePlanSettings = (planSettings: PlanSettings) => {
+    setAppState((prev) => ({
+      ...prev,
+      planSettings,
+      todayPlan: buildDailyPlan(
+        {
+          dataset,
+          progress: prev.progressByVerse,
+          logs: prev.dailyLogsByDate,
+          settings: planSettings,
+          todayKey: toLocalDateKey(),
+        },
+        prev.todayPlan
+      ),
+    }));
+  };
+
+  const handleSaveTodayPlan = useCallback((todayPlan: DailyPlan) => {
+    setAppState((prev) => ({ ...prev, todayPlan }));
+  }, []);
+
   const primaryTabs: TabPagerItem[] = [
     {
       path: "/dashboard",
@@ -201,6 +224,10 @@ export const App: React.FC = () => {
           dataset={dataset}
           progressByVerse={appState.progressByVerse}
           dailyLogsByDate={appState.dailyLogsByDate}
+          planSettings={appState.planSettings}
+          savedPlan={appState.todayPlan}
+          onSavePlanSettings={handleSavePlanSettings}
+          onSaveTodayPlan={handleSaveTodayPlan}
         />
       ),
     },

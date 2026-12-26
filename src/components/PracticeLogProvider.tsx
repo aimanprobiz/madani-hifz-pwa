@@ -117,9 +117,9 @@ export const PracticeLogProvider: React.FC<PracticeLogProviderProps> = ({
         changeLog(`${count(verseKeys.length)} logged`, todayKey, (logs, progress) =>
           addToLog(logs, todayKey, verseKeys, ofKind, progress)
         ),
-      removeVerses: (verseKeys, dateKey) =>
+      removeVerses: (verseKeys, dateKey, ofKind) =>
         changeLog(`${count(verseKeys.length)} removed`, dateKey, (logs) =>
-          removeFromLog(logs, dateKey, verseKeys)
+          removeFromLog(logs, dateKey, verseKeys, ofKind)
         ),
       openLog: (next = {}) => {
         setChange(null);

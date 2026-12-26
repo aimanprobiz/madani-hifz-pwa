@@ -22,7 +22,8 @@ export interface PracticeLog {
   isLoggedToday: (verseKey: string, kind: LogKind) => boolean;
   toggleVerse: (verseKey: string) => void;
   logVerses: (verseKeys: string[], kind: LogKind) => void;
-  removeVerses: (verseKeys: string[], dateKey: string) => void;
+  /** Without a kind, removes the verses from that day entirely. */
+  removeVerses: (verseKeys: string[], dateKey: string, kind?: LogKind) => void;
   openLog: (preset?: LogPreset) => void;
 }
 

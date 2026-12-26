@@ -1,5 +1,6 @@
 import type { DailyLogEntry, LogKind } from "../types/dailyLog";
 import { LOG_KINDS } from "./practiceLog";
+import { parsePlanSettings } from "./dailyPlan";
 import type { MasteryLevel, VerseProgressRecord } from "../types/memorization";
 import { createDefaultPersistedState, type PersistedAppState } from "../services/storageDb";
 
@@ -109,6 +110,7 @@ export function parseBackup(raw: string): BackupResult {
       defaultAyatVisibility: data.defaultAyatVisibility === "revealed" ? "revealed" : "hidden",
       arabicScriptMode: data.arabicScriptMode === "imlaei" ? "imlaei" : "uthmani",
       remoteSyncEndpoint: text(data.remoteSyncEndpoint),
+      planSettings: parsePlanSettings(data.planSettings),
     },
   };
 }

@@ -87,12 +87,6 @@
   cursor: pointer;
 }
 
-.today-log-btn {
-  width: 100%;
-  min-height: 46px;
-  margin-top: 12px;
-}
-
 .log-kind-counts {
   display: flex;
   flex-wrap: wrap;

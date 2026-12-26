@@ -6,6 +6,8 @@ import type {
   VerseProgressRecord,
 } from "../types/memorization";
 import type { DailyLogEntry } from "../types/dailyLog";
+import type { DailyPlan, PlanSettings } from "../types/plan";
+import { DEFAULT_PLAN_SETTINGS, parsePlanSettings } from "../domain/dailyPlan";
 
 const DB_NAME = "madani-hifz-db";
 const DB_VERSION = 2;
@@ -19,6 +21,8 @@ export interface PersistedAppState {
   defaultAyatVisibility: AyatVisibilityMode;
   arabicScriptMode: ArabicScriptMode;
   remoteSyncEndpoint: string;
+  planSettings: PlanSettings;
+  todayPlan: DailyPlan | null;
 }
 
 interface MadaniDbSchema extends DBSchema {
@@ -36,6 +40,8 @@ export function createDefaultPersistedState(): PersistedAppState {
     defaultAyatVisibility: "hidden",
     arabicScriptMode: "uthmani",
     remoteSyncEndpoint: "",
+    planSettings: DEFAULT_PLAN_SETTINGS,
+    todayPlan: null,
   };
 }
 
@@ -83,6 +89,8 @@ export async function loadPersistedState(): Promise<PersistedAppState> {
       arabicScriptMode:
         saved.arabicScriptMode === "imlaei" ? "imlaei" : "uthmani",
       remoteSyncEndpoint: saved.remoteSyncEndpoint ?? "",
+      planSettings: parsePlanSettings(saved.planSettings),
+      todayPlan: saved.todayPlan ?? null,
     };
     memoryFallback.state = merged;
     return merged;
