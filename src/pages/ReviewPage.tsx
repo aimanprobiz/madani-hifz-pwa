@@ -20,6 +20,7 @@ import { useSwipeBack } from "../hooks/useSwipeBack";
 import { useTodayKey } from "../hooks/useTodayKey";
 import { VersePreview } from "../components/VersePreview";
 import { VerseStatusSheet } from "../components/VerseStatusSheet";
+import { VERSE_SHEET_STATE } from "../domain/verseNavigation";
 
 interface ReviewPageProps {
   dataset: MadaniDataset;
@@ -107,13 +108,13 @@ export const ReviewPage: React.FC<ReviewPageProps> = ({
     setSession({ order: items.map((item) => item.verseKey), grades: {} });
     const next = new URLSearchParams(searchParams);
     next.set("verse", verseKey);
-    setSearchParams(next);
+    setSearchParams(next, { state: VERSE_SHEET_STATE });
   };
 
   const handleNavigateVerse = (targetVerseKey: string) => {
     const next = new URLSearchParams(searchParams);
     next.set("verse", targetVerseKey);
-    setSearchParams(next, { replace: true });
+    setSearchParams(next, { replace: true, state: window.history.state?.usr });
   };
 
   const renderRow = (item: ReviewQueueItem, group: ReviewQueueItem[]) => {

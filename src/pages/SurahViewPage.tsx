@@ -17,6 +17,7 @@ import { DetailHeroHeader } from "../components/DetailHeroHeader";
 import { BackToTopButton } from "../components/BackToTopButton";
 import { VerseBoxGrid } from "../components/VerseBoxGrid";
 import { VerseStatusSheet } from "../components/VerseStatusSheet";
+import { VERSE_SHEET_STATE } from "../domain/verseNavigation";
 
 interface SurahViewPageProps {
   dataset: MadaniDataset;
@@ -135,13 +136,13 @@ export const SurahViewPage: React.FC<SurahViewPageProps> = ({
     }
     const next = new URLSearchParams(searchParams);
     next.set("verse", verseKey);
-    setSearchParams(next);
+    setSearchParams(next, { state: VERSE_SHEET_STATE });
   };
 
   const handleNavigateVerse = (targetVerseKey: string) => {
     const next = new URLSearchParams(searchParams);
     next.set("verse", targetVerseKey);
-    setSearchParams(next, { replace: true });
+    setSearchParams(next, { replace: true, state: window.history.state?.usr });
   };
 
   const handleBulkPick = (status: MasteryLevel) => {

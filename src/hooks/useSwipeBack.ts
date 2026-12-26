@@ -1,7 +1,7 @@
 ﻿import { useRef } from "react";
 import { useNavigate } from "react-router-dom";
 
-export function useSwipeBack(enabled = true) {
+export function useSwipeBack(enabled = true, onBack?: () => void) {
   const navigate = useNavigate();
   const startX = useRef<number | null>(null);
   const startY = useRef<number | null>(null);
@@ -27,7 +27,8 @@ export function useSwipeBack(enabled = true) {
     startY.current = null;
 
     if (deltaX > 72 && deltaY < 60) {
-      navigate(-1);
+      if (onBack) onBack();
+      else navigate(-1);
     }
   };
 

@@ -26,6 +26,12 @@ import { DashboardPage } from "./pages/DashboardPage";
 import { MushafPageView } from "./pages/MushafPageView";
 import { ReviewPage } from "./pages/ReviewPage";
 import { SettingsPage } from "./pages/SettingsPage";
+import { useRecordReaderOrigin } from "./hooks/useReaderOrigin";
+
+const ReaderOriginRecorder: React.FC = () => {
+  useRecordReaderOrigin();
+  return null;
+};
 
 function upsertDailyLogVerses(
   prevLogs: Record<string, DailyLogEntry>,
@@ -370,6 +376,7 @@ export const App: React.FC = () => {
   return (
     <BrowserRouter>
       <div className="app-shell">
+        <ReaderOriginRecorder />
         <TopNavHeader />
         <main className="app-main">
           <Routes>

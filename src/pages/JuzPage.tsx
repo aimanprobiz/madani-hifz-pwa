@@ -24,6 +24,7 @@ import { BackToTopButton } from "../components/BackToTopButton";
 import { ProgressBar } from "../components/ProgressBar";
 import { VerseBoxGrid } from "../components/VerseBoxGrid";
 import { VerseStatusSheet } from "../components/VerseStatusSheet";
+import { VERSE_SHEET_STATE } from "../domain/verseNavigation";
 
 interface JuzPageProps {
   dataset: MadaniDataset;
@@ -65,7 +66,7 @@ export const JuzPage: React.FC<JuzPageProps> = ({
     setFocusedPageNumber(null);
     setOpenSectionPage(null);
   }, [activeJuzNumber]);
-  const swipeHandlers = useSwipeBack(activeJuzNumber !== null);
+  const swipeHandlers = useSwipeBack(activeJuzNumber !== null, () => navigate("/juz"));
 
   const juzCards = useMemo(() => {
     return dataset.juzList.map((juz) => {
@@ -119,7 +120,7 @@ export const JuzPage: React.FC<JuzPageProps> = ({
   const handleNavigateVerse = (targetVerseKey: string) => {
     const next = new URLSearchParams(searchParams);
     next.set("verse", targetVerseKey);
-    setSearchParams(next, { replace: true });
+    setSearchParams(next, { replace: true, state: window.history.state?.usr });
   };
 
   const openFullScreenJuz = (juzNumber: number) => {
@@ -127,7 +128,7 @@ export const JuzPage: React.FC<JuzPageProps> = ({
   };
 
   const closeFullScreenJuz = () => {
-    navigate(-1);
+    navigate("/juz");
   };
 
   const handleBulkSelect = (keys: string[], status: MasteryLevel) => {
@@ -278,7 +279,7 @@ export const JuzPage: React.FC<JuzPageProps> = ({
                     const next = new URLSearchParams(searchParams);
                     next.set("juz", String(juz.juzNumber));
                     next.set("verse", verseKey);
-                    setSearchParams(next);
+                    setSearchParams(next, { state: VERSE_SHEET_STATE });
                   }}
                   loggedTodaySet={quickLogMode ? loggedTodaySet : undefined}
                   onToggleQuickLog={

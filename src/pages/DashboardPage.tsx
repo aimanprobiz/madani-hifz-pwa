@@ -19,6 +19,7 @@ import { findVerseSlotAcrossDataset, getAdjacentVerseKey } from "../domain/verse
 import { MemorizationCalendar } from "../components/MemorizationCalendar";
 import { StreakGoalCard } from "../components/StreakGoalCard";
 import { VerseStatusSheet } from "../components/VerseStatusSheet";
+import { VERSE_SHEET_STATE } from "../domain/verseNavigation";
 
 interface DashboardPageProps {
   dataset: MadaniDataset;
@@ -92,13 +93,13 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
     const next = new URLSearchParams(searchParams);
     next.set("date", selectedDateKey);
     next.set("verse", verseKey);
-    setSearchParams(next);
+    setSearchParams(next, { state: VERSE_SHEET_STATE });
   };
 
   const handleNavigateVerse = (targetVerseKey: string) => {
     const next = new URLSearchParams(searchParams);
     next.set("verse", targetVerseKey);
-    setSearchParams(next, { replace: true });
+    setSearchParams(next, { replace: true, state: window.history.state?.usr });
   };
 
   const masteryLevels = [

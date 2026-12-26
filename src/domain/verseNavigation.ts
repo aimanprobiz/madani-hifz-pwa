@@ -1,5 +1,8 @@
 ﻿import type { MadaniDataset, PageVerseSlot } from "../types/quran";
 
+/** Marks a history step created by opening a verse, so closing it can undo that step. */
+export const VERSE_SHEET_STATE = { verseSheet: true };
+
 export function findVerseSlotAcrossDataset(
   dataset: MadaniDataset,
   verseKey: string | null | undefined

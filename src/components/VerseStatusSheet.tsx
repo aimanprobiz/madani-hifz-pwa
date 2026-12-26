@@ -1,6 +1,6 @@
 ﻿import React, { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { useSearchParams } from "react-router-dom";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import {
   CheckCircle2,
   ChevronLeft,
@@ -62,7 +62,14 @@ export const VerseStatusSheet: React.FC<VerseStatusSheetProps> = ({
   onSaveStatus,
 }) => {
   const [searchParams, setSearchParams] = useSearchParams();
+  const navigate = useNavigate();
+  const { state: locationState } = useLocation();
+  const isClosingRef = useRef(false);
   const activeKey = searchParams.get("verse");
+
+  useEffect(() => {
+    isClosingRef.current = false;
+  }, [activeKey]);
 
   const [note, setNote] = useState(record?.note ?? "");
   const [isRevealed, setIsRevealed] = useState<boolean>(defaultAyatVisibility === "revealed");
@@ -159,7 +166,13 @@ export const VerseStatusSheet: React.FC<VerseStatusSheetProps> = ({
   const currentStatus: MasteryLevel = record?.status ?? "unmemorized";
 
   const closeSheet = () => {
+    if (isClosingRef.current) return;
+    isClosingRef.current = true;
     setLastGraded(null);
+    if ((locationState as { verseSheet?: boolean } | null)?.verseSheet) {
+      navigate(-1);
+      return;
+    }
     setSearchParams(
       (prev) => {
         const next = new URLSearchParams(prev);
