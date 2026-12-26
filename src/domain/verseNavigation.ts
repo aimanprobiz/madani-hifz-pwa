@@ -12,6 +12,12 @@ export function findVerseSlotAcrossDataset(
   return null;
 }
 
+/** Next verse within a list (a surah, juz, page or review queue), or null at its end. */
+export function getNextKeyInList(keys: string[], currentKey: string | null): string | null {
+  const idx = currentKey ? keys.indexOf(currentKey) : -1;
+  return idx === -1 ? null : (keys[idx + 1] ?? null);
+}
+
 export function getAdjacentVerseKey(
   dataset: MadaniDataset,
   currentVerseKey: string,

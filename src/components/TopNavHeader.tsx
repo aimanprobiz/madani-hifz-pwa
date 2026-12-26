@@ -5,7 +5,7 @@ import { Settings } from "lucide-react";
 const TABS: { path: string; label: string }[] = [
   { path: "/surahs", label: "Surahs" },
   { path: "/juz", label: "Juz'" },
-  { path: "/dashboard", label: "Dashboard" },
+  { path: "/dashboard", label: "Today" },
 ];
 
 export const TopNavHeader: React.FC = () => {

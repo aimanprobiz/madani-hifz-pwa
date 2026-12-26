@@ -1,4 +1,5 @@
 import type { VerseProgressRecord } from "../types/memorization";
+import { isReviewedOn } from "./reviewQueue";
 
 export interface ReviewSummary {
   totalDue: number;
@@ -8,10 +9,13 @@ export interface ReviewSummary {
 }
 
 export function computeReviewSummary(
-  progressByVerse: Record<string, VerseProgressRecord>
+  progressByVerse: Record<string, VerseProgressRecord>,
+  todayKey: string
 ): ReviewSummary {
   const entries = Object.values(progressByVerse).filter(
-    (rec) => rec.status === "weak" || rec.status === "shaky"
+    (rec) =>
+      (rec.status === "weak" || rec.status === "shaky") &&
+      !isReviewedOn(rec.lastReviewedAt, todayKey)
   );
 
   let weakCount = 0;

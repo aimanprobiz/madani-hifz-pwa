@@ -26,6 +26,11 @@ interface MushafLinePageProps {
 
 const BISMILLAH_TEXT = "بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ";
 const ACTIVE_MUSHAF_ID = 1441;
+const PROBE_FONT_PX = 20;
+const MAX_FONT_PX = 40;
+const MAX_DECORATED_FONT_PX = 30;
+// Longest line may be at most 8% smaller than the rest of the page
+const MAX_LINE_SQUEEZE = 0.92;
 
 function pickWordText(word: MushafWordToken, script: ArabicScriptMode): string {
   const raw =
@@ -114,54 +119,52 @@ export const MushafLinePage: React.FC<MushafLinePageProps> = ({
     return () => controller.abort();
   }, [pageNumber, loadPage]);
 
-  // Uniform shrink-to-fit across BOTH width and height so all 15 lines fit in 100dvh
+  // Size the text to fill the page. The longest line sets the limit; it may be
+  // squeezed slightly below the shared size so the other lines can be larger.
   useLayoutEffect(() => {
     const container = linesContainerRef.current;
     if (!container || !payload || loading) return;
 
     const fitLines = () => {
-      const width = container.clientWidth;
-      const height = container.clientHeight;
-      if (!width) return;
-
-      const rowCount = Math.max(1, payload.rows.length);
-      const widthBase = width >= 520 ? 22 : Math.min(20.5, Math.max(13, width * 0.05));
-      const heightCap =
-        immersive && height > 0
-          ? Math.max(11, Math.min(24, (height / rowCount) * 0.54))
-          : widthBase;
-
-      let fontSize = Math.min(widthBase, heightCap);
-      container.style.setProperty("--mushaf-font-size", `${fontSize.toFixed(2)}px`);
-
       const lines = Array.from(
         container.querySelectorAll<HTMLElement>(".mushaf-word-line")
       );
-      if (lines.length === 0) return;
+      const availableWidth = lines[0]?.clientWidth ?? 0;
+      if (!availableWidth) return;
 
-      for (let attempt = 0; attempt < 22; attempt += 1) {
-        let widest = 0;
-        for (const line of lines) {
-          if (line.scrollWidth > widest) widest = line.scrollWidth;
+      // Everything in a line is sized in proportion to the font, so measuring
+      // once at a known size gives the exact size at which each line fits.
+      container.style.setProperty("--mushaf-font-size", `${PROBE_FONT_PX}px`);
+      for (const line of lines) line.style.removeProperty("--mushaf-font-size");
+
+      const fittingSizes = lines.map((line) => {
+        const gap = parseFloat(getComputedStyle(line).columnGap) || 0;
+        let naturalWidth = gap * Math.max(0, line.children.length - 1);
+        for (const child of Array.from(line.children)) {
+          naturalWidth += child.getBoundingClientRect().width;
         }
-        const availableWidth = lines[0].clientWidth;
-        const overflowsWidth = widest > availableWidth + 1;
-        const overflowsHeight =
-          immersive && height > 0 && container.scrollHeight > height + 2;
+        return naturalWidth > 0
+          ? (PROBE_FONT_PX * (availableWidth - 1)) / naturalWidth
+          : MAX_FONT_PX;
+      });
 
-        if ((!overflowsWidth && !overflowsHeight) || fontSize <= 10) break;
+      const height = container.clientHeight;
+      const heightCap =
+        immersive && height > 0
+          ? (height / Math.max(1, payload.rows.length)) * 0.56
+          : MAX_FONT_PX;
+      const pageSize = Math.min(
+        Math.min(...fittingSizes) / MAX_LINE_SQUEEZE,
+        heightCap,
+        pageNumber <= 2 ? MAX_DECORATED_FONT_PX : MAX_FONT_PX
+      );
 
-        let ratio = 0.94;
-        if (overflowsWidth && availableWidth > 0) {
-          ratio = Math.min(ratio, Math.max(0.86, (availableWidth / widest) * 0.985));
+      container.style.setProperty("--mushaf-font-size", `${pageSize.toFixed(2)}px`);
+      lines.forEach((line, i) => {
+        if (fittingSizes[i] < pageSize) {
+          line.style.setProperty("--mushaf-font-size", `${fittingSizes[i].toFixed(2)}px`);
         }
-        if (overflowsHeight && container.scrollHeight > 0) {
-          ratio = Math.min(ratio, Math.max(0.88, (height / container.scrollHeight) * 0.985));
-        }
-
-        fontSize = Math.max(10, fontSize * ratio);
-        container.style.setProperty("--mushaf-font-size", `${fontSize.toFixed(2)}px`);
-      }
+      });
     };
 
     fitLines();
@@ -177,7 +180,7 @@ export const MushafLinePage: React.FC<MushafLinePageProps> = ({
 
     window.addEventListener("resize", fitLines);
     return () => window.removeEventListener("resize", fitLines);
-  }, [payload, loading, arabicScriptMode, immersive]);
+  }, [payload, loading, arabicScriptMode, immersive, pageNumber]);
 
   const skeletonLines = pageNumber <= 2 ? 8 : 15;
 

@@ -128,3 +128,34 @@
   border-color: color-mix(in srgb, var(--mastery-logged-unmem, #2563eb) 55%, var(--reader-pill-border));
   background: var(--mastery-logged-unmem-bg, rgba(37, 99, 235, 0.16));
 }
+
+/* Larger Mushaf text: slim side margins, and every part of a line scales with
+ * --mushaf-font-size so MushafLinePage can fit lines to the full width. */
+.is-fullscreen-reader .reader-canvas {
+  padding-inline: 4px;
+}
+
+.is-fullscreen-reader .mushaf-lines-container:not(.is-decorated-page) {
+  padding-inline: 3px;
+}
+
+.is-fullscreen-reader .mushaf-word-line {
+  column-gap: calc(var(--mushaf-font-size) * 0.1);
+}
+
+.is-fullscreen-reader .mushaf-word-btn {
+  padding: 0 calc(var(--mushaf-font-size) * 0.04);
+}
+
+.is-fullscreen-reader .mushaf-ayah-end {
+  min-width: calc(var(--mushaf-font-size) * 1.05);
+  height: calc(var(--mushaf-font-size) * 1.05);
+  padding: 0 calc(var(--mushaf-font-size) * 0.12);
+  margin-inline: 0;
+  font-size: calc(var(--mushaf-font-size) * 0.55);
+}
+
+.is-fullscreen-reader .mushaf-bismillah,
+.is-fullscreen-reader .mushaf-surah-banner-ar {
+  font-size: var(--mushaf-font-size);
+}

@@ -282,6 +282,189 @@ select,
   flex-wrap: wrap;
 }
 
+/* Verse grading sheet */
+.sheet-arabic-text {
+  font-size: 29px;
+  max-height: 36dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
 
+.sheet-grade-btn {
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 84px;
+  padding: 10px 6px;
+  text-align: center;
+  touch-action: manipulation;
+}
 
+.sheet-grade-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 17px;
+  font-weight: 700;
+}
 
+.sheet-grade-hint {
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.25;
+}
+
+.sheet-last-graded {
+  font-size: 12px;
+}
+
+/* Revision queue */
+.verse-preview {
+  min-height: 42px;
+  font-family: "Noto Naskh Arabic", "Geeza Pro", "Tahoma", sans-serif;
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.9;
+  text-align: right;
+  color: var(--text-primary);
+}
+
+.verse-preview.is-loading {
+  border-radius: 8px;
+  background: var(--bg-surface-alt);
+}
+
+.verse-preview.is-unavailable {
+  min-height: 0;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 400;
+  text-align: left;
+  color: var(--text-muted);
+}
+
+.arabic-verse-box .verse-preview {
+  font-size: 27px;
+  margin-bottom: 8px;
+}
+
+.review-start-btn {
+  width: 100%;
+  min-height: 52px;
+  font-size: 16px;
+}
+
+.review-section-title {
+  margin: 4px 2px 0;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.review-row {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  text-align: left;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.review-row-title {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.review-row-meta {
+  font-size: 13px;
+}
+
+.review-row .pill {
+  flex-shrink: 0;
+}
+
+/* Today screen */
+.today-card-label {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.today-big-number {
+  font-size: 30px;
+  font-weight: 800;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+.today-streak-pill {
+  flex-shrink: 0;
+  padding: 6px 12px;
+  font-size: 13px;
+}
+
+.today-action {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 68px;
+  text-align: left;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.today-action > svg {
+  flex-shrink: 0;
+}
+
+button.card.today-action.is-primary {
+  background: var(--accent-primary);
+  border-color: var(--accent-primary);
+  color: var(--accent-primary-text);
+}
+
+.today-action-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.today-action-title {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.today-action-sub {
+  font-size: 13px;
+}
+
+.mastery-bar {
+  display: flex;
+  height: 10px;
+  margin: 8px 0 12px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--bg-pill);
+}
+
+.mastery-bar > span {
+  min-width: 3px;
+}
+
+.mastery-legend {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.mastery-legend-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  border-radius: 999px;
+}

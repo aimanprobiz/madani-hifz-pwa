@@ -11,9 +11,14 @@ import type {
 } from "../types/memorization";
 import type { DailyLogEntry } from "../types/dailyLog";
 import { computeMasteryAggregate } from "../domain/masteryRollup";
-import { findVerseSlotAcrossDataset, getAdjacentVerseKey } from "../domain/verseNavigation";
+import {
+  findVerseSlotAcrossDataset,
+  getAdjacentVerseKey,
+  getNextKeyInList,
+} from "../domain/verseNavigation";
 import { usePageSwipe } from "../hooks/usePageSwipe";
 import { useSwipeBack } from "../hooks/useSwipeBack";
+import { useRecordLastPage } from "../hooks/useLastPage";
 import { useTodayKey } from "../hooks/useTodayKey";
 import { ReaderTopBar } from "../components/ReaderTopBar";
 import { ReaderFloatingDock } from "../components/ReaderFloatingDock";
@@ -62,6 +67,7 @@ export const MushafPageView: React.FC<MushafPageViewProps> = ({
 
   const parsedPage = Math.min(604, Math.max(1, Number(pageNumber) || 1));
   const pageData = dataset.pages[parsedPage - 1] ?? dataset.pages[0];
+  useRecordLastPage(pageData.pageNumber);
   const pageVerseKeys = useMemo(() => pageData.verses.map((v) => v.verseKey), [pageData.verses]);
 
   const allLoggedToday = useMemo(
@@ -333,6 +339,7 @@ export const MushafPageView: React.FC<MushafPageViewProps> = ({
         arabicScriptMode={arabicScriptMode}
         prevVerseKey={prevVerseKey}
         nextVerseKey={nextVerseKey}
+        advanceToVerseKey={getNextKeyInList(pageVerseKeys, activeVerseKey)}
         onNavigateVerse={handleNavigateVerse}
         onSaveStatus={(verseKey, status, note) =>
           onSaveVerseStatus(verseKey, status, note, todayKey)

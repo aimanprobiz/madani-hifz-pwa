@@ -3,11 +3,12 @@ import { Calendar as CalendarIcon, ChevronLeft, ChevronRight, FileText } from "l
 import type { SurahInfo } from "../types/quran";
 import type { DailyLogEntry } from "../types/dailyLog";
 import type { VerseProgressRecord } from "../types/memorization";
-import { buildMonthCalendarCells, shiftDateKey } from "../domain/dailyLogRollup";
+import { buildMonthCalendarCells, parseDateKey, shiftDateKey } from "../domain/dailyLogRollup";
 import { LoggedVersesSummary } from "./LoggedVersesSummary";
 
 interface MemorizationCalendarProps {
   selectedDateKey: string;
+  todayKey: string;
   dailyLogsByDate: Record<string, DailyLogEntry>;
   progressByVerse: Record<string, VerseProgressRecord>;
   surahs: SurahInfo[];
@@ -21,6 +22,7 @@ const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 export const MemorizationCalendar: React.FC<MemorizationCalendarProps> = ({
   selectedDateKey,
+  todayKey,
   dailyLogsByDate,
   progressByVerse,
   surahs,
@@ -41,6 +43,15 @@ export const MemorizationCalendar: React.FC<MemorizationCalendarProps> = ({
     setNoteDraft(selectedEntry?.note ?? "");
   }, [selectedDateKey, selectedEntry?.note]);
 
+  const selectedDateLabel =
+    selectedDateKey === todayKey
+      ? "Today"
+      : parseDateKey(selectedDateKey).toLocaleDateString(undefined, {
+          weekday: "short",
+          day: "numeric",
+          month: "short",
+        });
+
   const loggedKeys = selectedEntry?.loggedVerseKeys ?? [];
 
   return (
@@ -51,12 +62,22 @@ export const MemorizationCalendar: React.FC<MemorizationCalendarProps> = ({
           <div>
             <div style={{ fontSize: "15px", fontWeight: 700 }}>{monthLabel}</div>
             <div style={{ fontSize: "11px" }} className="muted">
-              Dots show verses logged · Tap a day to view or jot notes
+              Tap a day to see its log and notes
             </div>
           </div>
         </div>
 
         <div style={{ display: "flex", gap: "6px" }}>
+          {selectedDateKey !== todayKey && (
+            <button
+              type="button"
+              className="btn"
+              style={{ minHeight: "34px", padding: "4px 10px", fontSize: "12px" }}
+              onClick={() => onSelectDate(todayKey)}
+            >
+              Today
+            </button>
+          )}
           <button
             type="button"
             className="btn"
@@ -146,8 +167,8 @@ export const MemorizationCalendar: React.FC<MemorizationCalendarProps> = ({
         }}
       >
         <div className="row-between">
-          <strong style={{ fontSize: "13px" }}>Log for {selectedDateKey}</strong>
-          <span className="pill">{loggedKeys.length} verses</span>
+          <strong style={{ fontSize: "15px" }}>{selectedDateLabel}</strong>
+          <span className="pill">{loggedKeys.length} {loggedKeys.length === 1 ? "verse" : "verses"}</span>
         </div>
 
         <LoggedVersesSummary
@@ -162,7 +183,7 @@ export const MemorizationCalendar: React.FC<MemorizationCalendarProps> = ({
 
         <label style={{ display: "block" }}>
           <span style={{ display: "block", fontSize: "12px", fontWeight: 600, marginBottom: "4px" }}>
-            Daily Journal / What Was Memorized
+            Notes
           </span>
           <textarea
             rows={2}

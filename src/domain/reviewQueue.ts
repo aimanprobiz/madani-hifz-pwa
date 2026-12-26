@@ -1,4 +1,5 @@
 ﻿import type { VerseProgressRecord } from "../types/memorization";
+import { parseDateKey, toLocalDateKey } from "./dailyLogRollup";
 
 export type ReviewFilterMode = "all" | "weak" | "shaky";
 
@@ -10,6 +11,24 @@ export interface ReviewQueueItem {
   note: string;
   surahNumber: number;
   verseNumber: number;
+}
+
+/** A verse graded today is done for the day, whatever grade it got. */
+export function isReviewedOn(lastReviewedAt: string | null, dateKey: string): boolean {
+  return Boolean(lastReviewedAt) && toLocalDateKey(new Date(lastReviewedAt!)) === dateKey;
+}
+
+export function formatLastReviewed(lastReviewedAt: string | null, todayKey: string): string {
+  if (!lastReviewedAt) return "Not reviewed yet";
+  const reviewed = new Date(lastReviewedAt);
+  const days = Math.round(
+    (parseDateKey(todayKey).getTime() - parseDateKey(toLocalDateKey(reviewed)).getTime()) /
+      86_400_000
+  );
+  if (days <= 0) return "Today";
+  if (days === 1) return "Yesterday";
+  if (days < 30) return `${days} days ago`;
+  return reviewed.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
 }
 
 function parseVerseKey(verseKey: string): { surahNumber: number; verseNumber: number } {

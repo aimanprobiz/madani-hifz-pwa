@@ -1,69 +1,54 @@
 import React from "react";
-import { Flame, Target, Trophy } from "lucide-react";
+import { Flame } from "lucide-react";
 import type { StreakMetrics } from "../domain/streakMetrics";
 import { ProgressBar } from "./ProgressBar";
 
 interface StreakGoalCardProps {
   metrics: StreakMetrics;
-  onJumpToday?: () => void;
-  showJumpToday?: boolean;
 }
 
-export const StreakGoalCard: React.FC<StreakGoalCardProps> = ({
-  metrics,
-  onJumpToday,
-  showJumpToday = false,
-}) => {
+const days = (n: number) => `${n} ${n === 1 ? "day" : "days"}`;
+
+export const StreakGoalCard: React.FC<StreakGoalCardProps> = ({ metrics }) => {
+  const { todayLoggedCount, dailyGoal, currentStreakDays } = metrics;
+  const remaining = Math.max(0, dailyGoal - todayLoggedCount);
+
+  let message = `${remaining} more to reach today's goal`;
+  if (remaining === 0) message = "Goal reached, well done!";
+  else if (todayLoggedCount === 0 && currentStreakDays > 0) {
+    message = "Log a verse to keep your streak";
+  } else if (todayLoggedCount === 0) message = "Grade or log a verse to get started";
+
   return (
-    <div className="card" data-no-tab-swipe="true">
-      <div className="row-between" style={{ marginBottom: "8px", gap: "8px" }}>
+    <div className="card">
+      <div className="row-between" style={{ alignItems: "flex-start" }}>
         <div>
-          <div style={{ fontSize: "13px", fontWeight: 700 }}>Daily Goal &amp; Streak</div>
-          <div style={{ fontSize: "11px" }} className="muted">
-            {metrics.todayLoggedCount} / {metrics.dailyGoal} verses logged today ({metrics.goalPercent}%)
+          <div className="today-card-label muted">Today&apos;s goal</div>
+          <div>
+            <span className="today-big-number">{todayLoggedCount}</span>{" "}
+            <span className="muted" style={{ fontSize: "15px", fontWeight: 600 }}>
+              of {dailyGoal} verses
+            </span>
           </div>
         </div>
-        {showJumpToday && onJumpToday && (
-          <button
-            type="button"
-            className="btn"
-            style={{ minHeight: "34px", padding: "4px 10px", fontSize: "12px" }}
-            onClick={onJumpToday}
-          >
-            Today
-          </button>
-        )}
+        <span className="pill today-streak-pill">
+          <Flame size={15} style={{ color: "var(--mastery-shaky)" }} aria-hidden="true" />
+          <span>{currentStreakDays}-day streak</span>
+        </span>
       </div>
 
-      <ProgressBar
-        percent={metrics.goalPercent}
-        colorHex="var(--accent-primary)"
-        height={7}
-        ariaLabel="Daily verse goal progress"
-      />
+      <div style={{ margin: "8px 0" }}>
+        <ProgressBar
+          percent={metrics.goalPercent}
+          colorHex="var(--accent-primary)"
+          height={10}
+          ariaLabel="Daily verse goal progress"
+        />
+      </div>
 
-      <div className="streak-strip" style={{ marginTop: "10px" }}>
-        <div className="streak-metric">
-          <div className="muted" style={{ fontSize: "11px", display: "inline-flex", alignItems: "center", gap: "4px" }}>
-            <Flame size={12} style={{ color: "var(--accent-primary)" }} />
-            <span>Streak</span>
-          </div>
-          <div style={{ fontSize: "15px", fontWeight: 700 }}>{metrics.currentStreakDays}d</div>
-        </div>
-        <div className="streak-metric">
-          <div className="muted" style={{ fontSize: "11px", display: "inline-flex", alignItems: "center", gap: "4px" }}>
-            <Trophy size={12} style={{ color: "var(--mastery-shaky)" }} />
-            <span>Best</span>
-          </div>
-          <div style={{ fontSize: "15px", fontWeight: 700 }}>{metrics.bestStreakDays}d</div>
-        </div>
-        <div className="streak-metric">
-          <div className="muted" style={{ fontSize: "11px", display: "inline-flex", alignItems: "center", gap: "4px" }}>
-            <Target size={12} style={{ color: "var(--mastery-solid)" }} />
-            <span>Active Days</span>
-          </div>
-          <div style={{ fontSize: "15px", fontWeight: 700 }}>{metrics.activeDaysCount}</div>
-        </div>
+      <div style={{ fontSize: "13px" }} className="muted">
+        {message}
+        {metrics.bestStreakDays > 0 && ` · Best: ${days(metrics.bestStreakDays)}`}
       </div>
     </div>
   );

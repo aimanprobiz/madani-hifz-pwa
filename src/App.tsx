@@ -132,10 +132,21 @@ export const App: React.FC = () => {
         };
       }
 
-      const isLoggedOnDate = prev.dailyLogsByDate[dateKey]?.loggedVerseKeys.includes(verseKey) ?? false;
-      const nextDailyLogs = isLoggedOnDate
-        ? upsertDailyLogVerses(prev.dailyLogsByDate, dateKey, { [verseKey]: status }, nowIso)
-        : prev.dailyLogsByDate;
+      // Grading a verse counts as today's practice. On past dates, only verses
+      // already in that day's log are updated, so history isn't backfilled.
+      const entry = prev.dailyLogsByDate[dateKey];
+      const isLoggedOnDate = entry?.loggedVerseKeys.includes(verseKey) ?? false;
+      const isToday = dateKey === toLocalDateKey();
+      const wasLoggedWithGrade =
+        isLoggedOnDate && (entry?.statusSnapshot[verseKey] ?? "unmemorized") !== "unmemorized";
+
+      let nextDailyLogs = prev.dailyLogsByDate;
+      if (status === "unmemorized" && isToday && wasLoggedWithGrade) {
+        // Clearing a grade also takes it back out of today's count
+        nextDailyLogs = upsertDailyLogVerses(nextDailyLogs, dateKey, { [verseKey]: null }, nowIso);
+      } else if (isLoggedOnDate || (isToday && status !== "unmemorized")) {
+        nextDailyLogs = upsertDailyLogVerses(nextDailyLogs, dateKey, { [verseKey]: status }, nowIso);
+      }
 
       return {
         ...prev,

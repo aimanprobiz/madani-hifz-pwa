@@ -1,4 +1,4 @@
-﻿import React, { useCallback, useEffect, useState } from "react";
+﻿import React, { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useSearchParams } from "react-router-dom";
 import {
@@ -21,6 +21,7 @@ import type {
 } from "../types/memorization";
 import type { PageVerseSlot } from "../types/quran";
 import { fetchArabicVerse, getCachedArabicVerse } from "../services/quranArabicApi";
+import { VersePreview } from "./VersePreview";
 
 interface VerseStatusSheetProps {
   verseSlot: PageVerseSlot | null;
@@ -29,9 +30,17 @@ interface VerseStatusSheetProps {
   arabicScriptMode?: ArabicScriptMode;
   prevVerseKey: string | null;
   nextVerseKey: string | null;
+  /** Verse to open after grading. When empty, grading closes the sheet. */
+  advanceToVerseKey?: string | null;
+  surahName?: string;
+  /** Guided revision: shows the position (e.g. "2 of 12") and the opening words as a recall cue. */
+  revisionPosition?: string;
   onNavigateVerse: (targetVerseKey: string) => void;
   onSaveStatus: (verseKey: string, status: MasteryLevel, note: string) => void;
 }
+
+// Ignore taps right after moving on, so a double-tap can't grade the next verse
+const GRADE_TAP_GUARD_MS = 450;
 
 const LEVELS: { id: GradedMasteryLevel; label: string; hint: string; colorVar: string }[] = [
   { id: "weak", label: "Weak", hint: "Struggled or missed recall", colorVar: "var(--mastery-weak)" },
@@ -46,6 +55,9 @@ export const VerseStatusSheet: React.FC<VerseStatusSheetProps> = ({
   arabicScriptMode = "uthmani",
   prevVerseKey,
   nextVerseKey,
+  advanceToVerseKey = null,
+  surahName,
+  revisionPosition,
   onNavigateVerse,
   onSaveStatus,
 }) => {
@@ -58,6 +70,13 @@ export const VerseStatusSheet: React.FC<VerseStatusSheetProps> = ({
   const [arabicText, setArabicText] = useState<string | null>(null);
   const [arabicLoading, setArabicLoading] = useState<boolean>(false);
   const [arabicError, setArabicError] = useState<string | null>(null);
+  const [lastGraded, setLastGraded] = useState<{
+    verseKey: string;
+    label: string;
+    colorVar: string;
+    advancedTo: string;
+  } | null>(null);
+  const lastAdvanceAtRef = useRef(0);
 
   useEffect(() => {
     setNote(record?.note ?? "");
@@ -138,12 +157,9 @@ export const VerseStatusSheet: React.FC<VerseStatusSheetProps> = ({
   if (!verseSlot || !activeKey) return null;
 
   const currentStatus: MasteryLevel = record?.status ?? "unmemorized";
-  const effectiveDefaultLevel: GradedMasteryLevel =
-    currentStatus === "weak" || currentStatus === "shaky" || currentStatus === "solid"
-      ? currentStatus
-      : "weak";
 
   const closeSheet = () => {
+    setLastGraded(null);
     setSearchParams(
       (prev) => {
         const next = new URLSearchParams(prev);
@@ -159,8 +175,26 @@ export const VerseStatusSheet: React.FC<VerseStatusSheetProps> = ({
     onNavigateVerse(targetKey);
   };
 
-  const handleSelectLevel = (level: MasteryLevel) => {
-    onSaveStatus(verseSlot.verseKey, level, note);
+  const handleGrade = (level: (typeof LEVELS)[number]) => {
+    if (Date.now() - lastAdvanceAtRef.current < GRADE_TAP_GUARD_MS) return;
+    onSaveStatus(verseSlot.verseKey, level.id, note);
+    if (!advanceToVerseKey) {
+      closeSheet();
+      return;
+    }
+    lastAdvanceAtRef.current = Date.now();
+    setLastGraded({
+      verseKey: verseSlot.verseKey,
+      label: level.label,
+      colorVar: level.colorVar,
+      advancedTo: advanceToVerseKey,
+    });
+    onNavigateVerse(advanceToVerseKey);
+  };
+
+  const handleMarkUnmemorized = () => {
+    if (Date.now() - lastAdvanceAtRef.current < GRADE_TAP_GUARD_MS) return;
+    onSaveStatus(verseSlot.verseKey, "unmemorized", note);
     closeSheet();
   };
 
@@ -199,11 +233,15 @@ export const VerseStatusSheet: React.FC<VerseStatusSheetProps> = ({
 
           <div style={{ textAlign: "center", flex: 1 }}>
             <div style={{ fontSize: "17px", fontWeight: 700 }}>
-              Verse {verseSlot.verseKey}
+              {surahName ? `${surahName} ${verseSlot.verseKey}` : `Verse ${verseSlot.verseKey}`}
             </div>
             <div style={{ fontSize: "12px" }} className="muted">
-              Page {verseSlot.pageNumber} · Juz&apos; {verseSlot.juzNumber} · Status:{" "}
-              <strong>{currentStatus === "unmemorized" ? "NON-MEMORISED (UNGRADED)" : currentStatus.toUpperCase()}</strong>
+              {revisionPosition ? (
+                <>{revisionPosition} · Page {verseSlot.pageNumber} · </>
+              ) : (
+                <>Page {verseSlot.pageNumber} · Juz&apos; {verseSlot.juzNumber} · Status: </>
+              )}
+              <strong>{currentStatus === "unmemorized" ? "Not graded" : LEVELS.find((l) => l.id === currentStatus)?.label}</strong>
             </div>
           </div>
 
@@ -232,10 +270,18 @@ export const VerseStatusSheet: React.FC<VerseStatusSheetProps> = ({
         </div>
 
         <div className="arabic-verse-box" aria-live="polite">
+          {!isRevealed && revisionPosition && (
+            <VersePreview
+              key={`${activeScript}-${activeKey}`}
+              verseKey={activeKey}
+              script={activeScript}
+              maxWords={4}
+            />
+          )}
           {!isRevealed ? (
             <div className="row-between" style={{ gap: "10px" }}>
               <span style={{ fontSize: "12px" }} className="muted">
-                Ayat hidden for recall check
+                {revisionPosition ? "Recite the rest, then check" : "Ayat hidden for recall check"}
               </span>
               <button
                 type="button"
@@ -254,7 +300,8 @@ export const VerseStatusSheet: React.FC<VerseStatusSheetProps> = ({
           ) : arabicText ? (
             <div>
               <p
-                className={`arabic-verse-text ${activeScript === "imlaei" ? "is-imlaei" : ""}`}
+                key={activeKey}
+                className={`arabic-verse-text sheet-arabic-text ${activeScript === "imlaei" ? "is-imlaei" : ""}`}
                 lang="ar"
                 dir="rtl"
               >
@@ -318,28 +365,26 @@ export const VerseStatusSheet: React.FC<VerseStatusSheetProps> = ({
 
         <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "8px", marginBottom: "12px" }}>
           {LEVELS.map((lvl) => {
-            const selected = effectiveDefaultLevel === lvl.id;
+            const selected = currentStatus === lvl.id;
             return (
               <button
                 key={lvl.id}
                 type="button"
-                className="btn"
+                className="btn sheet-grade-btn"
+                aria-pressed={selected}
                 style={{
-                  flexDirection: "column",
-                  alignItems: "flex-start",
-                  textAlign: "left",
                   borderColor: selected ? lvl.colorVar : "var(--border-subtle)",
                   background: selected
                     ? `color-mix(in srgb, ${lvl.colorVar} 14%, var(--bg-surface))`
                     : "var(--bg-surface-alt)",
                 }}
-                onClick={() => handleSelectLevel(lvl.id)}
+                onClick={() => handleGrade(lvl)}
               >
-                <span style={{ display: "inline-flex", alignItems: "center", gap: "6px", color: lvl.colorVar }}>
-                  <CheckCircle2 size={15} />
+                <span className="sheet-grade-label" style={{ color: lvl.colorVar }}>
+                  {selected && <CheckCircle2 size={16} aria-hidden="true" />}
                   <span>{lvl.label}</span>
                 </span>
-                <span style={{ fontSize: "11px", fontWeight: 400 }} className="muted">
+                <span className="sheet-grade-hint muted">
                   {lvl.hint}
                 </span>
               </button>
@@ -374,16 +419,30 @@ export const VerseStatusSheet: React.FC<VerseStatusSheetProps> = ({
             type="button"
             className="btn"
             style={{ fontSize: "12px" }}
-            onClick={() => handleSelectLevel("unmemorized")}
+            onClick={handleMarkUnmemorized}
           >
             <RotateCcw size={14} />
             <span>Mark Unmemorized</span>
           </button>
 
-          <div style={{ fontSize: "11px", display: "inline-flex", alignItems: "center", gap: "4px" }} className="muted">
-            <Sparkles size={13} />
-            <span>Reviews: {record?.reviewCount ?? 0}</span>
-          </div>
+          {lastGraded?.advancedTo === activeKey ? (
+            <button
+              type="button"
+              className="btn sheet-last-graded"
+              onClick={() => handleStepVerse(lastGraded.verseKey)}
+              aria-label={`Verse ${lastGraded.verseKey} saved as ${lastGraded.label}. Go back to change it`}
+            >
+              <CheckCircle2 size={14} style={{ color: lastGraded.colorVar }} aria-hidden="true" />
+              <span>
+                {lastGraded.verseKey} {lastGraded.label} · <u>Change</u>
+              </span>
+            </button>
+          ) : (
+            <div style={{ fontSize: "12px", display: "inline-flex", alignItems: "center", gap: "4px" }} className="muted">
+              <Sparkles size={13} />
+              <span>Reviews: {record?.reviewCount ?? 0}</span>
+            </div>
+          )}
         </div>
       </div>
     </div>,

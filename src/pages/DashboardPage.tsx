@@ -1,6 +1,6 @@
-import React, { useMemo, useState } from "react";
+import React, { useMemo } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { CheckCircle2, Layers, Lock, RefreshCw, Unlock } from "lucide-react";
+import { BookOpen, ChevronRight, RefreshCw } from "lucide-react";
 import type { MadaniDataset } from "../types/quran";
 import type {
   ArabicScriptMode,
@@ -9,12 +9,13 @@ import type {
   VerseProgressRecord,
 } from "../types/memorization";
 import type { DailyLogEntry } from "../types/dailyLog";
-import { computeMasteryAggregate } from "../domain/masteryRollup";
+import { computePageMastery, formatOneDecimal } from "../domain/pageMastery";
 import { computeReviewSummary } from "../domain/reviewSummary";
 import { computeStreakMetrics } from "../domain/streakMetrics";
-import { toLocalDateKey } from "../domain/dailyLogRollup";
+import { parseDateKey } from "../domain/dailyLogRollup";
+import { readLastPage } from "../hooks/useLastPage";
+import { useTodayKey } from "../hooks/useTodayKey";
 import { findVerseSlotAcrossDataset, getAdjacentVerseKey } from "../domain/verseNavigation";
-import { ProgressBar } from "../components/ProgressBar";
 import { MemorizationCalendar } from "../components/MemorizationCalendar";
 import { StreakGoalCard } from "../components/StreakGoalCard";
 import { VerseStatusSheet } from "../components/VerseStatusSheet";
@@ -40,22 +41,26 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
 }) => {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const isLocked = searchParams.get("locked") === "1";
 
-  const [todayKey] = useState<string>(() => toLocalDateKey());
+  const todayKey = useTodayKey();
   const selectedDateKey = searchParams.get("date") || todayKey;
 
-  const wholeQuranAgg = useMemo(() => {
-    const allKeys: string[] = [];
-    for (const page of dataset.pages) {
-      for (const slot of page.verses) allKeys.push(slot.verseKey);
-    }
-    return computeMasteryAggregate(allKeys, progressByVerse);
-  }, [dataset.pages, progressByVerse]);
+  const quranMastery = useMemo(
+    () => computePageMastery(dataset.pages, progressByVerse),
+    [dataset.pages, progressByVerse]
+  );
+
+  const lastPageNumber = readLastPage();
+  const lastPageSurah = useMemo(() => {
+    const surahNumber = lastPageNumber
+      ? dataset.pages[lastPageNumber - 1]?.verses[0]?.surahNumber
+      : undefined;
+    return dataset.surahs.find((s) => s.number === surahNumber)?.nameTransliterated;
+  }, [dataset.pages, dataset.surahs, lastPageNumber]);
 
   const reviewSummary = useMemo(
-    () => computeReviewSummary(progressByVerse),
-    [progressByVerse]
+    () => computeReviewSummary(progressByVerse, todayKey),
+    [progressByVerse, todayKey]
   );
 
   const streakMetrics = useMemo(
@@ -77,16 +82,6 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
     [dataset, activeVerseKey]
   );
 
-  const toggleLock = () => {
-    const next = new URLSearchParams(searchParams);
-    if (isLocked) {
-      next.delete("locked");
-    } else {
-      next.set("locked", "1");
-    }
-    setSearchParams(next, { replace: true });
-  };
-
   const handleSelectDate = (dateKey: string) => {
     const next = new URLSearchParams(searchParams);
     next.set("date", dateKey);
@@ -106,126 +101,106 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
     setSearchParams(next, { replace: true });
   };
 
+  const masteryLevels = [
+    { label: "Solid", pages: quranMastery.solidPages, color: "var(--mastery-solid)" },
+    { label: "Shaky", pages: quranMastery.shakyPages, color: "var(--mastery-shaky)" },
+    { label: "Weak", pages: quranMastery.weakPages, color: "var(--mastery-weak)" },
+  ];
+
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
-      <div className="row-between">
-        <div>
-          <h1 style={{ margin: 0, fontSize: "20px", fontWeight: 700 }}>Memorization Dashboard</h1>
-          <div style={{ fontSize: "12px" }} className="muted">
-            Whole Quran mastery, revision queue &amp; calendar log
-          </div>
-        </div>
-
-        <button
-          type="button"
-          className={`btn ${isLocked ? "btn-primary" : ""}`}
-          style={{ minHeight: "38px", padding: "6px 12px", fontSize: "12px" }}
-          onClick={toggleLock}
-          aria-pressed={isLocked}
-          aria-label={isLocked ? "Unlock dashboard" : "Lock dashboard"}
-        >
-          {isLocked ? <Lock size={15} /> : <Unlock size={15} />}
-          <span>{isLocked ? "Locked" : "Lock"}</span>
-        </button>
-      </div>
-
-      <div className="card" style={{ borderTop: `4px solid ${wholeQuranAgg.colorHex}` }}>
-        <div className="row-between" style={{ marginBottom: "8px" }}>
-          <div>
-            <div style={{ fontSize: "12px", fontWeight: 600 }} className="muted">
-              Whole Quran Mastery ({dataset.edition})
-            </div>
-            <div style={{ fontSize: "22px", fontWeight: 800, color: wholeQuranAgg.colorHex }}>
-              {wholeQuranAgg.completionPercent}%{" "}
-              <span style={{ fontSize: "13px", fontWeight: 600 }} className="muted">
-                ({wholeQuranAgg.memorizedCount} / {wholeQuranAgg.totalVerses} verses)
-              </span>
-            </div>
-          </div>
-
-        </div>
-
-        <ProgressBar
-          percent={wholeQuranAgg.completionPercent}
-          colorHex={wholeQuranAgg.colorHex}
-          height={10}
-          ariaLabel="Whole Quran mastery progress"
-        />
-
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(3, 1fr)",
-            gap: "8px",
-            marginTop: "12px",
-            fontSize: "12px",
-          }}
-        >
-          <div style={{ padding: "8px 10px", borderRadius: "10px", background: "var(--bg-surface-alt)" }}>
-            <div className="muted">Weak</div>
-            <strong style={{ color: "var(--mastery-weak)" }}>{wholeQuranAgg.weakCount}</strong>
-          </div>
-          <div style={{ padding: "8px 10px", borderRadius: "10px", background: "var(--bg-surface-alt)" }}>
-            <div className="muted">Shaky</div>
-            <strong style={{ color: "var(--mastery-shaky)" }}>{wholeQuranAgg.shakyCount}</strong>
-          </div>
-          <div style={{ padding: "8px 10px", borderRadius: "10px", background: "var(--bg-surface-alt)" }}>
-            <div className="muted">Solid</div>
-            <strong style={{ color: "var(--mastery-solid)" }}>{wholeQuranAgg.solidCount}</strong>
-          </div>
+      <div>
+        <h1 style={{ margin: 0, fontSize: "22px", fontWeight: 700 }}>Today</h1>
+        <div style={{ fontSize: "13px" }} className="muted">
+          {parseDateKey(todayKey).toLocaleDateString(undefined, {
+            weekday: "long",
+            day: "numeric",
+            month: "long",
+          })}
         </div>
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: "10px" }}>
-        <div className="card">
-          <div style={{ display: "inline-flex", alignItems: "center", gap: "6px", fontSize: "12px" }} className="muted">
-            <CheckCircle2 size={14} style={{ color: "var(--mastery-solid)" }} />
-            <span>Memorized Count</span>
-          </div>
-          <div style={{ fontSize: "18px", fontWeight: 700, marginTop: "4px" }}>
-            {wholeQuranAgg.memorizedCount} verses
-          </div>
-        </div>
-
-        <div className="card">
-          <div style={{ display: "inline-flex", alignItems: "center", gap: "6px", fontSize: "12px" }} className="muted">
-            <Layers size={14} style={{ color: "var(--accent-primary)" }} />
-            <span>Remaining Verses</span>
-          </div>
-          <div style={{ fontSize: "18px", fontWeight: 700, marginTop: "4px" }}>
-            {wholeQuranAgg.unmemorizedCount} verses
-          </div>
-        </div>
-      </div>
+      <StreakGoalCard metrics={streakMetrics} />
 
       <button
         type="button"
-        className="card row-between"
-        style={{ width: "100%", textAlign: "left", cursor: "pointer" }}
-        onClick={() => navigate("/review")}
+        className="card today-action is-primary"
+        onClick={() => navigate(lastPageNumber ? `/page/${lastPageNumber}` : "/surahs")}
       >
-        <div style={{ display: "inline-flex", alignItems: "center", gap: "8px" }}>
-          <RefreshCw size={16} style={{ color: "var(--accent-primary)" }} />
-          <div>
-            <div style={{ fontSize: "14px", fontWeight: 700 }}>Revision Queue</div>
-            <div style={{ fontSize: "12px" }} className="muted">
-              {reviewSummary.totalDue > 0
-                ? `${reviewSummary.weakCount} weak · ${reviewSummary.shakyCount} shaky due`
-                : "No weak or shaky verses queued"}
-            </div>
-          </div>
-        </div>
-        <span className="pill">{reviewSummary.totalDue} due</span>
+        <BookOpen size={22} aria-hidden="true" />
+        <span className="today-action-text">
+          <span className="today-action-title">
+            {lastPageNumber ? "Continue where you left off" : "Start memorizing"}
+          </span>
+          <span className="today-action-sub">
+            {lastPageNumber
+              ? `${lastPageSurah ? `${lastPageSurah} · ` : ""}Page ${lastPageNumber}`
+              : "Pick a surah to begin"}
+          </span>
+        </span>
+        <ChevronRight size={20} aria-hidden="true" />
       </button>
 
-      <StreakGoalCard
-        metrics={streakMetrics}
-        showJumpToday={selectedDateKey !== todayKey}
-        onJumpToday={() => handleSelectDate(todayKey)}
-      />
+      <button type="button" className="card today-action" onClick={() => navigate("/review")}>
+        <RefreshCw size={22} style={{ color: "var(--accent-primary)" }} aria-hidden="true" />
+        <span className="today-action-text">
+          <span className="today-action-title">
+            {reviewSummary.totalDue > 0
+              ? `${reviewSummary.totalDue} ${reviewSummary.totalDue === 1 ? "verse" : "verses"} to revise`
+              : "Revision"}
+          </span>
+          <span className="today-action-sub muted">
+            {reviewSummary.totalDue > 0
+              ? `${reviewSummary.weakCount} weak · ${reviewSummary.shakyCount} shaky`
+              : "Nothing left to revise today"}
+          </span>
+        </span>
+        <ChevronRight size={20} className="muted" aria-hidden="true" />
+      </button>
+
+      <div className="card">
+        <div className="row-between" style={{ alignItems: "baseline" }}>
+          <div className="today-card-label muted">Quran mastery</div>
+          <div style={{ fontSize: "13px" }} className="muted">
+            {formatOneDecimal(quranMastery.memorizedPages)} of {quranMastery.totalPages} pages
+          </div>
+        </div>
+        <div className="today-big-number">{formatOneDecimal(quranMastery.percent)}%</div>
+
+        <div
+          className="mastery-bar"
+          role="progressbar"
+          aria-label="Quran mastery by pages"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={Math.round(quranMastery.percent * 10) / 10}
+        >
+          {masteryLevels.map(({ label, pages, color }) =>
+            pages > 0 ? (
+              <span
+                key={label}
+                style={{
+                  width: `${(pages / quranMastery.totalPages) * 100}%`,
+                  background: color,
+                }}
+              />
+            ) : null
+          )}
+        </div>
+
+        <div className="mastery-legend">
+          {masteryLevels.map(({ label, pages, color }) => (
+            <span key={label}>
+              <span className="mastery-legend-dot" style={{ background: color }} />
+              <strong>{formatOneDecimal(pages)}</strong> <span className="muted">{label}</span>
+            </span>
+          ))}
+        </div>
+      </div>
 
       <MemorizationCalendar
         selectedDateKey={selectedDateKey}
+        todayKey={todayKey}
         dailyLogsByDate={dailyLogsByDate}
         progressByVerse={progressByVerse}
         surahs={dataset.surahs}

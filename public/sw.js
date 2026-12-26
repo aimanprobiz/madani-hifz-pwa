@@ -1,4 +1,4 @@
-﻿const CACHE_NAME = "madani-hifz-v2";
+﻿const CACHE_NAME = "madani-hifz-v3";
 const CORE_ASSETS = [
   "/",
   "/manifest.webmanifest",
@@ -25,6 +25,8 @@ self.addEventListener("fetch", (event) => {
   if (req.method !== "GET") return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
+  // Local development: never serve cached source files
+  if (["localhost", "127.0.0.1"].includes(url.hostname)) return;
 
   if (req.mode === "navigate") {
     event.respondWith(

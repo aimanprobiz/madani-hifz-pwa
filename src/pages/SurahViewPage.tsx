@@ -1,4 +1,5 @@
 ﻿import { useScrollToTopOnKey } from "../hooks/useScrollToTopOnKey";
+import { useRecordLastPage } from "../hooks/useLastPage";
 import { useTodayKey } from "../hooks/useTodayKey";
 import React, { useMemo, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
@@ -7,7 +8,11 @@ import type { MadaniDataset, PageVerseSlot } from "../types/quran";
 import type { ArabicScriptMode, AyatVisibilityMode, GradedMasteryLevel, MasteryLevel, VerseProgressRecord } from "../types/memorization";
 import type { DailyLogEntry } from "../types/dailyLog";
 import { computeMasteryAggregate } from "../domain/masteryRollup";
-import { findVerseSlotAcrossDataset, getAdjacentVerseKey } from "../domain/verseNavigation";
+import {
+  findVerseSlotAcrossDataset,
+  getAdjacentVerseKey,
+  getNextKeyInList,
+} from "../domain/verseNavigation";
 import { DetailHeroHeader } from "../components/DetailHeroHeader";
 import { BackToTopButton } from "../components/BackToTopButton";
 import { VerseBoxGrid } from "../components/VerseBoxGrid";
@@ -99,6 +104,8 @@ export const SurahViewPage: React.FC<SurahViewPageProps> = ({
     () => findVerseSlotAcrossDataset(dataset, activeVerseKey),
     [dataset, activeVerseKey]
   );
+
+  useRecordLastPage(selectedSlot?.pageNumber);
 
   const prevVerseKey = useMemo(
     () => (activeVerseKey ? getAdjacentVerseKey(dataset, activeVerseKey, -1) : null),
@@ -285,6 +292,7 @@ export const SurahViewPage: React.FC<SurahViewPageProps> = ({
         arabicScriptMode={arabicScriptMode}
         prevVerseKey={prevVerseKey}
         nextVerseKey={nextVerseKey}
+        advanceToVerseKey={getNextKeyInList(allSurahVerseKeys, activeVerseKey)}
         onNavigateVerse={handleNavigateVerse}
         onSaveStatus={(verseKey, status, note) =>
           onSaveVerseStatus(verseKey, status, note, todayKey)

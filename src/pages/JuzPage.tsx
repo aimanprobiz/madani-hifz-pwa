@@ -11,8 +11,13 @@ import type {
 } from "../types/memorization";
 import type { DailyLogEntry } from "../types/dailyLog";
 import { computeMasteryAggregate } from "../domain/masteryRollup";
-import { findVerseSlotAcrossDataset, getAdjacentVerseKey } from "../domain/verseNavigation";
+import {
+  findVerseSlotAcrossDataset,
+  getAdjacentVerseKey,
+  getNextKeyInList,
+} from "../domain/verseNavigation";
 import { useSwipeBack } from "../hooks/useSwipeBack";
+import { useRecordLastPage } from "../hooks/useLastPage";
 import { useTodayKey } from "../hooks/useTodayKey";
 import { DetailHeroHeader } from "../components/DetailHeroHeader";
 import { BackToTopButton } from "../components/BackToTopButton";
@@ -86,6 +91,9 @@ export const JuzPage: React.FC<JuzPageProps> = ({
     () => findVerseSlotAcrossDataset(dataset, activeVerseKey),
     [dataset, activeVerseKey]
   );
+
+  // The dashboard tab keeps this page mounted, so only record while a juz is open
+  useRecordLastPage(activeJuzEntry ? selectedSlot?.pageNumber : null);
 
   const prevVerseKey = useMemo(
     () => (activeVerseKey ? getAdjacentVerseKey(dataset, activeVerseKey, -1) : null),
@@ -294,6 +302,7 @@ export const JuzPage: React.FC<JuzPageProps> = ({
           arabicScriptMode={arabicScriptMode}
           prevVerseKey={prevVerseKey}
           nextVerseKey={nextVerseKey}
+          advanceToVerseKey={getNextKeyInList(keys, activeVerseKey)}
           onNavigateVerse={handleNavigateVerse}
           onSaveStatus={(verseKey, status, note) =>
             onSaveVerseStatus(verseKey, status, note, todayKey)
