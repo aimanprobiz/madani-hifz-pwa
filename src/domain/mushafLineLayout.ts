@@ -1,4 +1,4 @@
-﻿import type { ArabicScriptMode, MushafScript } from "../types/memorization";
+﻿import type { MushafScript } from "../types/memorization";
 import type {
   MushafLineRow,
   MushafWordToken,
@@ -31,9 +31,14 @@ export function parseMushafScript(value: unknown): MushafScript {
   return value === "imlaei" || value === "print-1441" ? value : "uthmani";
 }
 
-/** Single verses can't be drawn in the print's lettering, so they use the Uthmani script. */
-export function getVerseScript(script: MushafScript): ArabicScriptMode {
-  return script === "imlaei" ? "imlaei" : "uthmani";
+export function getWordText(word: MushafWordToken, script: MushafScript): string {
+  const text = (
+    script === "imlaei"
+      ? word.textImlaei || word.textUthmani || word.textQpcHafs
+      : word.textQpcHafs || word.textUthmani || word.textImlaei
+  ).trim();
+  // Drop stray Latin glyph leaks (e.g., "Q" next to Rub' al-Hizb marker)
+  return /^[A-Za-z]+$/.test(text) ? "" : text;
 }
 
 function hasBismillahPre(surahNumber: number): boolean {

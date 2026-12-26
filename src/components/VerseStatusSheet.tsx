@@ -1,4 +1,4 @@
-﻿import React, { useCallback, useEffect, useRef, useState } from "react";
+﻿import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import {
@@ -7,28 +7,24 @@ import {
   ChevronRight,
   Eye,
   EyeOff,
-  RefreshCw,
   RotateCcw,
   CalendarCheck,
   X,
 } from "lucide-react";
 import type {
-  ArabicScriptMode,
   AyatVisibilityMode,
   GradedMasteryLevel,
   MasteryLevel,
   VerseProgressRecord,
 } from "../types/memorization";
 import type { PageVerseSlot } from "../types/quran";
-import { fetchArabicVerse, getCachedArabicVerse } from "../services/quranArabicApi";
 import { usePracticeLog } from "../hooks/usePracticeLog";
-import { VersePreview } from "./VersePreview";
+import { VerseText } from "./VerseText";
 
 interface VerseStatusSheetProps {
   verseSlot: PageVerseSlot | null;
   record: VerseProgressRecord | undefined;
   defaultAyatVisibility: AyatVisibilityMode;
-  arabicScriptMode?: ArabicScriptMode;
   prevVerseKey: string | null;
   nextVerseKey: string | null;
   /** Verse to open after grading. When empty, grading closes the sheet. */
@@ -53,7 +49,6 @@ export const VerseStatusSheet: React.FC<VerseStatusSheetProps> = ({
   verseSlot,
   record,
   defaultAyatVisibility,
-  arabicScriptMode = "uthmani",
   prevVerseKey,
   nextVerseKey,
   advanceToVerseKey = null,
@@ -75,10 +70,6 @@ export const VerseStatusSheet: React.FC<VerseStatusSheetProps> = ({
 
   const [note, setNote] = useState(record?.note ?? "");
   const [isRevealed, setIsRevealed] = useState<boolean>(defaultAyatVisibility === "revealed");
-  const [activeScript, setActiveScript] = useState<ArabicScriptMode>(arabicScriptMode);
-  const [arabicText, setArabicText] = useState<string | null>(null);
-  const [arabicLoading, setArabicLoading] = useState<boolean>(false);
-  const [arabicError, setArabicError] = useState<string | null>(null);
   const [lastGraded, setLastGraded] = useState<{
     verseKey: string;
     label: string;
@@ -92,17 +83,8 @@ export const VerseStatusSheet: React.FC<VerseStatusSheetProps> = ({
   }, [activeKey, record?.note]);
 
   useEffect(() => {
-    setActiveScript(arabicScriptMode);
-  }, [arabicScriptMode]);
-
-  useEffect(() => {
     setIsRevealed(defaultAyatVisibility === "revealed");
-    setArabicError(null);
-    setArabicLoading(false);
-    setArabicText(
-      activeKey ? getCachedArabicVerse(activeKey, arabicScriptMode) : null
-    );
-  }, [activeKey, defaultAyatVisibility, arabicScriptMode]);
+  }, [activeKey, defaultAyatVisibility]);
 
   useEffect(() => {
     if (!verseSlot || !activeKey) return;
@@ -112,56 +94,6 @@ export const VerseStatusSheet: React.FC<VerseStatusSheetProps> = ({
       document.body.style.overflow = prevOverflow;
     };
   }, [verseSlot, activeKey]);
-
-  const loadVerseArabic = useCallback(
-    async (
-      targetKey: string,
-      script: ArabicScriptMode,
-      signal?: AbortSignal,
-      forceRefresh = false
-    ) => {
-      const cached = !forceRefresh ? getCachedArabicVerse(targetKey, script) : null;
-      if (cached) {
-        setArabicText(cached);
-        setArabicError(null);
-        setArabicLoading(false);
-        return;
-      }
-
-      setArabicLoading(true);
-      setArabicError(null);
-
-      try {
-        const text = await fetchArabicVerse(targetKey, {
-          script,
-          signal,
-          forceRefresh,
-        });
-        if (!signal?.aborted) {
-          setArabicText(text);
-          setArabicError(null);
-        }
-      } catch (err) {
-        if (signal?.aborted) return;
-        setArabicText(null);
-        setArabicError(
-          err instanceof Error ? err.message : "Unable to load Arabic verse from quran.com."
-        );
-      } finally {
-        if (!signal?.aborted) {
-          setArabicLoading(false);
-        }
-      }
-    },
-    []
-  );
-
-  useEffect(() => {
-    if (!activeKey || !isRevealed) return;
-    const controller = new AbortController();
-    void loadVerseArabic(activeKey, activeScript, controller.signal, false);
-    return () => controller.abort();
-  }, [activeKey, isRevealed, activeScript, loadVerseArabic]);
 
   if (!verseSlot || !activeKey) return null;
 
@@ -285,97 +217,29 @@ export const VerseStatusSheet: React.FC<VerseStatusSheetProps> = ({
         </div>
 
         <div className="arabic-verse-box" aria-live="polite">
-          {!isRevealed && revisionPosition && (
-            <VersePreview
-              key={`${activeScript}-${activeKey}`}
+          {(isRevealed || revisionPosition) && (
+            <VerseText
+              key={activeKey}
               verseKey={activeKey}
-              script={activeScript}
-              maxWords={4}
+              pageNumber={verseSlot.pageNumber}
+              openingWords={isRevealed ? undefined : 4}
             />
           )}
-          {!isRevealed ? (
-            <div className="row-between" style={{ gap: "10px" }}>
-              <span style={{ fontSize: "12px" }} className="muted">
-                {revisionPosition ? "Recite the rest, then check" : "Ayat hidden for recall check"}
-              </span>
-              <button
-                type="button"
-                className="btn btn-primary"
-                style={{ minHeight: "36px", padding: "6px 12px", fontSize: "12px" }}
-                onClick={() => setIsRevealed(true)}
-              >
-                <Eye size={14} />
-                <span>Reveal Ayat</span>
-              </button>
-            </div>
-          ) : arabicLoading ? (
-            <div style={{ fontSize: "13px", textAlign: "center" }} className="muted">
-              Loading Arabic text ({activeScript}) from quran.com...
-            </div>
-          ) : arabicText ? (
-            <div>
-              <p
-                key={activeKey}
-                className={`arabic-verse-text sheet-arabic-text ${activeScript === "imlaei" ? "is-imlaei" : ""}`}
-                lang="ar"
-                dir="rtl"
-              >
-                {arabicText}
-              </p>
-              <div
-                className="row-between"
-                style={{ marginTop: "8px", gap: "8px", flexWrap: "wrap" }}
-              >
-                <button
-                  type="button"
-                  className="btn"
-                  style={{ minHeight: "32px", padding: "4px 10px", fontSize: "12px" }}
-                  onClick={() =>
-                    setActiveScript((prev) => (prev === "uthmani" ? "imlaei" : "uthmani"))
-                  }
-                >
-                  <span>{activeScript === "uthmani" ? "Try Simple (Imlaei)" : "Switch to Uthmani"}</span>
-                </button>
-
-                <button
-                  type="button"
-                  className="btn"
-                  style={{ minHeight: "32px", padding: "4px 10px", fontSize: "12px" }}
-                  onClick={() => setIsRevealed(false)}
-                >
-                  <EyeOff size={13} />
-                  <span>Hide Ayat</span>
-                </button>
-              </div>
-            </div>
-          ) : (
-            <div className="row-between" style={{ gap: "10px", flexWrap: "wrap" }}>
-              <span style={{ fontSize: "12px" }} className="muted">
-                {arabicError ?? "Could not load Arabic verse."}
-              </span>
-              <div style={{ display: "inline-flex", gap: "6px" }}>
-                {activeScript === "uthmani" && (
-                  <button
-                    type="button"
-                    className="btn"
-                    style={{ minHeight: "34px", padding: "4px 10px", fontSize: "12px" }}
-                    onClick={() => setActiveScript("imlaei")}
-                  >
-                    <span>Imlaei Fallback</span>
-                  </button>
-                )}
-                <button
-                  type="button"
-                  className="btn"
-                  style={{ minHeight: "34px", padding: "4px 10px", fontSize: "12px" }}
-                  onClick={() => void loadVerseArabic(activeKey, activeScript, undefined, true)}
-                >
-                  <RefreshCw size={13} />
-                  <span>Retry</span>
-                </button>
-              </div>
-            </div>
-          )}
+          <div className="row-between" style={{ gap: "10px" }}>
+            <span style={{ fontSize: "12px" }} className="muted">
+              {!isRevealed &&
+                (revisionPosition ? "Recite the rest, then check" : "Ayat hidden for recall check")}
+            </span>
+            <button
+              type="button"
+              className={`btn ${isRevealed ? "" : "btn-primary"}`}
+              style={{ minHeight: "36px", padding: "6px 12px", fontSize: "12px" }}
+              onClick={() => setIsRevealed((revealed) => !revealed)}
+            >
+              {isRevealed ? <EyeOff size={14} /> : <Eye size={14} />}
+              <span>{isRevealed ? "Hide Ayat" : "Reveal Ayat"}</span>
+            </button>
+          </div>
         </div>
 
         <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "8px", marginBottom: "12px" }}>

@@ -12,7 +12,7 @@ import { buildDailyPlan } from "./domain/dailyPlan";
 import { updateLoggedGrades, type DailyLogs } from "./domain/practiceLog";
 import { PracticeLogProvider } from "./components/PracticeLogProvider";
 import { createSeedMadaniDataset } from "./data/seedSample";
-import { getVerseScript } from "./domain/mushafLineLayout";
+import { MushafScriptContext } from "./hooks/useMushafScript";
 import { loadMadani1440Dataset } from "./data/madani1440Loader";
 import {
   createDefaultPersistedState,
@@ -203,7 +203,6 @@ export const App: React.FC = () => {
     setAppState((prev) => ({ ...prev, defaultAyatVisibility: mode }));
   };
 
-  const verseScript = getVerseScript(appState.arabicScriptMode);
   const handleChangeArabicScriptMode = (mode: MushafScript) => {
     setAppState((prev) => ({ ...prev, arabicScriptMode: mode }));
   };
@@ -279,7 +278,6 @@ export const App: React.FC = () => {
             defaultAyatVisibility={appState.defaultAyatVisibility}
             onSaveVerseStatus={handleSaveVerseStatus}
             onApplyBulkStatus={handleApplyBulkStatus}
-            arabicScriptMode={verseScript}
           />
         ) : (
           <SurahsPage dataset={dataset} progressByVerse={appState.progressByVerse} />
@@ -293,7 +291,6 @@ export const App: React.FC = () => {
           progressByVerse={appState.progressByVerse}
           dailyLogsByDate={appState.dailyLogsByDate}
           defaultAyatVisibility={appState.defaultAyatVisibility}
-          arabicScriptMode={verseScript}
           onSaveVerseStatus={handleSaveVerseStatus}
           onSaveDailyNote={handleSaveDailyNote}
         />
@@ -303,6 +300,7 @@ export const App: React.FC = () => {
 
   return (
     <BrowserRouter>
+      <MushafScriptContext value={appState.arabicScriptMode}>
       <PracticeLogProvider
         dataset={dataset}
         dailyLogsByDate={appState.dailyLogsByDate}
@@ -331,7 +329,6 @@ export const App: React.FC = () => {
                   defaultAyatVisibility={appState.defaultAyatVisibility}
                   onSaveVerseStatus={handleSaveVerseStatus}
                   onApplyBulkStatus={handleApplyBulkStatus}
-                  arabicScriptMode={verseScript}
                 />
               }
             />
@@ -348,7 +345,6 @@ export const App: React.FC = () => {
                   dailyLogsByDate={appState.dailyLogsByDate}
                   plan={appState.todayPlan}
                   defaultAyatVisibility={appState.defaultAyatVisibility}
-                  arabicScriptMode={verseScript}
                   onSaveVerseStatus={handleSaveVerseStatus}
                 />
               }
@@ -362,7 +358,6 @@ export const App: React.FC = () => {
                   progressByVerse={appState.progressByVerse}
                   plan={appState.todayPlan}
                   defaultAyatVisibility={appState.defaultAyatVisibility}
-                  mushafScript={appState.arabicScriptMode}
                   onSaveVerseStatus={handleSaveVerseStatus}
                   onApplyBulkStatus={handleApplyBulkStatus}
                 />
@@ -388,6 +383,7 @@ export const App: React.FC = () => {
         </main>
       </div>
       </PracticeLogProvider>
+      </MushafScriptContext>
     </BrowserRouter>
   );
 };

@@ -2,7 +2,6 @@ import React, { useMemo } from "react";
 import { useLocation, useSearchParams } from "react-router-dom";
 import type { MadaniDataset } from "../types/quran";
 import type {
-  ArabicScriptMode,
   AyatVisibilityMode,
   MasteryLevel,
   VerseProgressRecord,
@@ -26,7 +25,6 @@ interface ProgressPageProps {
   progressByVerse: Record<string, VerseProgressRecord>;
   dailyLogsByDate: Record<string, DailyLogEntry>;
   defaultAyatVisibility: AyatVisibilityMode;
-  arabicScriptMode: ArabicScriptMode;
   onSaveVerseStatus: (verseKey: string, status: MasteryLevel, note: string, dateKey?: string) => void;
   onSaveDailyNote: (dateKey: string, note: string) => void;
 }
@@ -36,7 +34,6 @@ export const ProgressPage: React.FC<ProgressPageProps> = ({
   progressByVerse,
   dailyLogsByDate,
   defaultAyatVisibility,
-  arabicScriptMode,
   onSaveVerseStatus,
   onSaveDailyNote,
 }) => {
@@ -102,7 +99,6 @@ export const ProgressPage: React.FC<ProgressPageProps> = ({
           verseSlot={selectedSlot}
           record={selectedSlot ? progressByVerse[selectedSlot.verseKey] : undefined}
           defaultAyatVisibility={defaultAyatVisibility}
-          arabicScriptMode={arabicScriptMode}
           prevVerseKey={prevVerseKey}
           nextVerseKey={nextVerseKey}
           onNavigateVerse={(verse) =>

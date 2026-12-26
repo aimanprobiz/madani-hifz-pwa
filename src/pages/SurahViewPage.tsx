@@ -6,7 +6,7 @@ import { readReaderPath } from "../hooks/useReaderOrigin";
 import React, { useMemo, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import type { MadaniDataset, PageVerseSlot } from "../types/quran";
-import type { ArabicScriptMode, AyatVisibilityMode, MasteryLevel, VerseProgressRecord } from "../types/memorization";
+import type { AyatVisibilityMode, MasteryLevel, VerseProgressRecord } from "../types/memorization";
 import { computeMasteryAggregate } from "../domain/masteryRollup";
 import { getSectionReaderPath, getSurahSection } from "../domain/quranSection";
 import {
@@ -24,7 +24,6 @@ interface SurahViewPageProps {
   dataset: MadaniDataset;
   progressByVerse: Record<string, VerseProgressRecord>;
   defaultAyatVisibility: AyatVisibilityMode;
-  arabicScriptMode: ArabicScriptMode;
   onSaveVerseStatus: (verseKey: string, status: MasteryLevel, note: string, dateKey?: string) => void;
   onApplyBulkStatus: (verseKeys: string[], status: MasteryLevel) => void;
 }
@@ -39,7 +38,6 @@ export const SurahViewPage: React.FC<SurahViewPageProps> = ({
   dataset,
   progressByVerse,
   defaultAyatVisibility,
-  arabicScriptMode,
   onSaveVerseStatus,
   onApplyBulkStatus,
 }) => {
@@ -185,7 +183,6 @@ export const SurahViewPage: React.FC<SurahViewPageProps> = ({
         verseSlot={selectedSlot}
         record={selectedSlot ? progressByVerse[selectedSlot.verseKey] : undefined}
         defaultAyatVisibility={defaultAyatVisibility}
-        arabicScriptMode={arabicScriptMode}
         prevVerseKey={prevVerseKey}
         nextVerseKey={nextVerseKey}
         advanceToVerseKey={getNextKeyInList(allSurahVerseKeys, activeVerseKey)}

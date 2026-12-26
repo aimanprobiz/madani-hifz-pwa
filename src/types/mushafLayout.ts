@@ -1,5 +1,4 @@
-﻿import type { ArabicScriptMode } from "./memorization";
-
+﻿
 /** A word as drawn in the 1441H print: one character of one of its fonts. */
 export interface PrintGlyph {
   char: string;
@@ -68,4 +67,4 @@ export interface QuranApiPageVerseRaw {
   words?: QuranApiWordRaw[];
 }
 
-export type MushafDisplayScript = ArabicScriptMode;
+

@@ -1,8 +1,7 @@
 ﻿export type AppThemeMode = "light" | "dark";
 export type AyatVisibilityMode = "hidden" | "revealed";
-export type ArabicScriptMode = "uthmani" | "imlaei";
-/** What the Mushaf pages are drawn with. The 1441 print only exists as whole pages. */
-export type MushafScript = ArabicScriptMode | "print-1441";
+/** What all Quran text is drawn with. */
+export type MushafScript = "uthmani" | "imlaei" | "print-1441";
 export type MasteryLevel = "unmemorized" | "weak" | "shaky" | "solid";
 export type GradedMasteryLevel = Exclude<MasteryLevel, "unmemorized">;
 

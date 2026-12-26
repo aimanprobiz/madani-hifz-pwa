@@ -2,7 +2,6 @@
 import { useNavigate, useSearchParams } from "react-router-dom";
 import type { MadaniDataset } from "../types/quran";
 import type {
-  ArabicScriptMode,
   AyatVisibilityMode,
   MasteryLevel,
   VerseProgressRecord,
@@ -32,7 +31,6 @@ interface JuzPageProps {
   dataset: MadaniDataset;
   progressByVerse: Record<string, VerseProgressRecord>;
   defaultAyatVisibility: AyatVisibilityMode;
-  arabicScriptMode: ArabicScriptMode;
   onSaveVerseStatus: (verseKey: string, status: MasteryLevel, note: string, dateKey?: string) => void;
   onApplyBulkStatus: (verseKeys: string[], status: MasteryLevel) => void;
 }
@@ -41,7 +39,6 @@ export const JuzPage: React.FC<JuzPageProps> = ({
   dataset,
   progressByVerse,
   defaultAyatVisibility,
-  arabicScriptMode,
   onSaveVerseStatus,
   onApplyBulkStatus,
 }) => {
@@ -186,7 +183,6 @@ export const JuzPage: React.FC<JuzPageProps> = ({
           verseSlot={selectedSlot}
           record={selectedSlot ? progressByVerse[selectedSlot.verseKey] : undefined}
           defaultAyatVisibility={defaultAyatVisibility}
-          arabicScriptMode={arabicScriptMode}
           prevVerseKey={prevVerseKey}
           nextVerseKey={nextVerseKey}
           advanceToVerseKey={getNextKeyInList(keys, activeVerseKey)}

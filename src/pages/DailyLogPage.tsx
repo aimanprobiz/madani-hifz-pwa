@@ -3,7 +3,6 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { Calendar, ChevronLeft, ChevronRight, Layers } from "lucide-react";
 import type { MadaniDataset } from "../types/quran";
 import type {
-  ArabicScriptMode,
   AyatVisibilityMode,
   GradedMasteryLevel,
   MasteryLevel,
@@ -20,7 +19,6 @@ interface DailyLogPageProps {
   progressByVerse: Record<string, VerseProgressRecord>;
   dailyLogsByDate: Record<string, DailyLogEntry>;
   defaultAyatVisibility: AyatVisibilityMode;
-  arabicScriptMode: ArabicScriptMode;
   onToggleQuickLog: (dateKey: string, verseKey: string, strength: GradedMasteryLevel) => void;
   onApplyBulkDailyLog: (dateKey: string, verseKeys: string[], mode: "log" | "clear") => void;
   onSaveVerseStatus: (verseKey: string, status: MasteryLevel, note: string, dateKey?: string) => void;
@@ -31,7 +29,6 @@ export const DailyLogPage: React.FC<DailyLogPageProps> = ({
   progressByVerse,
   dailyLogsByDate,
   defaultAyatVisibility,
-  arabicScriptMode,
   onToggleQuickLog,
   onApplyBulkDailyLog,
   onSaveVerseStatus,
@@ -310,7 +307,6 @@ export const DailyLogPage: React.FC<DailyLogPageProps> = ({
         verseSlot={selectedSlot}
         record={selectedSlot ? progressByVerse[selectedSlot.verseKey] : undefined}
         defaultAyatVisibility={defaultAyatVisibility}
-        arabicScriptMode={arabicScriptMode}
         prevVerseKey={prevVerseKey}
         nextVerseKey={nextVerseKey}
         onNavigateVerse={handleNavigateVerse}

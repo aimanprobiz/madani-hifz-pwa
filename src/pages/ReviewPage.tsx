@@ -3,7 +3,6 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { CheckCircle2, Play } from "lucide-react";
 import type { MadaniDataset } from "../types/quran";
 import type {
-  ArabicScriptMode,
   AyatVisibilityMode,
   MasteryLevel,
   VerseProgressRecord,
@@ -20,7 +19,7 @@ import { findVerseSlotAcrossDataset, getNextKeyInList } from "../domain/verseNav
 import { useSwipeBack } from "../hooks/useSwipeBack";
 import { usePracticeLog } from "../hooks/usePracticeLog";
 import { useTodayKey } from "../hooks/useTodayKey";
-import { VersePreview } from "../components/VersePreview";
+import { VerseText } from "../components/VerseText";
 import { VerseStatusSheet } from "../components/VerseStatusSheet";
 import { VERSE_SHEET_STATE } from "../domain/verseNavigation";
 
@@ -30,7 +29,6 @@ interface ReviewPageProps {
   dailyLogsByDate: Record<string, DailyLogEntry>;
   plan: DailyPlan | null;
   defaultAyatVisibility: AyatVisibilityMode;
-  arabicScriptMode: ArabicScriptMode;
   onSaveVerseStatus: (verseKey: string, status: MasteryLevel, note: string) => void;
 }
 
@@ -54,7 +52,6 @@ export const ReviewPage: React.FC<ReviewPageProps> = ({
   dailyLogsByDate,
   plan,
   defaultAyatVisibility,
-  arabicScriptMode,
   onSaveVerseStatus,
 }) => {
   const navigate = useNavigate();
@@ -145,10 +142,11 @@ export const ReviewPage: React.FC<ReviewPageProps> = ({
             {FILTER_LABELS[item.status]}
           </span>
         </div>
-        <VersePreview
-          key={arabicScriptMode}
+        <VerseText
           verseKey={item.verseKey}
-          script={arabicScriptMode}
+          pageNumber={dataset.verseToPage[item.verseKey]}
+          openingWords={5}
+          isInList
         />
         <div className="review-row-meta muted">
           Page {dataset.verseToPage[item.verseKey]} · Last graded:{" "}
@@ -306,7 +304,6 @@ export const ReviewPage: React.FC<ReviewPageProps> = ({
         verseSlot={selectedSlot}
         record={selectedSlot ? progressByVerse[selectedSlot.verseKey] : undefined}
         defaultAyatVisibility={defaultAyatVisibility}
-        arabicScriptMode={arabicScriptMode}
         prevVerseKey={prevVerseKey}
         nextVerseKey={nextVerseKey}
         advanceToVerseKey={nextVerseKey}

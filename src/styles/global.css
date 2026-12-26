@@ -308,24 +308,50 @@ select,
   background: var(--bg-surface-alt);
 }
 
-.arabic-verse-text {
-  margin: 0;
-  font-family: "Noto Naskh Arabic", "Geeza Pro", "Tahoma", sans-serif;
-  direction: rtl;
-  unicode-bidi: isolate;
-  text-align: right;
-  font-size: 24px;
-  line-height: 1.9;
+/* One verse, in the same lettering as its Mushaf page */
+.verse-text {
+  min-height: 42px;
+  font-family: "UthmanicHafs", "Amiri Quran", "Noto Naskh Arabic", "Geeza Pro", "Tahoma", serif;
+  font-size: 23px;
   font-weight: 600;
+  line-height: 1.9;
+  text-align: right;
   color: var(--text-primary);
   user-select: text;
   -webkit-user-select: text;
 }
 
-.arabic-verse-text.is-imlaei {
+.verse-text.is-imlaei {
   font-family: "Noto Naskh Arabic", "Geeza Pro", "Tahoma", sans-serif;
-  line-height: 1.85;
-}.bottom-nav-inner {
+}
+
+.verse-text.is-print {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 0.06em;
+  font-weight: 400;
+  font-synthesis: none;
+}
+
+.verse-text.is-loading {
+  border-radius: 8px;
+  background: var(--bg-surface-alt);
+}
+
+.verse-text.is-unavailable {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 0;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 400;
+  text-align: left;
+  color: var(--text-secondary);
+}
+
+.bottom-nav-inner {
   grid-template-columns: repeat(4, 1fr);
 }
 
@@ -336,13 +362,6 @@ select,
 }
 
 /* Verse grading sheet */
-.sheet-arabic-text {
-  font-size: 29px;
-  max-height: 36dvh;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-}
-
 .sheet-grade-btn {
   flex-direction: column;
   align-items: center;
@@ -373,33 +392,15 @@ select,
 }
 
 /* Revision queue */
-.verse-preview {
-  min-height: 42px;
-  font-family: "Noto Naskh Arabic", "Geeza Pro", "Tahoma", sans-serif;
-  font-size: 22px;
-  font-weight: 600;
-  line-height: 1.9;
-  text-align: right;
-  color: var(--text-primary);
-}
-
-.verse-preview.is-loading {
-  border-radius: 8px;
-  background: var(--bg-surface-alt);
-}
-
-.verse-preview.is-unavailable {
-  min-height: 0;
-  font-family: inherit;
-  font-size: 12px;
-  font-weight: 400;
-  text-align: left;
-  color: var(--text-muted);
-}
-
-.arabic-verse-box .verse-preview {
-  font-size: 27px;
+.arabic-verse-box .verse-text {
+  max-height: 36dvh;
   margin-bottom: 8px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.arabic-verse-box .verse-text:not(.is-unavailable) {
+  font-size: 28px;
 }
 
 .review-start-btn {

@@ -9,7 +9,6 @@
 import { BROKEN_SAJDAH_WORD, buildMushafPageRows } from "../domain/mushafLineLayout";
 import { listPrintFonts, PRINT_SOURCE } from "./printFonts";
 import {
-  makeMushafCacheKey,
   readCachedMushafPage,
   writeCachedMushafPage,
 } from "./mushafPageCache";
@@ -49,11 +48,14 @@ interface Qcf4PageRaw {
   lines: Qcf4LineRaw[];
 }
 
-const DEFAULT_MUSHAF_ID = 1441;
+/** The 1441H page layout. */
+export const MUSHAF_ID = 1441;
+/** quran.com's own id for the words we take from it. */
+const API_MUSHAF_ID = 1;
 const WORD_FIELDS =
   "text_uthmani,text_qpc_hafs,text_imlaei,page_number,line_number,code_v2";
 
-const inFlight = new Map<string, Promise<MushafPageLayoutPayload>>();
+const inFlight = new Map<number, Promise<MushafPageLayoutPayload>>();
 
 function parseVerseKey(verseKey: string): {
   surahNumber: number;
@@ -72,14 +74,12 @@ function toArabicIndicDigits(value: number): string {
 }
 
 async function fetchQcf4Page(
-  pageNumber: number,
-  signal?: AbortSignal
+  pageNumber: number
 ): Promise<Qcf4PageRaw> {
   const padded = String(pageNumber).padStart(3, "0");
   const res = await fetch(`${PRINT_SOURCE}/pages/${padded}.json`, {
     method: "GET",
     headers: { Accept: "application/json" },
-    signal,
   });
 
   if (!res.ok) {
@@ -91,23 +91,20 @@ async function fetchQcf4Page(
 
 async function fetchPageSlice(
   pageNumber: number,
-  mushafId: number,
-  apiPage: number,
-  signal?: AbortSignal
+  apiPage: number
 ): Promise<QuranByPageApiResponse> {
   const params = new URLSearchParams({
     words: "true",
     word_fields: WORD_FIELDS,
     per_page: "50",
     page: String(apiPage),
-    mushaf: String(mushafId),
+    mushaf: String(API_MUSHAF_ID),
   });
   const url = `https://api.quran.com/api/v4/verses/by_page/${pageNumber}?${params.toString()}`;
 
   const res = await fetch(url, {
     method: "GET",
     headers: { Accept: "application/json" },
-    signal,
   });
 
   if (!res.ok) {
@@ -118,16 +115,14 @@ async function fetchPageSlice(
 }
 
 async function fetchAllPageVerses(
-  pageNumber: number,
-  mushafId: number,
-  signal?: AbortSignal
+  pageNumber: number
 ): Promise<QuranApiPageVerseRaw[]> {
-  const first = await fetchPageSlice(pageNumber, mushafId, 1, signal);
+  const first = await fetchPageSlice(pageNumber, 1);
   const allVerses: QuranApiPageVerseRaw[] = [...(first.verses ?? [])];
   const totalPages = first.pagination?.total_pages ?? 1;
 
   for (let apiPage = 2; apiPage <= totalPages; apiPage += 1) {
-    const nextSlice = await fetchPageSlice(pageNumber, mushafId, apiPage, signal);
+    const nextSlice = await fetchPageSlice(pageNumber, apiPage);
     if (nextSlice.verses?.length) {
       allVerses.push(...nextSlice.verses);
     }
@@ -137,8 +132,7 @@ async function fetchAllPageVerses(
 }
 
 async function fetchVerseByKey(
-  verseKey: string,
-  signal?: AbortSignal
+  verseKey: string
 ): Promise<QuranApiPageVerseRaw | null> {
   const params = new URLSearchParams({
     words: "true",
@@ -148,7 +142,6 @@ async function fetchVerseByKey(
   const res = await fetch(url, {
     method: "GET",
     headers: { Accept: "application/json" },
-    signal,
   });
   if (!res.ok) return null;
   const data = (await res.json()) as QuranByKeyApiResponse;
@@ -277,115 +270,60 @@ function build1441Rows(
 
 export async function fetchMushafPageLayout(
   pageNumber: number,
-  options?: {
-    mushafId?: number;
-    signal?: AbortSignal;
-    forceRefresh?: boolean;
-    /** Pages saved before the print's lettering was added have to be fetched again. */
-    needsGlyphs?: boolean;
-  }
+  /** Pages saved before the print's lettering was added have to be fetched again. */
+  needsGlyphs: boolean
 ): Promise<MushafPageLayoutPayload> {
-  const clampedPage = Math.min(604, Math.max(1, Math.floor(pageNumber)));
-  const mushafId = options?.mushafId ?? DEFAULT_MUSHAF_ID;
-  const key = makeMushafCacheKey(clampedPage, mushafId);
-
-  const cached = await readCachedMushafPage(clampedPage, mushafId);
-  if (!options?.forceRefresh) {
-    if (cached && cached.rows.length > 0 && (!options?.needsGlyphs || listPrintFonts(cached.rows))) {
-      return cached;
-    }
-
-    const pending = inFlight.get(key);
-    if (pending && !options?.signal) {
-      return pending;
-    }
+  const cached = await readCachedMushafPage(pageNumber, MUSHAF_ID);
+  if (cached && cached.rows.length > 0 && (!needsGlyphs || listPrintFonts(cached.rows))) {
+    return cached;
   }
 
-  const requestPromise = (async () => {
-    try {
-      if (mushafId === 1441) {
-        try {
-          const [qcfPage, apiVerses] = await Promise.all([
-            fetchQcf4Page(clampedPage, options?.signal),
-            fetchAllPageVerses(clampedPage, 1, options?.signal),
-          ]);
+  const pending = inFlight.get(pageNumber);
+  if (pending) return pending;
 
-          // Fetch any verses that shifted across page boundaries between 1421H and 1441H
-          const haveKeys = new Set(apiVerses.map((v) => v.verse_key));
-          const neededKeys = new Set<string>();
-          for (const line of qcfPage.lines ?? []) {
-            for (const w of line.words ?? []) {
-              if (w.verse_key && !haveKeys.has(w.verse_key)) {
-                neededKeys.add(w.verse_key);
-              }
-            }
-          }
+  const request = downloadPage(pageNumber, cached).finally(() => inFlight.delete(pageNumber));
+  inFlight.set(pageNumber, request);
+  return request;
+}
 
-          if (neededKeys.size > 0) {
-            const extras = await Promise.all(
-              Array.from(neededKeys).map((vk) => fetchVerseByKey(vk, options?.signal))
-            );
-            for (const extra of extras) {
-              if (extra) apiVerses.push(extra);
-            }
-          }
+async function downloadPage(
+  pageNumber: number,
+  cached: MushafPageLayoutPayload | null
+): Promise<MushafPageLayoutPayload> {
+  const fetchedAt = new Date().toISOString();
+  try {
+    const [qcfPage, apiVerses] = await Promise.all([
+      fetchQcf4Page(pageNumber),
+      fetchAllPageVerses(pageNumber),
+    ]);
 
-          const { lineCount, rows } = build1441Rows(qcfPage, apiVerses);
-          if (rows.length === 0) {
-            throw new Error(`No 1441H layout rows built for page ${clampedPage}.`);
-          }
+    // Fetch any verses that shifted across page boundaries between 1421H and 1441H
+    const haveKeys = new Set(apiVerses.map((v) => v.verse_key));
+    const missingKeys = new Set(
+      (qcfPage.lines ?? [])
+        .flatMap((line) => line.words ?? [])
+        .flatMap((w) => (w.verse_key && !haveKeys.has(w.verse_key) ? [w.verse_key] : []))
+    );
+    const extras = await Promise.all([...missingKeys].map(fetchVerseByKey));
+    apiVerses.push(...extras.filter((verse) => verse !== null));
 
-          const payload: MushafPageLayoutPayload = {
-            pageNumber: clampedPage,
-            mushafId: 1441,
-            lineCount,
-            rows,
-            fetchedAt: new Date().toISOString(),
-          };
-
-          await writeCachedMushafPage(payload);
-          return payload;
-        } catch (err) {
-          if (options?.signal?.aborted) throw err;
-          if (cached && cached.rows.length > 0) return cached;
-          // Graceful fallback to 1421H API layout if GitHub raw is unreachable
-          const fallbackVerses = await fetchAllPageVerses(clampedPage, 1, options?.signal);
-          if (fallbackVerses.length === 0) throw err;
-          const { lineCount, rows } = buildMushafPageRows(clampedPage, fallbackVerses);
-          return {
-            pageNumber: clampedPage,
-            mushafId: 1,
-            lineCount,
-            rows,
-            fetchedAt: new Date().toISOString(),
-          };
-        }
-      }
-
-      const allVerses = await fetchAllPageVerses(clampedPage, mushafId, options?.signal);
-      if (allVerses.length === 0) {
-        throw new Error(`No verse data returned for Mushaf page ${clampedPage}.`);
-      }
-
-      const { lineCount, rows } = buildMushafPageRows(clampedPage, allVerses);
-      const payload: MushafPageLayoutPayload = {
-        pageNumber: clampedPage,
-        mushafId,
-        lineCount,
-        rows,
-        fetchedAt: new Date().toISOString(),
-      };
-
-      await writeCachedMushafPage(payload);
-      return payload;
-    } finally {
-      inFlight.delete(key);
+    const { lineCount, rows } = build1441Rows(qcfPage, apiVerses);
+    if (rows.length === 0) {
+      throw new Error(`No 1441H layout rows built for page ${pageNumber}.`);
     }
-  })();
-
-  if (!options?.signal) {
-    inFlight.set(key, requestPromise);
+    const payload = { pageNumber, mushafId: MUSHAF_ID, lineCount, rows, fetchedAt };
+    await writeCachedMushafPage(payload);
+    return payload;
+  } catch (err) {
+    if (cached && cached.rows.length > 0) return cached;
+    // Fall back to the 1421H layout if the 1441H one is unreachable
+    const verses = await fetchAllPageVerses(pageNumber);
+    if (verses.length === 0) throw err;
+    return {
+      pageNumber,
+      mushafId: API_MUSHAF_ID,
+      ...buildMushafPageRows(pageNumber, verses),
+      fetchedAt,
+    };
   }
-
-  return requestPromise;
 }

@@ -21,7 +21,7 @@ interface SettingsPageProps {
 const SCRIPT_NOTES: Record<MushafScript, string> = {
   uthmani: "Clear Uthmani letters. The lightest to download.",
   "print-1441":
-    "The lettering of the 1441 Madinah Mushaf. New pages need internet the first time, and download about 0.8 MB for every 13 pages (37 MB for the whole Quran). Single verses still use Standard.",
+    "The lettering of the 1441 Madinah Mushaf. New pages need internet the first time, and download about 0.8 MB for every 13 pages (37 MB for the whole Quran).",
   imlaei: "Everyday Arabic spelling.",
 };
 
