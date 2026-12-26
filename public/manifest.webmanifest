@@ -2,7 +2,7 @@
   "name": "Madani 1440 Hifz",
   "short_name": "Madani Hifz",
   "description": "Madani 1440 Hifz offline-first PWA with verse-number boxes and mastery roll-ups.",
-  "start_url": "/surahs",
+  "start_url": "/dashboard",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",

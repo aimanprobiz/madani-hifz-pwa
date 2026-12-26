@@ -25,6 +25,7 @@ import { useTodayKey } from "../hooks/useTodayKey";
 import { usePracticeLog } from "../hooks/usePracticeLog";
 import { DetailHeroHeader } from "../components/DetailHeroHeader";
 import { BackToTopButton } from "../components/BackToTopButton";
+import { QuranListSwitch } from "../components/QuranListSwitch";
 import { ListSearch } from "../components/ListSearch";
 import { ProgressListRow } from "../components/ProgressListRow";
 import { PageSectionCard } from "../components/PageSectionCard";
@@ -228,6 +229,7 @@ export const JuzPage: React.FC<JuzPageProps> = ({
 
   return (
     <div className="progress-list">
+      <QuranListSwitch active="/juz" />
       <ListSearch
         value={search}
         placeholder="Juz' number, surah or page"

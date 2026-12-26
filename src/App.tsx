@@ -18,10 +18,11 @@ import {
   type PersistedAppState,
 } from "./services/storageDb";
 import { TopNavHeader } from "./components/TopNavHeader";
-import { TabPagerTrack } from "./components/TabPagerTrack";
+import { TabPagerTrack, type TabPagerItem } from "./components/TabPagerTrack";
 import { SurahsPage } from "./pages/SurahsPage";
 import { SurahViewPage } from "./pages/SurahViewPage";
 import { JuzPage } from "./pages/JuzPage";
+import { ProgressPage } from "./pages/ProgressPage";
 import { DashboardPage } from "./pages/DashboardPage";
 import { MushafPageView } from "./pages/MushafPageView";
 import { ReviewPage } from "./pages/ReviewPage";
@@ -192,33 +193,38 @@ export const App: React.FC = () => {
     }));
   };
 
-  const primaryTabs = [
-    {
-      path: "/surahs",
-      render: () => (
-        <SurahsPage
-          dataset={dataset}
-          progressByVerse={appState.progressByVerse}
-        />
-      ),
-    },
-    {
-      path: "/juz",
-      render: () => (
-        <JuzPage
-          dataset={dataset}
-          progressByVerse={appState.progressByVerse}
-          defaultAyatVisibility={appState.defaultAyatVisibility}
-          onSaveVerseStatus={handleSaveVerseStatus}
-          onApplyBulkStatus={handleApplyBulkStatus}
-          arabicScriptMode={appState.arabicScriptMode}
-        />
-      ),
-    },
+  const primaryTabs: TabPagerItem[] = [
     {
       path: "/dashboard",
       render: () => (
         <DashboardPage
+          dataset={dataset}
+          progressByVerse={appState.progressByVerse}
+          dailyLogsByDate={appState.dailyLogsByDate}
+        />
+      ),
+    },
+    {
+      path: "/surahs",
+      alsoAt: "/juz",
+      render: (pathname) =>
+        pathname.startsWith("/juz") ? (
+          <JuzPage
+            dataset={dataset}
+            progressByVerse={appState.progressByVerse}
+            defaultAyatVisibility={appState.defaultAyatVisibility}
+            onSaveVerseStatus={handleSaveVerseStatus}
+            onApplyBulkStatus={handleApplyBulkStatus}
+            arabicScriptMode={appState.arabicScriptMode}
+          />
+        ) : (
+          <SurahsPage dataset={dataset} progressByVerse={appState.progressByVerse} />
+        ),
+    },
+    {
+      path: "/progress",
+      render: () => (
+        <ProgressPage
           dataset={dataset}
           progressByVerse={appState.progressByVerse}
           dailyLogsByDate={appState.dailyLogsByDate}
@@ -229,7 +235,6 @@ export const App: React.FC = () => {
         />
       ),
     },
-
   ];
 
   return (
@@ -244,7 +249,7 @@ export const App: React.FC = () => {
         <TopNavHeader />
         <main className="app-main">
           <Routes>
-            <Route path="/" element={<Navigate to="/surahs" replace />} />
+            <Route path="/" element={<Navigate to="/dashboard" replace />} />
             <Route path="/surahs" element={<TabPagerTrack tabs={primaryTabs} />} />
             <Route
               path="/surah/:surahNumber"
@@ -260,7 +265,8 @@ export const App: React.FC = () => {
               }
             />
             <Route path="/juz" element={<TabPagerTrack tabs={primaryTabs} />} />
-            <Route path="/log" element={<Navigate to="/dashboard" replace />} />
+            <Route path="/log" element={<Navigate to="/progress" replace />} />
+            <Route path="/progress" element={<TabPagerTrack tabs={primaryTabs} />} />
             <Route path="/dashboard" element={<TabPagerTrack tabs={primaryTabs} />} />
             <Route
               path="/review"
@@ -299,7 +305,7 @@ export const App: React.FC = () => {
                 />
               }
             />
-            <Route path="*" element={<Navigate to="/surahs" replace />} />
+            <Route path="*" element={<Navigate to="/dashboard" replace />} />
           </Routes>
         </main>
       </div>

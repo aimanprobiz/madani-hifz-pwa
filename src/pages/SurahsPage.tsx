@@ -9,6 +9,7 @@ import {
   matchesSurahName,
   normalizeSearch,
 } from "../domain/listSearch";
+import { QuranListSwitch } from "../components/QuranListSwitch";
 import { ListSearch } from "../components/ListSearch";
 import { ProgressListRow } from "../components/ProgressListRow";
 
@@ -38,6 +39,7 @@ export const SurahsPage: React.FC<SurahsPageProps> = ({ dataset, progressByVerse
 
   return (
     <div className="progress-list">
+      <QuranListSwitch active="/surahs" />
       <ListSearch
         value={search}
         placeholder="Surah name, number or page"

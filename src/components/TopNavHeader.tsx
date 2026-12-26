@@ -3,9 +3,9 @@ import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { Settings } from "lucide-react";
 
 const TABS: { path: string; label: string }[] = [
-  { path: "/surahs", label: "Surahs" },
-  { path: "/juz", label: "Juz'" },
   { path: "/dashboard", label: "Today" },
+  { path: "/surahs", label: "Quran" },
+  { path: "/progress", label: "Progress" },
 ];
 
 export const TopNavHeader: React.FC = () => {
@@ -28,7 +28,7 @@ export const TopNavHeader: React.FC = () => {
 
   const isTabActive = (path: string) => {
     if (path === "/surahs") {
-      return location.pathname.startsWith("/surahs") || location.pathname.startsWith("/surah/");
+      return location.pathname.startsWith("/surah") || location.pathname.startsWith("/juz");
     }
     if (path === "/dashboard") {
       return location.pathname.startsWith("/dashboard") || location.pathname.startsWith("/review");

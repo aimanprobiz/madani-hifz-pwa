@@ -5,7 +5,9 @@ import { useTabPagerSwipe } from "../hooks/useTabPagerSwipe";
 
 export interface TabPagerItem {
   path: string;
-  render: () => React.ReactNode;
+  /** A second address that belongs to the same tab. */
+  alsoAt?: string;
+  render: (pathname: string) => React.ReactNode;
 }
 
 interface TabPagerTrackProps {
@@ -18,7 +20,11 @@ export const TabPagerTrack: React.FC<TabPagerTrackProps> = ({ tabs }) => {
   const [searchParams] = useSearchParams();
 
   const activeIndex = useMemo(() => {
-    const idx = tabs.findIndex((t) => location.pathname.startsWith(t.path));
+    const idx = tabs.findIndex(
+      (t) =>
+        location.pathname.startsWith(t.path) ||
+        (t.alsoAt !== undefined && location.pathname.startsWith(t.alsoAt))
+    );
     return idx >= 0 ? idx : 0;
   }, [tabs, location.pathname]);
 
@@ -65,7 +71,7 @@ export const TabPagerTrack: React.FC<TabPagerTrackProps> = ({ tabs }) => {
               aria-hidden={!isActive || undefined}
             >
               {isNeighborOrActive ? (
-                tab.render()
+                tab.render(location.pathname)
               ) : (
                 <div className="tab-pager-placeholder" />
               )}

@@ -57,7 +57,7 @@ export const MemorizationCalendar: React.FC<MemorizationCalendarProps> = ({
   const loggedKeys = selectedEntry?.loggedVerseKeys ?? [];
 
   return (
-    <div className="card" style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+    <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
       <div className="row-between">
         <div style={{ display: "inline-flex", alignItems: "center", gap: "8px" }}>
           <CalendarIcon size={17} style={{ color: "var(--accent-primary)" }} />
@@ -116,15 +116,6 @@ export const MemorizationCalendar: React.FC<MemorizationCalendarProps> = ({
       <div className="calendar-grid" role="grid" aria-label="Memorization log calendar">
         {cells.map((cell) => {
           const isSelected = cell.dateKey === selectedDateKey;
-          const intensity =
-            cell.loggedCount >= 10
-              ? "var(--mastery-solid)"
-              : cell.loggedCount >= 3
-              ? "var(--mastery-shaky)"
-              : cell.loggedCount > 0
-              ? "var(--accent-primary)"
-              : "transparent";
-
           return (
             <button
               key={cell.dateKey}
@@ -148,7 +139,7 @@ export const MemorizationCalendar: React.FC<MemorizationCalendarProps> = ({
                       width: "7px",
                       height: "7px",
                       borderRadius: "999px",
-                      background: intensity,
+                      background: "var(--accent-primary)",
                     }}
                   />
                 )}

@@ -32,9 +32,9 @@ interface ReaderMenuProps {
 }
 
 const PLACES = [
+  { path: "/dashboard", label: "Today", icon: Home },
   { path: "/surahs", label: "Surahs", icon: List },
   { path: "/juz", label: "Juz'", icon: Layers },
-  { path: "/dashboard", label: "Today", icon: Home },
 ];
 
 const VIEWS = [

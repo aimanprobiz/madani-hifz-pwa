@@ -1,0 +1,318 @@
+/* Practice colours checked for colour-blind separation on both surfaces */
+:root {
+  --log-reading: #4a9cf0;
+  --log-new: #c2377a;
+  --log-revision: #5b3fd0;
+  --log-recited: #94a3b8;
+  --recent-week: #0b6b51;
+  --recent-month: #2aa883;
+  --recent-older: #75bfa6;
+  --map-empty: #e3e8ec;
+}
+
+[data-theme="dark"] {
+  --log-reading: #4ea0ec;
+  --log-new: #e24d8b;
+  --log-revision: #7a5ff0;
+  --log-recited: #857f74;
+  --recent-week: #8ce8cf;
+  --recent-month: #22a583;
+  --recent-older: #1f6b57;
+  --map-empty: #35312a;
+}
+
+.is-reading { background: var(--log-reading); }
+.is-new { background: var(--log-new); }
+.is-revision { background: var(--log-revision); }
+.is-recited { background: var(--log-recited); }
+
+.progress-page {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.progress-page h1 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.progress-heading {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.progress-unit {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.progress-note {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.progress-tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-subtle);
+  font-size: 13px;
+}
+
+.progress-tiles strong {
+  font-size: 18px;
+}
+
+.progress-tiles svg {
+  vertical-align: -2px;
+}
+
+.progress-switch {
+  display: flex;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 12px;
+  background: var(--bg-pill, var(--bg-surface-alt));
+}
+
+.progress-switch button {
+  min-height: 38px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.progress-switch button.is-on {
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.16);
+}
+
+.progress-switch.is-wide button {
+  flex: 1;
+}
+
+.progress-list > .progress-switch {
+  margin-bottom: 2px;
+}
+
+/* Activity */
+.activity-legend,
+.map-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin: 12px 0;
+  font-size: 13px;
+}
+
+.activity-key {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 6px;
+  border-radius: 3px;
+}
+
+.activity-chart {
+  position: relative;
+  padding-top: 18px;
+}
+
+.activity-max {
+  position: absolute;
+  top: 0;
+  right: 0;
+  font-size: 12px;
+}
+
+.activity-columns {
+  display: flex;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.activity-columns button {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.activity-columns button.is-selected {
+  background: var(--bg-surface-alt);
+}
+
+.activity-stack {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 2px;
+  width: calc(100% - 2px);
+  max-width: 24px;
+  height: 120px;
+  margin: 0 auto;
+}
+
+.activity-stack > :not(.activity-space) {
+  min-height: 3px;
+}
+
+/* Rounded top on the last coloured part of each bar */
+.activity-stack > :nth-last-child(2) {
+  border-radius: 4px 4px 0 0;
+}
+
+.is-dense .activity-stack > :nth-last-child(2) {
+  border-radius: 2px 2px 0 0;
+}
+
+.activity-day {
+  display: block;
+  height: 22px;
+  padding-top: 4px;
+  border-top: 1px solid var(--border-strong);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.activity-detail {
+  min-height: 38px;
+  margin-top: 6px;
+}
+
+/* Quran map */
+.map-legend {
+  margin: 12px 0 8px;
+}
+
+.map-legend .map-cell {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-right: 6px;
+  vertical-align: -1px;
+}
+
+.map-rows {
+  display: flex;
+  flex-direction: column;
+  margin-top: 6px;
+}
+
+.map-row {
+  display: grid;
+  grid-template-columns: 24px repeat(23, minmax(0, 1fr));
+  gap: 2px;
+  align-items: center;
+  width: 100%;
+  min-height: 24px;
+  padding: 4px 2px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  cursor: pointer;
+}
+
+.map-row.is-open {
+  background: var(--bg-surface-alt);
+}
+
+.map-number {
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+}
+
+.map-cell {
+  height: 16px;
+  border-radius: 3px;
+  background: var(--map-empty);
+}
+
+.map-cell.is-solid { background: var(--mastery-solid); }
+.map-cell.is-shaky { background: var(--mastery-shaky); }
+.map-cell.is-weak { background: var(--mastery-weak); }
+.map-cell.is-week { background: var(--recent-week); }
+.map-cell.is-month { background: var(--recent-month); }
+.map-cell.is-older { background: var(--recent-older); }
+
+.map-detail {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 4px 12px;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.map-detail .btn {
+  flex-shrink: 0;
+  min-height: 40px;
+  font-size: 13px;
+}
+
+.progress-note + .progress-switch {
+  margin-top: 10px;
+}
+
+.progress-switch.is-wide button {
+  padding: 0 4px;
+  white-space: nowrap;
+}
+
+/* Collapsible cards: the whole header row is the tap target */
+.collapse-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: calc(100% + 16px);
+  min-height: 44px;
+  margin: -10px -8px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.collapse-toggle svg {
+  color: var(--text-secondary);
+  transition: transform 160ms ease;
+}
+
+.collapse-toggle[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+
+.progress-heading + div:not([hidden]) {
+  margin-top: 10px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .collapse-toggle svg {
+    transition: none;
+  }
+}
