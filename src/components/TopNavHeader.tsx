@@ -8,17 +8,21 @@ const TABS: { path: string; label: string }[] = [
   { path: "/progress", label: "Progress" },
 ];
 
+/** How far to scroll one way before the bar reacts, so small finger movements don't move it. */
+const SCROLL_THRESHOLD_PX = 16;
+
 export const TopNavHeader: React.FC = () => {
   const location = useLocation();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
 
   const headerRef = useRef<HTMLElement | null>(null);
-  const offsetRef = useRef(0);
   const headerHeightRef = useRef(108);
+  /** Where the current run of scrolling in one direction began. */
+  const turnRef = useRef(0);
   const lastScrollTopRef = useRef(0);
   const suppressUntilRef = useRef(0);
-  const [isFullyHidden, setIsFullyHidden] = useState(false);
+  const [isHidden, setIsHidden] = useState(false);
 
   const activeVerse = searchParams.get("verse");
   const isDetailRoute =
@@ -38,28 +42,12 @@ export const TopNavHeader: React.FC = () => {
 
   const isSettingsActive = location.pathname.startsWith("/settings");
 
-  const applyOffset = (nextOffset: number) => {
-    const el = headerRef.current;
-    const h = headerHeightRef.current || 108;
-    const clamped = Math.max(0, Math.min(h, nextOffset));
-    offsetRef.current = clamped;
-
-    if (el) {
-      el.style.transform = `translate3d(-50%, -${clamped}px, 0)`;
-      el.style.opacity = `${Math.max(0, 1 - clamped / h)}`;
-      el.style.pointerEvents = clamped >= h - 2 ? "none" : "auto";
-    }
-    setIsFullyHidden(clamped >= h - 2);
-  };
-
   useLayoutEffect(() => {
     const shell = document.querySelector<HTMLElement>(".app-shell");
     if (!shell) return;
 
     if (isDetailRoute) {
       shell.style.setProperty("--top-nav-height", "0px");
-      offsetRef.current = 0;
-      setIsFullyHidden(false);
       return;
     }
 
@@ -67,7 +55,7 @@ export const TopNavHeader: React.FC = () => {
     if (!el) return;
 
     const syncHeight = () => {
-      const h = Math.round(el.getBoundingClientRect().height);
+      const h = el.offsetHeight;
       if (h > 0) {
         headerHeightRef.current = h;
         shell.style.setProperty("--top-nav-height", `${h}px`);
@@ -91,7 +79,8 @@ export const TopNavHeader: React.FC = () => {
     suppressUntilRef.current = performance.now() + 260;
     const mainEl = document.querySelector<HTMLElement>(".app-main");
     lastScrollTopRef.current = mainEl ? Math.max(0, mainEl.scrollTop) : 0;
-    applyOffset(0);
+    turnRef.current = lastScrollTopRef.current;
+    setIsHidden(false);
   }, [location.pathname, activeVerse, isDetailRoute]);
 
   useEffect(() => {
@@ -102,27 +91,34 @@ export const TopNavHeader: React.FC = () => {
     lastScrollTopRef.current = Math.max(0, mainEl.scrollTop);
 
     const onScroll = () => {
-      if (activeVerse) {
-        applyOffset(0);
-        return;
-      }
-
-      const current = Math.max(0, mainEl.scrollTop);
-      if (performance.now() < suppressUntilRef.current) {
-        lastScrollTopRef.current = current;
-        return;
-      }
-
-      const delta = current - lastScrollTopRef.current;
+      // Ignores the bounce past either end, which would look like a change of direction
+      const end = mainEl.scrollHeight - mainEl.clientHeight;
+      const current = Math.max(0, Math.min(end, mainEl.scrollTop));
+      const last = lastScrollTopRef.current;
       lastScrollTopRef.current = current;
 
-      if (current <= 0) {
-        applyOffset(0);
+      if (activeVerse || performance.now() < suppressUntilRef.current) {
+        turnRef.current = current;
         return;
       }
 
-      // 1:1 scrub directly with thumb movement
-      applyOffset(offsetRef.current + delta);
+      const headerHeight = headerHeightRef.current;
+      if (current <= headerHeight / 2) {
+        turnRef.current = current;
+        setIsHidden(false);
+        return;
+      }
+
+      const wasGoingDown = last > turnRef.current;
+      const wasGoingUp = last < turnRef.current;
+      if ((wasGoingDown && current < last) || (wasGoingUp && current > last)) {
+        turnRef.current = last;
+      }
+
+      const moved = current - turnRef.current;
+      // Above this point, hiding the bar would leave an empty gap at the top
+      if (moved > SCROLL_THRESHOLD_PX && current > headerHeight) setIsHidden(true);
+      else if (moved < -SCROLL_THRESHOLD_PX) setIsHidden(false);
     };
 
     mainEl.addEventListener("scroll", onScroll, { passive: true });
@@ -136,9 +132,9 @@ export const TopNavHeader: React.FC = () => {
   return (
     <header
       ref={headerRef}
-      className={`top-nav-header ${isFullyHidden ? "is-hidden" : ""}`}
+      className={`top-nav-header ${isHidden ? "is-hidden" : ""}`}
       aria-label="Primary navigation"
-      aria-hidden={isFullyHidden || undefined}
+      aria-hidden={isHidden || undefined}
     >
       <div className="top-nav-title-row">
         <span className="top-nav-brand">Al-Quran</span>
@@ -148,7 +144,7 @@ export const TopNavHeader: React.FC = () => {
           onClick={() => navigate("/settings")}
           aria-label="Open Settings"
           aria-current={isSettingsActive ? "page" : undefined}
-          tabIndex={isFullyHidden ? -1 : 0}
+          tabIndex={isHidden ? -1 : 0}
         >
           <Settings size={22} strokeWidth={1.9} />
         </button>
@@ -166,7 +162,7 @@ export const TopNavHeader: React.FC = () => {
               aria-current={active ? "page" : undefined}
               className={`top-nav-tab ${active ? "active" : ""}`}
               onClick={() => navigate(tab.path)}
-              tabIndex={isFullyHidden ? -1 : 0}
+              tabIndex={isHidden ? -1 : 0}
             >
               {tab.label}
             </button>

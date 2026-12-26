@@ -23,6 +23,12 @@ export const PRINT_BISMILLAH = {
   words: ["\uF100", "\uF101", "\uF102", "\uF103"],
 };
 
+/** Verse 1:2 and its marker, shown as a sample in Settings. */
+export const PRINT_SAMPLE = {
+  font: "QCF4_Hafs_01",
+  words: ["\uF105", "\uF106", "\uF107", "\uF108", "\uF109"],
+};
+
 /** Also named in public/sw.js, which must not clear it when the app updates. */
 const FONT_CACHE = "madani-hifz-print-fonts";
 

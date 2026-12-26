@@ -6,6 +6,7 @@ import type { PersistedAppState } from "../services/storageDb";
 import { readLastBackup, saveBackup } from "../services/backupFile";
 import { BackupCard } from "../components/BackupCard";
 import { ClearDataCard } from "../components/ClearDataCard";
+import { ScriptSample } from "../components/ScriptSample";
 
 interface SettingsPageProps {
   state: PersistedAppState;
@@ -30,6 +31,8 @@ interface ChoiceCardProps<T extends string> {
   value: T;
   options: { id: T; label: string; icon?: LucideIcon }[];
   onChange: (value: T) => void;
+  /** Shown under the choices. */
+  children?: React.ReactNode;
 }
 
 function ChoiceCard<T extends string>({
@@ -38,6 +41,7 @@ function ChoiceCard<T extends string>({
   value,
   options,
   onChange,
+  children,
 }: ChoiceCardProps<T>) {
   return (
     <section className="card settings-card">
@@ -57,6 +61,7 @@ function ChoiceCard<T extends string>({
           </button>
         ))}
       </div>
+      {children}
     </section>
   );
 }
@@ -109,7 +114,9 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
           { id: "imlaei", label: "Simple" },
         ]}
         onChange={onChangeArabicScriptMode}
-      />
+      >
+        <ScriptSample script={state.arabicScriptMode} />
+      </ChoiceCard>
       <BackupCard
         state={state}
         lastBackup={lastBackup}
