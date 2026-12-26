@@ -120,6 +120,12 @@ export const MushafPageView: React.FC<MushafPageViewProps> = ({
     [dataset, activeVerseKey]
   );
 
+  // Swiping can lead to a verse on another page, so grading carries on through that page
+  const advanceToVerseKey = useMemo(() => {
+    const page = selectedSlot && dataset.pages[selectedSlot.pageNumber - 1];
+    return page ? getNextKeyInList(page.verses.map((v) => v.verseKey), activeVerseKey) : null;
+  }, [dataset, selectedSlot, activeVerseKey]);
+
   const goToPage = useCallback(
     (targetPage: number) => {
       const clamped = Math.min(604, Math.max(1, targetPage));
@@ -272,7 +278,7 @@ export const MushafPageView: React.FC<MushafPageViewProps> = ({
         defaultAyatVisibility={defaultAyatVisibility}
         prevVerseKey={prevVerseKey}
         nextVerseKey={nextVerseKey}
-        advanceToVerseKey={getNextKeyInList(pageVerseKeys, activeVerseKey)}
+        advanceToVerseKey={advanceToVerseKey}
         onNavigateVerse={handleNavigateVerse}
         onSaveStatus={(verseKey, status, note) =>
           onSaveVerseStatus(verseKey, status, note, todayKey)

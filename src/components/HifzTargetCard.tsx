@@ -94,14 +94,16 @@ export const HifzTargetCard: React.FC<HifzTargetCardProps> = ({
     ? `verse ${nextNumber}`
     : `${dataset.surahs[Number(nextSurah) - 1]?.nameTransliterated} ${nextNumber}`;
 
-  const isLeft = (verseKey: string) => remaining.includes(verseKey);
+  const left = new Set(remaining);
+  const isLeft = (verseKey: string) => left.has(verseKey);
   const current = items.findIndex((item) => item.verseKeys.some(isLeft));
   const firstShown = Math.max(
     0,
     Math.min(current === -1 ? items.length : current - 1, items.length - PAGES_SHOWN)
   );
   const shown = items.slice(firstShown, firstShown + PAGES_SHOWN);
-  const pagesAfter = items.length - firstShown - shown.length;
+  // Items are passages: a page with several surahs has several
+  const partsAfter = items.length - firstShown - shown.length;
 
   return (
     <>
@@ -152,8 +154,8 @@ export const HifzTargetCard: React.FC<HifzTargetCardProps> = ({
               return left < verseKeys.length ? `${left} of ${verses} left` : verses;
             }}
             note={
-              pagesAfter > 0 && !isReached
-                ? `${pagesAfter} more ${pagesAfter === 1 ? "page" : "pages"} in this target.`
+              partsAfter > 0 && !isReached
+                ? `${partsAfter} more ${partsAfter === 1 ? "part" : "parts"} in this target.`
                 : undefined
             }
           />

@@ -1,4 +1,4 @@
-﻿const CACHE_NAME = "madani-hifz-v5";
+﻿const CACHE_NAME = "madani-hifz-v6";
 // Mushaf fonts saved by src/services/printFonts.ts, kept when the app updates
 const PRINT_FONT_CACHE = "madani-hifz-print-fonts";
 const CORE_ASSETS = [

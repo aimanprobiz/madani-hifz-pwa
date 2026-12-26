@@ -1,4 +1,4 @@
-﻿import React, { useEffect, useRef, useState } from "react";
+﻿import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import {
@@ -18,6 +18,7 @@ import type {
   VerseProgressRecord,
 } from "../types/memorization";
 import type { PageVerseSlot } from "../types/quran";
+import { usePageSwipe } from "../hooks/usePageSwipe";
 import { usePracticeLog } from "../hooks/usePracticeLog";
 import { VerseText } from "./VerseText";
 
@@ -82,9 +83,46 @@ export const VerseStatusSheet: React.FC<VerseStatusSheetProps> = ({
     setNote(record?.note ?? "");
   }, [activeKey, record?.note]);
 
-  useEffect(() => {
+  // Before the screen is drawn, so the next verse never shows for a moment while it should be hidden
+  useLayoutEffect(() => {
     setIsRevealed(defaultAyatVisibility === "revealed");
   }, [activeKey, defaultAyatVisibility]);
+
+  const verseBoxRef = useRef<HTMLDivElement>(null);
+  /** The side the next verse slides in from: 1 is right, -1 is left. */
+  const enterFromRef = useRef<1 | -1 | null>(null);
+  useLayoutEffect(() => {
+    const side = enterFromRef.current;
+    enterFromRef.current = null;
+    if (!side || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    verseBoxRef.current?.animate(
+      [
+        { transform: `translateX(${side * 50}%)`, opacity: 0 },
+        { transform: "none", opacity: 1 },
+      ],
+      { duration: 260, easing: "cubic-bezier(0.22, 1, 0.36, 1)" }
+    );
+  }, [activeKey]);
+
+  const goToVerse = (targetKey: string | null) => {
+    if (!targetKey) return;
+    enterFromRef.current = targetKey === prevVerseKey ? -1 : 1;
+    onNavigateVerse(targetKey);
+  };
+  // The same directions as the arrows at the top: the next verse is on the right
+  const swipeHandlers = usePageSwipe({
+    onDrag: (offsetPx) => {
+      const box = verseBoxRef.current;
+      if (!box) return;
+      // Resists when there is no verse on that side
+      const hasVerse = offsetPx !== null && (offsetPx < 0 ? nextVerseKey : prevVerseKey);
+      box.style.transition = offsetPx === null ? "" : "none";
+      box.style.transform =
+        offsetPx === null ? "" : `translateX(${offsetPx * (hasVerse ? 1 : 0.2)}px)`;
+    },
+    onSwipeLeft: () => goToVerse(nextVerseKey),
+    onSwipeRight: () => goToVerse(prevVerseKey),
+  });
 
   useEffect(() => {
     if (!verseSlot || !activeKey) return;
@@ -117,11 +155,6 @@ export const VerseStatusSheet: React.FC<VerseStatusSheetProps> = ({
     );
   };
 
-  const handleStepVerse = (targetKey: string | null) => {
-    if (!targetKey) return;
-    onNavigateVerse(targetKey);
-  };
-
   const handleGrade = (level: (typeof LEVELS)[number]) => {
     if (Date.now() - lastAdvanceAtRef.current < GRADE_TAP_GUARD_MS) return;
     onSaveStatus(verseSlot.verseKey, level.id, note);
@@ -136,7 +169,7 @@ export const VerseStatusSheet: React.FC<VerseStatusSheetProps> = ({
       colorVar: level.colorVar,
       advancedTo: advanceToVerseKey,
     });
-    onNavigateVerse(advanceToVerseKey);
+    goToVerse(advanceToVerseKey);
   };
 
   const handleMarkUnmemorized = () => {
@@ -155,7 +188,16 @@ export const VerseStatusSheet: React.FC<VerseStatusSheetProps> = ({
       aria-label={`Verse ${verseSlot.verseKey} memorization status`}
       onClick={closeSheet}
     >
-      <div className="sheet-panel" onClick={(e) => e.stopPropagation()}>
+      <div
+        className="sheet-panel verse-sheet"
+        onClick={(e) => e.stopPropagation()}
+        {...swipeHandlers}
+        onTouchStart={(e) => {
+          // Keeps swipes on the sheet from reaching the page behind it
+          e.stopPropagation();
+          swipeHandlers.onTouchStart(e);
+        }}
+      >
         <div
           style={{
             width: "36px",
@@ -172,7 +214,7 @@ export const VerseStatusSheet: React.FC<VerseStatusSheetProps> = ({
             className="btn"
             style={{ minHeight: "38px", padding: "6px 10px" }}
             disabled={!prevVerseKey}
-            onClick={() => handleStepVerse(prevVerseKey)}
+            onClick={() => goToVerse(prevVerseKey)}
             aria-label={prevVerseKey ? `Previous verse ${prevVerseKey}` : "No previous verse"}
           >
             <ChevronLeft size={18} />
@@ -198,7 +240,7 @@ export const VerseStatusSheet: React.FC<VerseStatusSheetProps> = ({
               className="btn"
               style={{ minHeight: "38px", padding: "6px 10px" }}
               disabled={!nextVerseKey}
-              onClick={() => handleStepVerse(nextVerseKey)}
+              onClick={() => goToVerse(nextVerseKey)}
               aria-label={nextVerseKey ? `Next verse ${nextVerseKey}` : "No next verse"}
             >
               <ChevronRight size={18} />
@@ -216,7 +258,7 @@ export const VerseStatusSheet: React.FC<VerseStatusSheetProps> = ({
           </div>
         </div>
 
-        <div className="arabic-verse-box" aria-live="polite">
+        <div ref={verseBoxRef} className="arabic-verse-box" aria-live="polite">
           {(isRevealed || revisionPosition) && (
             <VerseText
               key={activeKey}
@@ -308,7 +350,7 @@ export const VerseStatusSheet: React.FC<VerseStatusSheetProps> = ({
             <button
               type="button"
               className="btn sheet-last-graded"
-              onClick={() => handleStepVerse(lastGraded.verseKey)}
+              onClick={() => goToVerse(lastGraded.verseKey)}
               aria-label={`Verse ${lastGraded.verseKey} saved as ${lastGraded.label}. Go back to change it`}
             >
               <CheckCircle2 size={14} style={{ color: lastGraded.colorVar }} aria-hidden="true" />

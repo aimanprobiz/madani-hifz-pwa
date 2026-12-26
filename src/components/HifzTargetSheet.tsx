@@ -19,10 +19,11 @@ import {
   type HifzRange,
   type TargetScope,
 } from "../domain/hifzTarget";
-import { countLines, groupPassages } from "../domain/dailyPlan";
+import { countLines } from "../domain/dailyPlan";
 import { parseDateKey } from "../domain/dailyLogRollup";
 import { usePracticeLog } from "../hooks/usePracticeLog";
 import { AmountField } from "./AmountField";
+import { PageRangePicker } from "./PageRangePicker";
 
 interface HifzTargetSheetProps {
   dataset: MadaniDataset;
@@ -35,7 +36,7 @@ interface HifzTargetSheetProps {
 
 const SCOPES: { id: TargetScope; label: string }[] = [
   { id: "verses", label: "Verses" },
-  { id: "page", label: "Page" },
+  { id: "page", label: "Pages" },
   { id: "surah", label: "Surah" },
 ];
 
@@ -65,31 +66,30 @@ export const HifzTargetSheet: React.FC<HifzTargetSheetProps> = ({
   // Kept as text so a number box can be empty while someone is typing
   const [from, setFrom] = useState(String(initial.fromVerse));
   const [to, setTo] = useState(String(initial.toVerse));
-  const [page, setPage] = useState(() =>
-    String(
-      initial.pageNumber ?? dataset.verseToPage[`${initial.surahNumber}:${initial.fromVerse}`]
-    )
-  );
+  const [pages, setPages] = useState(() => {
+    const keys = getRangeVerses(dataset, initial);
+    return {
+      first: dataset.verseToPage[keys[0]],
+      last: dataset.verseToPage[keys[keys.length - 1]],
+    };
+  });
   const [checkAfterDays, setCheckAfterDays] = useState(target?.checkAfterDays ?? DEFAULT_CHECK_DAYS);
 
   const { verseCount } = dataset.surahs[surahNumber - 1];
   const range = ((): HifzRange | null => {
     if (scope === "surah") return getSurahRange(dataset, surahNumber);
-    if (scope === "page") {
-      const pageNumber = Number(page);
-      return pageNumber >= 1 && pageNumber <= 604 ? getPageRange(dataset, pageNumber) : null;
-    }
+    if (scope === "page") return getPageRange(dataset, pages.first, pages.last);
     const fromVerse = Number(from);
     const toVerse = Number(to);
     return fromVerse >= 1 && toVerse >= fromVerse && toVerse <= verseCount
-      ? { surahNumber, fromVerse, toVerse, pageNumber: null }
+      ? { surahNumber, fromVerse, toVerse, pageNumber: null, lastPage: null }
       : null;
   })();
   const verses = range ? getRangeVerses(dataset, range) : [];
   const remaining = range ? getRemainingVerses(dataset, range, progressByVerse, newVerses) : [];
 
   const describeRemaining = () => {
-    if (!range) return `Choose ${scope === "page" ? "a page" : "verses"} from 1 to ${scope === "page" ? 604 : verseCount}.`;
+    if (!range) return `Choose verses from 1 to ${verseCount}.`;
     if (remaining.length === 0) return "You've already memorised this.";
     const lines = countLines(dataset, remaining);
     const known = verses.length - remaining.length;
@@ -97,11 +97,16 @@ export const HifzTargetSheet: React.FC<HifzTargetSheetProps> = ({
       lines === 1 ? "line" : "lines"
     }${known > 0 ? `. You know the other ${known}.` : ""}`;
   };
-  const pageContents = groupPassages(dataset, verses)
-    .map(({ surahNumber: number, firstVerse, lastVerse }) =>
-      describeRange(dataset, { surahNumber: number, fromVerse: firstVerse, toVerse: lastVerse })
-    )
-    .join(", ");
+  const describeContents = () => {
+    const [firstSurah, fromVerse] = verses[0].split(":").map(Number);
+    const [lastSurah, toVerse] = verses[verses.length - 1].split(":").map(Number);
+    if (firstSurah === lastSurah) {
+      return describeRange(dataset, { surahNumber: firstSurah, fromVerse, toVerse });
+    }
+    const start = describeRange(dataset, { surahNumber: firstSurah, fromVerse, toVerse: fromVerse });
+    const end = describeRange(dataset, { surahNumber: lastSurah, fromVerse: toVerse, toVerse });
+    return `${start} to ${end}`;
+  };
 
   const next =
     range && remaining.length > 0
@@ -138,7 +143,7 @@ export const HifzTargetSheet: React.FC<HifzTargetSheetProps> = ({
       // Keeps swipes on the sheet from reaching the tabs behind it
       onTouchStart={(e) => e.stopPropagation()}
     >
-      <div className="sheet-panel reader-menu-panel" onClick={(e) => e.stopPropagation()}>
+      <div className="sheet-panel reader-menu-panel hifz-target-sheet" onClick={(e) => e.stopPropagation()}>
         <div className="row-between">
           <div className="reader-menu-heading">What do you want to memorise?</div>
           <button type="button" className="btn" onClick={onClose} aria-label="Close" autoFocus>
@@ -187,10 +192,12 @@ export const HifzTargetSheet: React.FC<HifzTargetSheetProps> = ({
             </div>
           )}
           {scope === "page" && (
-            <div className="log-range hifz-page">
-              {numberBox("Mushaf page", page, setPage)}
-              <span className="hifz-page-contents">{pageContents}</span>
-            </div>
+            <PageRangePicker
+              dataset={dataset}
+              value={pages}
+              contents={describeContents()}
+              onChange={setPages}
+            />
           )}
           <p className="amount-note muted" role="status">
             {describeRemaining()}

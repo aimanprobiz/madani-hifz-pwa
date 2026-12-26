@@ -4,6 +4,8 @@ interface UsePageSwipeOptions {
   disabled?: boolean;
   edgeGuardPx?: number;
   minSwipePx?: number;
+  /** Follows the finger sideways, then gets null when it lifts. */
+  onDrag?: (offsetPx: number | null) => void;
   onSwipeLeft: () => void;
   onSwipeRight: () => void;
 }
@@ -14,6 +16,7 @@ export function usePageSwipe({
   disabled = false,
   edgeGuardPx = 28,
   minSwipePx = 56,
+  onDrag,
   onSwipeLeft,
   onSwipeRight,
 }: UsePageSwipeOptions) {
@@ -22,10 +25,11 @@ export function usePageSwipe({
   const axisRef = useRef<"none" | "x" | "y">("none");
 
   const reset = useCallback(() => {
+    if (axisRef.current === "x") onDrag?.(null);
     startXRef.current = null;
     startYRef.current = null;
     axisRef.current = "none";
-  }, []);
+  }, [onDrag]);
 
   const onTouchStart = useCallback(
     (e: React.TouchEvent<HTMLElement>) => {
@@ -59,8 +63,9 @@ export function usePageSwipe({
         if (Math.abs(dx) < AXIS_LOCK_PX && Math.abs(dy) < AXIS_LOCK_PX) return;
         axisRef.current = Math.abs(dx) > Math.abs(dy) * 1.15 ? "x" : "y";
       }
+      if (axisRef.current === "x") onDrag?.(dx);
     },
-    [disabled]
+    [disabled, onDrag]
   );
 
   const onTouchEnd = useCallback(

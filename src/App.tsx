@@ -318,7 +318,7 @@ export const App: React.FC = () => {
           {/* Screens drawn from an empty record could save over the real one, such as today's plan */}
           {hydrated && (
           <Routes>
-            <Route path="/" element={<Navigate to="/dashboard" replace />} />
+            <Route path="/" element={<Navigate to="/surahs" replace />} />
             <Route path="/surahs" element={<TabPagerTrack tabs={primaryTabs} />} />
             <Route
               path="/surah/:surahNumber"
@@ -377,7 +377,7 @@ export const App: React.FC = () => {
                 />
               }
             />
-            <Route path="*" element={<Navigate to="/dashboard" replace />} />
+            <Route path="*" element={<Navigate to="/surahs" replace />} />
           </Routes>
           )}
         </main>
