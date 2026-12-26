@@ -14,8 +14,8 @@
 
 [data-ui-variant="al-quran"] .app-main {
   background-color: var(--bg-canvas);
-  padding: calc(var(--top-nav-height) + 14px) calc(14px + var(--camera-right))
-    calc(24px + env(safe-area-inset-bottom)) calc(14px + var(--camera-left));
+  padding: calc(var(--top-nav-height) + 14px) calc(14px + var(--camera-space))
+    calc(24px + env(safe-area-inset-bottom));
 }
 
 .top-nav-header {
@@ -27,7 +27,7 @@
   z-index: 30;
   background: var(--bg-surface);
   border-bottom: 1px solid var(--aq-header-border, var(--border-subtle));
-  padding: 12px calc(18px + var(--camera-right)) 0 calc(18px + var(--camera-left));
+  padding: 12px calc(18px + var(--camera-space)) 0;
   overflow: clip;
   transform: translate3d(-50%, 0, 0);
   backface-visibility: hidden;

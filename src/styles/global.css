@@ -41,10 +41,13 @@ select,
   background-color: var(--bg-canvas);
   padding-top: env(safe-area-inset-top);
   /* Keeps the app clear of the camera when the phone is sideways. The empty margin beside
-   * the 760px column usually does that already, so only the part it doesn't cover is added. */
+   * the 760px column usually does that already, so only the part it doesn't cover is added,
+   * to both sides so the column stays centred. */
   --column-margin: max(0px, (100vw - 760px) / 2);
-  --camera-left: max(0px, env(safe-area-inset-left, 0px) - var(--column-margin));
-  --camera-right: max(0px, env(safe-area-inset-right, 0px) - var(--column-margin));
+  --camera-space: max(
+    0px,
+    max(env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)) - var(--column-margin)
+  );
 }
 
 .app-main {

@@ -143,15 +143,17 @@
  * The query matches SCROLLING_PAGE_QUERY in MushafLinePage. */
 @media (orientation: landscape) and (max-height: 500px) {
   .is-immersive-reader.is-fullscreen-reader {
-    --side-left: max(10px, env(safe-area-inset-left, 0px));
-    --side-right: max(10px, env(safe-area-inset-right, 0px));
+    /* The camera is on one side only, but both sides get the same margin to stay centred.
+     * Buttons keep clear of it. The text runs the full width, past the small camera hole. */
+    --camera: max(env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
+    --bar-side: max(10px, var(--camera));
+    --text-side: 10px;
     max-width: none;
     overflow: hidden auto;
   }
 
   .is-fullscreen-reader .reader-bar {
-    padding-left: var(--side-left);
-    padding-right: var(--side-right);
+    padding-inline: var(--bar-side);
     /* The same movement as the tabs */
     transition: transform 300ms cubic-bezier(0.32, 0.72, 0, 1);
   }
@@ -176,7 +178,7 @@
 
   .is-fullscreen-reader .reader-canvas {
     flex: 1 0 auto;
-    padding: 6px var(--side-right) 10px var(--side-left);
+    padding: 6px var(--text-side) 10px;
     overflow: visible;
   }
 
@@ -186,9 +188,15 @@
     overflow: visible;
   }
 
-  .is-fullscreen-reader .reader-log-bar {
-    padding-left: calc(var(--side-left) + 4px);
-    padding-right: calc(var(--side-right) + 4px);
+  .is-fullscreen-reader :is(.reader-log-bar, .reader-plan-bar) {
+    padding-inline: calc(var(--bar-side) + 4px);
+  }
+
+  /* An iPhone's notch is tall enough to cover whole words, so there the text avoids it too */
+  @supports (-webkit-touch-callout: none) {
+    .is-immersive-reader.is-fullscreen-reader {
+      --text-side: var(--bar-side);
+    }
   }
 
   @media (prefers-reduced-motion: reduce) {
