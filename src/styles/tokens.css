@@ -1,52 +1,98 @@
-﻿:root,
+/* Every colour in the app, in one place.
+ *
+ * "Mushaf" theme: warm paper, dark ink and one deep green for everything you can press.
+ * Other colours only appear where they carry meaning:
+ *   red, amber, green   how well a verse is known (weak, shaky, solid)
+ *   blue                new hifz, and verses logged today
+ *   green, gold, blue   reading, revision and new hifz in the charts
+ * Chart colours were checked for colour-blind separation on both surfaces.
+ */
+:root,
 [data-theme="light"] {
-  --bg-canvas: #f8fafc;
-  --bg-surface: #ffffff;
-  --bg-surface-alt: #f1f5f9;
-  --bg-pill: #e2e8f0;
-  --text-primary: #0f172a;
-  --text-secondary: #475569;
-  --text-muted: #64748b;
-  --border-subtle: #e2e8f0;
-  --border-strong: #cbd5e1;
-  --accent-primary: #0f766e;
+  --bg-canvas: #f7f4ec;
+  --bg-surface: #fffefa;
+  --bg-surface-alt: #f4f0e6;
+  --bg-pill: #efeadd;
+  --text-primary: #1d2a24;
+  --text-secondary: #55615a;
+  --text-muted: #616b64;
+  --border-subtle: #e8e2d4;
+  --border-strong: #d2cab8;
+  --accent-primary: #17684c;
   --accent-primary-text: #ffffff;
-  --accent-soft: #ccfbf1;
+  --accent-soft: #e5efe6;
 
-  --mastery-unmem-bg: #f1f5f9;
-  --mastery-unmem-border: #cbd5e1;
-  --mastery-unmem-text: #475569;
+  --mastery-weak: #d03a30;
+  --mastery-shaky: #cd8017;
+  --mastery-solid: #2b8a4b;
+  --mastery-new: #3568c4;
+  --mastery-unmem-bg: #f4f0e6;
+  --mastery-unmem-border: #d2cab8;
+  --mastery-unmem-text: #55615a;
+  --mastery-logged-unmem: #3568c4;
+  --mastery-logged-unmem-bg: rgba(53, 104, 196, 0.14);
 
-  --mastery-weak: #dc2626;
-  --mastery-shaky: #d97706;
-  --mastery-solid: #16a34a;
+  --log-reading: #0f7d57;
+  --log-new: #3568c4;
+  --log-revision: #b5851f;
+  --log-recited: #a39c8c;
+  --recent-week: #0f5c42;
+  --recent-month: #2f9a74;
+  --recent-older: #92c4ae;
+  --map-empty: #e8e2d4;
 
-  --shadow-card: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
-  --shadow-sheet: 0 -10px 30px rgba(15, 23, 42, 0.16);
+  --aq-emerald: var(--accent-primary);
+  --aq-emerald-soft: var(--accent-soft);
+  --aq-ring-track: #ddd6c6;
+  --aq-header-border: var(--border-subtle);
+  --aq-card-border: var(--border-subtle);
+  --aq-track-bg: var(--bg-pill);
+
+  --danger: #b42318;
+  --danger-text: #ffffff;
+
+  --shadow-card: 0 1px 2px rgba(60, 48, 20, 0.05), 0 6px 18px rgba(60, 48, 20, 0.04);
+  --shadow-sheet: 0 -10px 30px rgba(60, 48, 20, 0.18);
 }
 
 [data-theme="dark"] {
-  --bg-canvas: #090d16;
-  --bg-surface: #111827;
-  --bg-surface-alt: #1e293b;
-  --bg-pill: #1e293b;
-  --text-primary: #f8fafc;
-  --text-secondary: #cbd5e1;
-  --text-muted: #94a3b8;
-  --border-subtle: #1e293b;
-  --border-strong: #334155;
-  --accent-primary: #14b8a6;
-  --accent-primary-text: #042f2e;
-  --accent-soft: rgba(20, 184, 166, 0.16);
+  --bg-canvas: #121210;
+  --bg-surface: #1b1a17;
+  --bg-surface-alt: #24221e;
+  --bg-pill: #2a2722;
+  --text-primary: #f2efe9;
+  --text-secondary: #b8b2a6;
+  --text-muted: #958e81;
+  --border-subtle: #2e2b25;
+  --border-strong: #443f36;
+  --accent-primary: #62c29b;
+  --accent-primary-text: #0b2a1e;
+  --accent-soft: #20332a;
 
-  --mastery-unmem-bg: #162032;
-  --mastery-unmem-border: #283548;
-  --mastery-unmem-text: #94a3b8;
+  --mastery-weak: #f0685e;
+  --mastery-shaky: #e8a23a;
+  --mastery-solid: #4fbf73;
+  --mastery-new: #7ba0ee;
+  --mastery-unmem-bg: #1e1c18;
+  --mastery-unmem-border: #38332a;
+  --mastery-unmem-text: #9c9588;
+  --mastery-logged-unmem: #7ba0ee;
+  --mastery-logged-unmem-bg: rgba(123, 160, 238, 0.22);
 
-  --mastery-weak: #ef4444;
-  --mastery-shaky: #f59e0b;
-  --mastery-solid: #22c55e;
+  --log-reading: #2fae80;
+  --log-new: #6a8de8;
+  --log-revision: #b98524;
+  --log-recited: #857f74;
+  --recent-week: #8ce0c0;
+  --recent-month: #2f9f78;
+  --recent-older: #246350;
+  --map-empty: #35312a;
 
-  --shadow-card: 0 2px 8px rgba(0, 0, 0, 0.35);
-  --shadow-sheet: 0 -12px 32px rgba(0, 0, 0, 0.6);
+  --aq-ring-track: #3a362e;
+
+  --danger: #ff8a80;
+  --danger-text: #2b0906;
+
+  --shadow-card: 0 2px 10px rgba(0, 0, 0, 0.42);
+  --shadow-sheet: 0 -14px 36px rgba(0, 0, 0, 0.68);
 }

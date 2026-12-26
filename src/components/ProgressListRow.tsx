@@ -55,7 +55,7 @@ export const ProgressListRow: React.FC<ProgressListRowProps> = ({
           </span>
         )}
         {hasProgress && (
-          <span className="surah-row-pct" style={{ color: agg.colorHex }}>
+          <span className="surah-row-pct" style={{ color: `color-mix(in srgb, ${agg.colorHex} 50%, var(--text-primary))` }}>
             {agg.completionPercent > 0 ? `${agg.completionPercent}%` : "<1%"}
           </span>
         )}

@@ -288,18 +288,6 @@ select,
   color: var(--text-secondary);
 }
 
-[data-theme="dark"][data-carbon-copy="video-1"] .card,
-[data-theme="dark"][data-carbon-copy="video-1"] .card h1,
-[data-theme="dark"][data-carbon-copy="video-1"] .card h2,
-[data-theme="dark"][data-carbon-copy="video-1"] .card h3 {
-  color: var(--text-primary);
-}
-
-[data-theme="dark"][data-carbon-copy="video-1"] .card .muted,
-[data-theme="dark"][data-carbon-copy="video-1"] .muted {
-  color: var(--text-secondary);
-}
-
 [data-theme="dark"][data-style-pack="video-warm-dark"] .card,
 [data-theme="dark"][data-style-pack="video-warm-dark"] .card h1,
 [data-theme="dark"][data-style-pack="video-warm-dark"] .card h2,

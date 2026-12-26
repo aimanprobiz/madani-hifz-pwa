@@ -93,16 +93,6 @@
 }
 
 /* Local extension: solid blue logged-today state for unmemorized verses & Log Today button contrast */
-:root {
-  --mastery-logged-unmem: #2563eb;
-  --mastery-logged-unmem-bg: rgba(37, 99, 235, 0.16);
-}
-
-[data-theme="dark"] {
-  --mastery-logged-unmem: #3b82f6;
-  --mastery-logged-unmem-bg: rgba(59, 130, 246, 0.22);
-}
-
 .btn.btn-primary[aria-pressed="true"] {
   background-color: var(--accent-primary) !important;
   border-color: var(--accent-primary) !important;

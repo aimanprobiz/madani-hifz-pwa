@@ -1,23 +1,9 @@
-/* One card per part of the day, all with the same shape. --part is the colour used on Progress too */
+/* One card per part of the day, all with the same shape and the app's own green */
 .plan-card {
-  --part-soft: color-mix(in srgb, var(--part) 13%, var(--bg-surface));
-  --part-text: color-mix(in srgb, var(--part) 62%, var(--text-primary));
   display: flex;
   flex-direction: column;
   gap: 12px;
   padding: 14px;
-}
-
-.part-new {
-  --part: var(--log-new);
-}
-
-.part-revision {
-  --part: var(--log-revision);
-}
-
-.part-reading {
-  --part: var(--log-reading);
 }
 
 .plan-top,
@@ -50,8 +36,8 @@
   width: 42px;
   height: 42px;
   border-radius: 12px;
-  background: var(--part-soft);
-  color: var(--part-text);
+  background: var(--accent-soft);
+  color: var(--accent-primary);
 }
 
 .plan-heading {
@@ -101,7 +87,7 @@
   padding: 12px 8px;
   border: 0;
   background: transparent;
-  color: var(--part-text);
+  color: var(--accent-primary);
   font: inherit;
   font-weight: 600;
   cursor: pointer;
@@ -110,10 +96,16 @@
 .plan-card .btn.plan-action {
   min-height: 48px;
   border-color: transparent;
-  background: var(--part-soft);
-  color: var(--part-text);
+  background: var(--accent-soft);
+  color: var(--accent-primary);
   font-size: 15px;
   font-weight: 700;
+}
+
+/* New hifz comes first, so its button is the strongest on the screen */
+.part-new .btn.plan-action {
+  background: var(--accent-primary);
+  color: var(--accent-primary-text);
 }
 
 .plan-finished {
@@ -192,9 +184,9 @@
 }
 
 .is-done .plan-check > span {
-  border-color: var(--part);
-  background: var(--part);
-  color: #fff;
+  border-color: var(--accent-primary);
+  background: var(--accent-primary);
+  color: var(--accent-primary-text);
 }
 
 .plan-open {
@@ -239,17 +231,21 @@
   font-size: inherit;
 }
 
-.hifz-surah.log-select {
-  margin-top: 0;
+.log-range.hifz-page {
+  grid-template-columns: 110px minmax(0, 1fr);
+  align-items: end;
+  gap: 12px;
 }
 
-.hifz-choices {
-  margin-top: 8px;
-}
-
-.reader-menu-panel .hifz-choices .btn {
-  padding-inline: 4px;
-  font-size: 14px;
+.log-range .hifz-page-contents {
+  display: flex;
+  align-items: center;
+  min-height: 46px;
+  margin: 0;
+  color: var(--text-primary);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.3;
 }
 
 .log-actions .log-remove {
@@ -269,9 +265,9 @@
 
 .amount-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 46px 64px 46px;
+  grid-template-columns: minmax(0, 1fr) 36px 60px 36px;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   font-size: 13px;
 }
 
@@ -282,14 +278,27 @@
   line-height: 1.25;
 }
 
-.amount-row .btn {
-  min-height: 46px;
+/* Small to look at, but still easy to hit: the tap area reaches past the circle */
+.amount-row .btn,
+.reader-menu-jump .btn {
+  position: relative;
+  width: 36px;
+  min-height: 36px;
+  height: 36px;
   padding: 0;
+  border-radius: 999px;
+}
+
+.amount-row .btn::after,
+.reader-menu-jump .btn::after {
+  content: "";
+  position: absolute;
+  inset: -5px -4px;
 }
 
 .amount-row input {
   width: 100%;
-  min-height: 46px;
+  min-height: 42px;
   padding: 0;
   border: 1px solid var(--border-strong);
   border-radius: 12px;

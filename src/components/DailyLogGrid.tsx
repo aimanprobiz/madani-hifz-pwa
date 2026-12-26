@@ -72,8 +72,8 @@ function getStyle(status: MasteryLevel, isLoggedToday: boolean): React.CSSProper
     };
   }
   return {
-    backgroundColor: "color-mix(in srgb, var(--mastery-logged-unmem, #2563eb) 20%, var(--bg-surface))",
-    borderColor: "var(--mastery-logged-unmem, #2563eb)",
+    backgroundColor: "color-mix(in srgb, var(--mastery-logged-unmem) 20%, var(--bg-surface))",
+    borderColor: "var(--mastery-logged-unmem)",
     borderStyle: "solid",
     borderWidth: "2.5px",
     opacity: 1,

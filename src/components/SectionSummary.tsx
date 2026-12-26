@@ -43,7 +43,11 @@ export const SectionSummary: React.FC<SectionSummaryProps> = ({
         >
           <span
             className="detail-hero-ring-value"
-            style={{ color: hasProgress ? ringColor : "var(--text-secondary)" }}
+            style={{
+              color: hasProgress
+                ? `color-mix(in srgb, ${ringColor} 50%, var(--text-primary))`
+                : "var(--text-secondary)",
+            }}
           >
             {agg.completionPercent}%
           </span>

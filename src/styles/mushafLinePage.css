@@ -178,9 +178,9 @@
 }
 
 .mushaf-word-btn.is-logged[data-mastery-status="unmemorized"] {
-  background: var(--mastery-logged-unmem-bg, rgba(37, 99, 235, 0.16));
+  background: var(--mastery-logged-unmem-bg);
   border-bottom-style: solid;
-  border-bottom-color: var(--mastery-logged-unmem, #2563eb);
+  border-bottom-color: var(--mastery-logged-unmem);
 }
 
 .mushaf-ayah-end {
@@ -227,26 +227,26 @@
 
 .mushaf-ayah-end[data-mastery-status="weak"] {
   border-color: var(--mastery-weak);
-  color: var(--mastery-weak);
+  color: color-mix(in srgb, var(--mastery-weak) 50%, var(--text-primary));
   background: color-mix(in srgb, var(--mastery-weak) 12%, var(--bg-surface));
 }
 
 .mushaf-ayah-end[data-mastery-status="shaky"] {
   border-color: var(--mastery-shaky);
-  color: var(--mastery-shaky);
+  color: color-mix(in srgb, var(--mastery-shaky) 50%, var(--text-primary));
   background: color-mix(in srgb, var(--mastery-shaky) 14%, var(--bg-surface));
 }
 
 .mushaf-ayah-end[data-mastery-status="solid"] {
   border-color: var(--mastery-solid);
-  color: var(--mastery-solid);
+  color: color-mix(in srgb, var(--mastery-solid) 50%, var(--text-primary));
   background: color-mix(in srgb, var(--mastery-solid) 12%, var(--bg-surface));
 }
 
 .mushaf-ayah-end.is-logged[data-mastery-status="unmemorized"] {
-  border-color: var(--mastery-logged-unmem, #2563eb);
-  color: var(--mastery-logged-unmem, #2563eb);
-  background: var(--mastery-logged-unmem-bg, rgba(37, 99, 235, 0.16));
+  border-color: var(--mastery-logged-unmem);
+  color: var(--mastery-logged-unmem);
+  background: var(--mastery-logged-unmem-bg);
 }
 
 .mushaf-ayah-end.is-unlogged {

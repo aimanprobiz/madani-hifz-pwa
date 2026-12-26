@@ -29,9 +29,9 @@ export function masteryScoreToColor(score: number, hasMemorizedVerses: boolean):
     };
   }
 
-  const red: [number, number, number] = [220, 38, 38];
-  const amber: [number, number, number] = [217, 119, 6];
-  const green: [number, number, number] = [22, 163, 74];
+  const red: [number, number, number] = [208, 58, 48];
+  const amber: [number, number, number] = [205, 128, 23];
+  const green: [number, number, number] = [43, 138, 75];
 
   const activeHex =
     score < 0.5

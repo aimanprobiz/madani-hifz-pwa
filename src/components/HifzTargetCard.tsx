@@ -9,7 +9,7 @@ import { parseDateKey } from "../domain/dailyLogRollup";
 import {
   askAgainLater,
   daysBetween,
-  describeRange,
+  describeTarget,
   getRangeVerses,
   getRemainingVerses,
 } from "../domain/hifzTarget";
@@ -77,13 +77,22 @@ export const HifzTargetCard: React.FC<HifzTargetCardProps> = ({
     );
   }
 
-  const remaining = getRemainingVerses(target, progressByVerse, newVerses);
-  const total = getRangeVerses(target).length;
+  const remaining = getRemainingVerses(dataset, target, progressByVerse, newVerses);
+  const total = getRangeVerses(dataset, target).length;
   const done = total - remaining.length;
   const isReached = remaining.length === 0;
   const isCheckDue = !isReached && !!target.checkOn && todayKey >= target.checkOn;
   const daysAgo = daysBetween(target.setOn, todayKey);
   const setDay = daysAgo === 0 ? "today" : formatDay(target.setOn);
+
+  // A page can hold several surahs, so a verse number alone may not be enough
+  const [nextSurah, nextNumber] = (remaining[0] ?? "").split(":");
+  const isOneSurah = items.every((item) =>
+    item.verseKeys.every((key) => key.startsWith(`${target.surahNumber}:`))
+  );
+  const nextVerse = isOneSurah
+    ? `verse ${nextNumber}`
+    : `${dataset.surahs[Number(nextSurah) - 1]?.nameTransliterated} ${nextNumber}`;
 
   const isLeft = (verseKey: string) => remaining.includes(verseKey);
   const current = items.findIndex((item) => item.verseKeys.some(isLeft));
@@ -98,7 +107,7 @@ export const HifzTargetCard: React.FC<HifzTargetCardProps> = ({
     <>
       <PlanCard
         {...card}
-        title={`${describeRange(dataset, target)}${isReached ? " memorised" : ""}`}
+        title={`${describeTarget(dataset, target)}${isReached ? " memorised" : ""}`}
         detail={
           isReached
             ? "Well done!"
@@ -128,7 +137,7 @@ export const HifzTargetCard: React.FC<HifzTargetCardProps> = ({
             : isCheckDue
               ? undefined
               : {
-                  label: `${done === 0 ? "Start" : "Continue"} from verse ${getVerse(remaining[0])}`,
+                  label: `${done === 0 ? "Start" : "Continue"} from ${nextVerse}`,
                   onClick: () => navigate(`/page/${dataset.verseToPage[remaining[0]]}?plan=1`),
                 }
         }
@@ -163,15 +172,18 @@ export const HifzTargetCard: React.FC<HifzTargetCardProps> = ({
               <button
                 type="button"
                 className="btn"
-                onClick={() =>
+                onClick={() => {
+                  // A page can hold several surahs, so offer the first one with verses left
+                  const [surah] = remaining[0].split(":");
+                  const inSurah = remaining.filter((key) => key.startsWith(`${surah}:`));
                   openLog({
                     kind: "new",
                     scope: "verses",
-                    surahNumber: target.surahNumber,
-                    fromVerse: getVerse(remaining[0]),
-                    toVerse: target.toVerse,
-                  })
-                }
+                    surahNumber: Number(surah),
+                    fromVerse: getVerse(inSurah[0]),
+                    toVerse: getVerse(inSurah[inSurah.length - 1]),
+                  });
+                }}
               >
                 Some of it
               </button>

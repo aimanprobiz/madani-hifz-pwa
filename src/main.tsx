@@ -4,7 +4,6 @@ import App from "./App";
 import { allowRotation } from "./services/screenRotation";
 import "./styles/tokens.css";
 import "./styles/global.css";
-import "./styles/carbonCopyVideo1.css";
 import "./styles/videoWarmDarkStyle.css";
 import "./styles/themeIsolation.css";
 import "./styles/alQuranTopTabs.css";

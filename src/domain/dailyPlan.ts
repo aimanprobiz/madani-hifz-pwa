@@ -94,13 +94,14 @@ function readHistory(logs: DailyLogs, todayKey: string): LogHistory {
 }
 
 function listNewVerses(
+  dataset: MadaniDataset,
   { hifzTarget }: PlanSettings,
   progress: Progress,
   { newOn }: LogHistory,
   todayKey: string
 ): string[] {
   if (!hifzTarget) return [];
-  return getRangeVerses(hifzTarget).filter(
+  return getRangeVerses(dataset, hifzTarget).filter(
     (key) => newOn.get(key) === todayKey || (!newOn.has(key) && !isGraded(progress, key))
   );
 }
@@ -216,7 +217,7 @@ export function buildDailyPlan(input: PlanInput, earlier?: DailyPlan | null): Da
   const isRevised = (item: RevisionItem) =>
     item.verseKeys.every((key) => logs[todayKey]?.kinds?.[key]?.includes("revision"));
 
-  const newVerses = listNewVerses(settings, progress, history, todayKey);
+  const newVerses = listNewVerses(dataset, settings, progress, history, todayKey);
   return {
     dateKey: todayKey,
     newVerses,
@@ -238,7 +239,7 @@ export function refreshDailyPlan(input: PlanInput, saved: DailyPlan | null): Dai
   if (saved?.dateKey !== todayKey) return buildDailyPlan(input);
 
   const history = readHistory(logs, todayKey);
-  const upToDate = listNewVerses(settings, progress, history, todayKey);
+  const upToDate = listNewVerses(dataset, settings, progress, history, todayKey);
   const newVerses = upToDate.join() === saved.newVerses.join() ? saved.newVerses : upToDate;
 
   // Room left, for example because more verses were graded since

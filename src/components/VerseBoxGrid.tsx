@@ -93,11 +93,11 @@ export const VerseBoxGrid: React.FC<VerseBoxGridProps> = ({
           borderStyle: isLoggedToday ? "solid" : "dotted",
           backgroundColor:
             isLoggedToday && status === "unmemorized"
-              ? "color-mix(in srgb, var(--mastery-logged-unmem, #2563eb) 18%, var(--bg-surface))"
+              ? "color-mix(in srgb, var(--mastery-logged-unmem) 18%, var(--bg-surface))"
               : base.backgroundColor,
           borderColor:
             isLoggedToday && status === "unmemorized"
-              ? "var(--mastery-logged-unmem, #2563eb)"
+              ? "var(--mastery-logged-unmem)"
               : base.borderColor,
         }
       : {

@@ -61,17 +61,15 @@ export const App: React.FC = () => {
     document.documentElement.setAttribute("data-theme", appState.theme);
     document.documentElement.setAttribute("data-ui-variant", "al-quran");
     if (appState.theme === "dark") {
-      document.documentElement.removeAttribute("data-carbon-copy");
       document.documentElement.setAttribute("data-style-pack", "video-warm-dark");
     } else {
-      document.documentElement.removeAttribute("data-carbon-copy");
       document.documentElement.removeAttribute("data-style-pack");
     }
     const metaTheme = document.querySelector('meta[name="theme-color"]');
     if (metaTheme) {
       metaTheme.setAttribute(
         "content",
-        appState.theme === "light" ? "#f8fafc" : "#090d16"
+        appState.theme === "light" ? "#fffefa" : "#1b1a17"
       );
     }
   }, [appState.theme]);

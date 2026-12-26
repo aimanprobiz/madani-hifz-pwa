@@ -118,25 +118,25 @@
 
 .is-immersive-reader .mushaf-ayah-end[data-mastery-status="weak"] {
   border-color: var(--mastery-weak);
-  color: var(--mastery-weak);
+  color: color-mix(in srgb, var(--mastery-weak) 50%, var(--text-primary));
   background: color-mix(in srgb, var(--mastery-weak) 10%, transparent);
 }
 
 .is-immersive-reader .mushaf-ayah-end[data-mastery-status="shaky"] {
   border-color: var(--mastery-shaky);
-  color: var(--mastery-shaky);
+  color: color-mix(in srgb, var(--mastery-shaky) 50%, var(--text-primary));
   background: color-mix(in srgb, var(--mastery-shaky) 12%, transparent);
 }
 
 .is-immersive-reader .mushaf-ayah-end[data-mastery-status="new"] {
   border-color: var(--mastery-new);
-  color: var(--mastery-new);
+  color: color-mix(in srgb, var(--mastery-new) 50%, var(--text-primary));
   background: color-mix(in srgb, var(--mastery-new) 10%, transparent);
 }
 
 .is-immersive-reader .mushaf-ayah-end[data-mastery-status="solid"] {
   border-color: var(--mastery-solid);
-  color: var(--mastery-solid);
+  color: color-mix(in srgb, var(--mastery-solid) 50%, var(--text-primary));
   background: color-mix(in srgb, var(--mastery-solid) 10%, transparent);
 }
 

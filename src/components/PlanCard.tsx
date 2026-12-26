@@ -76,7 +76,7 @@ export const PlanCard: React.FC<PlanCardProps> = ({
       {progress && (
         <ProgressBar
           percent={progress.percent}
-          colorHex="var(--part)"
+          colorHex="var(--accent-primary)"
           height={7}
           ariaLabel={progress.label}
         />

@@ -1,30 +1,4 @@
-﻿/* Isolated visual tokens & surface styling inspired by video_1.mp4 (warm dark mode reference).
- * Exact RGB/hex values below are approximate visual samples inferred from the video frames;
- * existing mastery status colors (--mastery-weak, --mastery-shaky, --mastery-solid) remain intact.
- */
-[data-theme="dark"][data-style-pack="video-warm-dark"] {
-  --bg-canvas: #121210;
-  --bg-surface: #1b1a17;
-  --bg-surface-alt: #24221e;
-  --bg-pill: #2a2722;
-  --text-primary: #f2efe9;
-  --text-secondary: #b8b2a6;
-  --text-muted: #8b8579;
-  --border-subtle: #2e2b25;
-  --border-strong: #443f36;
-  --accent-primary: #e09f3e;
-  --accent-primary-text: #16120a;
-  --accent-soft: rgba(224, 159, 62, 0.16);
-
-  --mastery-unmem-bg: #1e1c18;
-  --mastery-unmem-border: #38332a;
-  --mastery-unmem-text: #9c9588;
-
-  --shadow-card: 0 2px 10px rgba(0, 0, 0, 0.42);
-  --shadow-sheet: 0 -14px 36px rgba(0, 0, 0, 0.68);
-}
-
-[data-theme="dark"][data-style-pack="video-warm-dark"] .card {
+﻿[data-theme="dark"][data-style-pack="video-warm-dark"] .card {
   border-radius: 14px;
 }
 

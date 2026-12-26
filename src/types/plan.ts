@@ -3,6 +3,8 @@ export interface HifzTarget {
   surahNumber: number;
   fromVerse: number;
   toVerse: number;
+  /** Set when the target is a whole Mushaf page, which can hold more than one surah. */
+  pageNumber: number | null;
   /** Day it was set. */
   setOn: string;
   /** Days until Today asks whether it's memorised, and again after "Not yet". 0 never asks. */

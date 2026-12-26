@@ -1,29 +1,3 @@
-/* Practice colours checked for colour-blind separation on both surfaces */
-:root {
-  --log-reading: #4a9cf0;
-  --log-new: #c2377a;
-  --log-revision: #5b3fd0;
-  --log-recited: #94a3b8;
-  --recent-week: #0b6b51;
-  --recent-month: #2aa883;
-  --recent-older: #75bfa6;
-  --map-empty: #e3e8ec;
-  /* Pink like the New hifz log colour would be too close to Weak's red */
-  --mastery-new: #2563eb;
-}
-
-[data-theme="dark"] {
-  --log-reading: #4ea0ec;
-  --log-new: #e24d8b;
-  --log-revision: #7a5ff0;
-  --log-recited: #857f74;
-  --recent-week: #8ce8cf;
-  --recent-month: #22a583;
-  --recent-older: #1f6b57;
-  --map-empty: #35312a;
-  --mastery-new: #5b9bff;
-}
-
 .is-reading { background: var(--log-reading); }
 .is-new { background: var(--log-new); }
 .is-revision { background: var(--log-revision); }
