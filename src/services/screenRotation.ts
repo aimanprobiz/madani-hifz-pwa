@@ -20,4 +20,6 @@ export function allowRotation(): void {
   request();
   // Refused while the app is hidden, so ask again when it's opened
   document.addEventListener("visibilitychange", request);
+  // Leaving full screen can drop the request
+  document.addEventListener("fullscreenchange", request);
 }
