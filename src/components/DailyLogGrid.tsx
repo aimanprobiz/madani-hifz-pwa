@@ -173,7 +173,7 @@ export const DailyLogGrid: React.FC<DailyLogGridProps> = ({
         style={{
           minHeight: compact ? "28px" : "30px",
           padding: compact ? "2px 8px" : "3px 9px",
-          fontSize: "11px",
+          fontSize: "12px",
           whiteSpace: "nowrap",
         }}
         onClick={() => onBulkSetLogged(keys, defaultTapStrength)}
@@ -186,7 +186,7 @@ export const DailyLogGrid: React.FC<DailyLogGridProps> = ({
         style={{
           minHeight: compact ? "28px" : "30px",
           padding: compact ? "2px 7px" : "3px 8px",
-          fontSize: "11px",
+          fontSize: "12px",
           whiteSpace: "nowrap",
         }}
         onClick={() => onBulkSetLogged(keys, "unmemorized")}
@@ -236,7 +236,7 @@ export const DailyLogGrid: React.FC<DailyLogGridProps> = ({
                 <div style={{ display: "inline-flex", alignItems: "center", gap: "6px", fontSize: "13px", fontWeight: 700 }}>
                   <Layers size={14} style={{ color: "var(--accent-primary)" }} />
                   <span>Page {sec.pageNumber}</span>
-                  <span style={{ fontSize: "11px", fontWeight: 500 }} className="muted">
+                  <span style={{ fontSize: "12px", fontWeight: 500 }} className="muted">
                     · Juz&apos; {sec.juzNumbers.join(", ")}
                   </span>
                 </div>
@@ -283,7 +283,7 @@ export const DailyLogGrid: React.FC<DailyLogGridProps> = ({
                       <div className="row-between" style={{ marginBottom: "8px", gap: "8px" }}>
                         <div style={{ fontSize: "12px", fontWeight: 700 }}>
                           Page {sec.pageNumber}
-                          <span style={{ fontSize: "11px", fontWeight: 500, marginLeft: "6px" }} className="muted">
+                          <span style={{ fontSize: "12px", fontWeight: 500, marginLeft: "6px" }} className="muted">
                             ({sec.verseKeys.length}v)
                           </span>
                         </div>

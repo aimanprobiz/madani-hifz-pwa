@@ -71,7 +71,7 @@ export const LoggedVersesSummary: React.FC<LoggedVersesSummaryProps> = ({
           flexWrap: "wrap",
           alignItems: "center",
           gap: "6px",
-          fontSize: "11px",
+          fontSize: "12px",
         }}
         className="muted"
       >
@@ -81,7 +81,7 @@ export const LoggedVersesSummary: React.FC<LoggedVersesSummaryProps> = ({
         </span>
         {summary.unmemorizedCount > 0 && (
           <span className="pill">
-            {summary.unmemorizedCount} Non-memorised
+            {summary.unmemorizedCount} Not graded
           </span>
         )}
         {summary.weakCount > 0 && (
@@ -151,10 +151,10 @@ export const LoggedVersesSummary: React.FC<LoggedVersesSummaryProps> = ({
                 <span style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
                   <span
                     className="pill"
-                    style={{ fontSize: "11px" }}
+                    style={{ fontSize: "12px" }}
                     title="Share of Surah logged in this session (not mastery)"
                   >
-                    {group.totalCount}v logged · {group.loggedPercent}%
+                    {group.totalCount} {group.totalCount === 1 ? "verse" : "verses"} · {group.loggedPercent}%
                   </span>
                   {isOpen ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
                 </span>
@@ -189,7 +189,7 @@ export const LoggedVersesSummary: React.FC<LoggedVersesSummaryProps> = ({
                           style={{
                             cursor: "pointer",
                             border: `1px solid ${statusAccent(r.worstStatus)}`,
-                            fontSize: "11px",
+                            fontSize: "12px",
                           }}
                           onClick={() => onInspectVerse(r.verseKeys[0])}
                           title={`Inspect ${label} (${r.count} verses)`}
@@ -215,7 +215,7 @@ export const LoggedVersesSummary: React.FC<LoggedVersesSummaryProps> = ({
                           style={{
                             cursor: "pointer",
                             border: "1px solid var(--border-subtle)",
-                            fontSize: "11px",
+                            fontSize: "12px",
                           }}
                           onClick={() => onInspectVerse(key)}
                         >
@@ -233,7 +233,7 @@ export const LoggedVersesSummary: React.FC<LoggedVersesSummaryProps> = ({
                         style={{
                           cursor: "pointer",
                           border: "1px solid var(--border-strong)",
-                          fontSize: "11px",
+                          fontSize: "12px",
                         }}
                         onClick={() => toggleAllKeys(group.surahNumber)}
                       >
@@ -247,7 +247,7 @@ export const LoggedVersesSummary: React.FC<LoggedVersesSummaryProps> = ({
                         style={{
                           cursor: "pointer",
                           border: "1px solid var(--border-strong)",
-                          fontSize: "11px",
+                          fontSize: "12px",
                         }}
                         onClick={() => toggleAllKeys(group.surahNumber)}
                       >

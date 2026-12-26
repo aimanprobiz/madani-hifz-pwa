@@ -61,7 +61,7 @@ export const MemorizationCalendar: React.FC<MemorizationCalendarProps> = ({
           <CalendarIcon size={17} style={{ color: "var(--accent-primary)" }} />
           <div>
             <div style={{ fontSize: "15px", fontWeight: 700 }}>{monthLabel}</div>
-            <div style={{ fontSize: "11px" }} className="muted">
+            <div style={{ fontSize: "12px" }} className="muted">
               Tap a day to see its log and notes
             </div>
           </div>
@@ -103,7 +103,7 @@ export const MemorizationCalendar: React.FC<MemorizationCalendarProps> = ({
         {WEEKDAYS.map((wd) => (
           <div
             key={wd}
-            style={{ textAlign: "center", fontSize: "11px", fontWeight: 700 }}
+            style={{ textAlign: "center", fontSize: "12px", fontWeight: 700 }}
             className="muted"
           >
             {wd}
@@ -203,7 +203,7 @@ export const MemorizationCalendar: React.FC<MemorizationCalendarProps> = ({
         </label>
 
         <div className="row-between">
-          <span style={{ fontSize: "11px" }} className="muted">
+          <span style={{ fontSize: "12px" }} className="muted">
             {selectedEntry?.updatedAt
               ? `Updated ${new Date(selectedEntry.updatedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`
               : "No log entry yet for this date"}

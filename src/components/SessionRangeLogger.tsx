@@ -66,7 +66,7 @@ export const SessionRangeLogger: React.FC<SessionRangeLoggerProps> = ({
       <div className="row-between" style={{ marginBottom: "10px" }}>
         <div>
           <div style={{ fontSize: "14px", fontWeight: 700 }}>Session Range Log · {dateKey}</div>
-          <div style={{ fontSize: "11px" }} className="muted">
+          <div style={{ fontSize: "12px" }} className="muted">
             Log tilawah or prep on unmemorized verses without changing mastery grades.
           </div>
         </div>
@@ -156,7 +156,7 @@ export const SessionRangeLogger: React.FC<SessionRangeLoggerProps> = ({
                     </span>
                     <span className="pill">{KIND_META[act.kind].label}</span>
                   </div>
-                  <div className="muted" style={{ fontSize: "11px" }}>
+                  <div className="muted" style={{ fontSize: "12px" }}>
                     <Sparkles size={11} style={{ verticalAlign: "-1px", marginRight: "4px" }} />
                     Mastery snapshot: {sampleMastery} · {act.verseKeys.length} verses
                   </div>

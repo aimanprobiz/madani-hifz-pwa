@@ -327,28 +327,6 @@ export const App: React.FC = () => {
     }));
   };
 
-  const handleExportJson = () => JSON.stringify(appState, null, 2);
-
-  const handleImportJson = (rawJson: string): { ok: boolean; message: string } => {
-    try {
-      const parsed = JSON.parse(rawJson) as PersistedAppState;
-      if (!parsed || typeof parsed !== "object" || !parsed.progressByVerse) {
-        return { ok: false, message: "Invalid backup JSON structure." };
-      }
-      setAppState({
-        ...createDefaultPersistedState(),
-        ...parsed,
-        dailyLogsByDate: parsed.dailyLogsByDate ?? {},
-        theme: parsed.theme === "dark" ? "dark" : "light",
-      });
-      return { ok: true, message: "Backup restored locally." };
-    } catch {
-      return { ok: false, message: "Could not parse JSON backup." };
-    }
-  };
-
-
-
   const primaryTabs = [
     {
       path: "/surahs",
@@ -450,18 +428,11 @@ export const App: React.FC = () => {
               path="/settings"
               element={
                 <SettingsPage
-                  theme={appState.theme}
-                  defaultAyatVisibility={appState.defaultAyatVisibility}
-                  arabicScriptMode={appState.arabicScriptMode}
-                  remoteSyncEndpoint={appState.remoteSyncEndpoint}
+                  state={appState}
                   onToggleTheme={handleToggleTheme}
                   onChangeAyatVisibility={handleChangeAyatVisibility}
                   onChangeArabicScriptMode={handleChangeArabicScriptMode}
-                  onUpdateRemoteEndpoint={(url) =>
-                    setAppState((prev) => ({ ...prev, remoteSyncEndpoint: url }))
-                  }
-                  onExportJson={handleExportJson}
-                  onImportJson={handleImportJson}
+                  onRestore={setAppState}
                 />
               }
             />

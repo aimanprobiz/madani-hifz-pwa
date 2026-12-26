@@ -327,7 +327,7 @@ export const VerseStatusSheet: React.FC<VerseStatusSheetProps> = ({
                 <button
                   type="button"
                   className="btn"
-                  style={{ minHeight: "32px", padding: "4px 10px", fontSize: "11px" }}
+                  style={{ minHeight: "32px", padding: "4px 10px", fontSize: "12px" }}
                   onClick={() =>
                     setActiveScript((prev) => (prev === "uthmani" ? "imlaei" : "uthmani"))
                   }
@@ -338,7 +338,7 @@ export const VerseStatusSheet: React.FC<VerseStatusSheetProps> = ({
                 <button
                   type="button"
                   className="btn"
-                  style={{ minHeight: "32px", padding: "4px 10px", fontSize: "11px" }}
+                  style={{ minHeight: "32px", padding: "4px 10px", fontSize: "12px" }}
                   onClick={() => setIsRevealed(false)}
                 >
                   <EyeOff size={13} />
@@ -435,7 +435,7 @@ export const VerseStatusSheet: React.FC<VerseStatusSheetProps> = ({
             onClick={handleMarkUnmemorized}
           >
             <RotateCcw size={14} />
-            <span>Mark Unmemorized</span>
+            <span>Clear grade</span>
           </button>
 
           {lastGraded?.advancedTo === activeKey ? (
