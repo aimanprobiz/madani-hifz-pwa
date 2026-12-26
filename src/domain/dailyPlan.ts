@@ -3,22 +3,20 @@ import type { VerseProgressRecord } from "../types/memorization";
 import type { DailyPlan, PlanSettings, RevisionItem, RevisionReason } from "../types/plan";
 import type { MadaniDataset } from "../types/quran";
 import { VERSE_LINES } from "../data/verseLines";
-import { parseDateKey, toLocalDateKey } from "./dailyLogRollup";
+import { toLocalDateKey } from "./dailyLogRollup";
+import { daysBetween, describeRange, getRangeVerses, parseHifzTarget } from "./hifzTarget";
 import { countPages, getVersesOfKind } from "./practiceLog";
 
 type Progress = Record<string, VerseProgressRecord>;
 type DailyLogs = Record<string, DailyLogEntry>;
 
-export const MAX_NEW_LINES = 60;
 export const MAX_REVISION_PAGES = 60;
 export const MAX_READING_PAGES = 604;
 
 export const DEFAULT_PLAN_SETTINGS: PlanSettings = {
-  newLines: 5,
+  hifzTarget: null,
   revisionPages: 2,
   readingPages: 0,
-  surahNumber: null,
-  direction: "forward",
 };
 
 /** Days until verses at each level are due again. */
@@ -41,19 +39,17 @@ export function parsePlanSettings(value: unknown): PlanSettings {
   const whole = (n: unknown, max: number, fallback: number) =>
     typeof n === "number" && Number.isInteger(n) && n >= 0 && n <= max ? n : fallback;
   return {
-    newLines: whole(saved.newLines, MAX_NEW_LINES, DEFAULT_PLAN_SETTINGS.newLines),
+    hifzTarget: parseHifzTarget(saved.hifzTarget),
     revisionPages: whole(
       saved.revisionPages,
       MAX_REVISION_PAGES,
       DEFAULT_PLAN_SETTINGS.revisionPages
     ),
     readingPages: whole(saved.readingPages, MAX_READING_PAGES, DEFAULT_PLAN_SETTINGS.readingPages),
-    surahNumber: whole(saved.surahNumber, 114, 0) || null,
-    direction: saved.direction === "backward" ? "backward" : "forward",
   };
 }
 
-export function getLineSpan(verseKey: string): { first: number; last: number } {
+function getLineSpan(verseKey: string): { first: number; last: number } {
   const [surah, verse] = verseKey.split(":").map(Number);
   const code = VERSE_LINES[surah - 1].slice((verse - 1) * 2, verse * 2);
   return { first: parseInt(code[0], 16), last: parseInt(code[1], 16) };
@@ -69,12 +65,6 @@ export function countLines(dataset: MadaniDataset, verseKeys: Iterable<string>):
     }
   }
   return lines.size;
-}
-
-function daysBetween(fromKey: string, toKey: string): number {
-  return Math.round(
-    (parseDateKey(toKey).getTime() - parseDateKey(fromKey).getTime()) / 86_400_000
-  );
 }
 
 const isGraded = (progress: Progress, key: string) =>
@@ -103,66 +93,16 @@ function readHistory(logs: DailyLogs, todayKey: string): LogHistory {
   return { newOn, practisedOn };
 }
 
-function chooseNewVerses(
-  dataset: MadaniDataset,
+function listNewVerses(
+  { hifzTarget }: PlanSettings,
   progress: Progress,
   { newOn }: LogHistory,
-  settings: PlanSettings,
-  fromEarlierToday: Set<string>
+  todayKey: string
 ): string[] {
-  if (settings.newLines === 0) return [];
-  const learned = (key: string) =>
-    !fromEarlierToday.has(key) && (newOn.has(key) || isGraded(progress, key));
-
-  // Carry on after the latest new hifz
-  let latest: { day: string; surah: number; verse: number } | null = null;
-  for (const [key, day] of newOn) {
-    if (fromEarlierToday.has(key)) continue;
-    const [surah, verse] = key.split(":").map(Number);
-    if (!latest || day > latest.day || (day === latest.day && surah === latest.surah && verse > latest.verse)) {
-      latest = { day, surah, verse };
-    }
-  }
-
-  // Without any, pick the partly memorised surah that was graded last
-  let startSurah = settings.surahNumber ?? latest?.surah;
-  if (!startSurah) {
-    let gradedAt = "";
-    for (const surah of dataset.surahs) {
-      const keys = Array.from({ length: surah.verseCount }, (_, i) => `${surah.number}:${i + 1}`);
-      const graded = keys.filter((key) => isGraded(progress, key));
-      if (graded.length === 0 || graded.length === keys.length) continue;
-      const last = graded.reduce((max, key) => {
-        const at = progress[key].lastReviewedAt ?? "";
-        return at > max ? at : max;
-      }, "0");
-      if (last > gradedAt) {
-        gradedAt = last;
-        startSurah = surah.number;
-      }
-    }
-  }
-  const step = settings.direction === "forward" ? 1 : -1;
-  startSurah ??= step === 1 ? 1 : 114;
-  const startVerse = latest?.surah === startSurah ? latest.verse + 1 : 1;
-
-  const chosen: string[] = [];
-  // The 115th round returns to verses skipped before the starting point
-  for (let i = 0; i <= 114; i += 1) {
-    const number = ((startSurah - 1 + step * i + 114 * 2) % 114) + 1;
-    const verseCount = dataset.surahs[number - 1].verseCount;
-    for (let verse = i === 0 ? startVerse : 1; verse <= verseCount; verse += 1) {
-      const key = `${number}:${verse}`;
-      if (learned(key) || chosen.includes(key)) continue;
-      const before = countLines(dataset, chosen);
-      const after = countLines(dataset, [...chosen, key]);
-      // Whole verses only, so stop wherever lands closest to the daily amount
-      if (chosen.length > 0 && after - settings.newLines > settings.newLines - before) return chosen;
-      chosen.push(key);
-      if (after >= settings.newLines) return chosen;
-    }
-  }
-  return chosen;
+  if (!hifzTarget) return [];
+  return getRangeVerses(hifzTarget).filter(
+    (key) => newOn.get(key) === todayKey || (!newOn.has(key) && !isGraded(progress, key))
+  );
 }
 
 interface Urgency {
@@ -276,13 +216,7 @@ export function buildDailyPlan(input: PlanInput, earlier?: DailyPlan | null): Da
   const isRevised = (item: RevisionItem) =>
     item.verseKeys.every((key) => logs[todayKey]?.kinds?.[key]?.includes("revision"));
 
-  const newVerses = chooseNewVerses(
-    dataset,
-    progress,
-    history,
-    settings,
-    new Set(today?.newVerses.filter((key) => history.newOn.get(key) === todayKey))
-  );
+  const newVerses = listNewVerses(settings, progress, history, todayKey);
   return {
     dateKey: todayKey,
     newVerses,
@@ -304,13 +238,8 @@ export function refreshDailyPlan(input: PlanInput, saved: DailyPlan | null): Dai
   if (saved?.dateKey !== todayKey) return buildDailyPlan(input);
 
   const history = readHistory(logs, todayKey);
-  // Graded without logging any of it: these lines were already known
-  const alreadyKnown =
-    saved.newVerses.length > 0 &&
-    saved.newVerses.every((key) => isGraded(progress, key) && !history.newOn.has(key));
-  const newVerses = alreadyKnown
-    ? chooseNewVerses(dataset, progress, history, settings, new Set())
-    : saved.newVerses;
+  const upToDate = listNewVerses(settings, progress, history, todayKey);
+  const newVerses = upToDate.join() === saved.newVerses.join() ? saved.newVerses : upToDate;
 
   // Room left, for example because more verses were graded since
   let { revision, dueCount } = saved;
@@ -332,8 +261,6 @@ export function refreshDailyPlan(input: PlanInput, saved: DailyPlan | null): Dai
 }
 
 export interface PlanProgress {
-  newLinesDone: number;
-  newLinesTotal: number;
   revisionPagesDone: number;
   readingPages: number;
 }
@@ -352,8 +279,6 @@ export function computePlanProgress(
   }
   revisionPagesDone += countPages(dataset, revised);
   return {
-    newLinesDone: countLines(dataset, getVersesOfKind(entry, "new")),
-    newLinesTotal: countLines(dataset, plan.newVerses),
     revisionPagesDone,
     readingPages: countPages(dataset, getVersesOfKind(entry, "reading")),
   };
@@ -404,10 +329,8 @@ export interface PlanItem {
 }
 
 export function listPlanItems(dataset: MadaniDataset, plan: DailyPlan): PlanItem[] {
-  const describe = ({ surahNumber, firstVerse, lastVerse }: PlanPassage) => {
-    const name = dataset.surahs[surahNumber - 1].nameTransliterated;
-    return `${name} ${firstVerse}${lastVerse > firstVerse ? `–${lastVerse}` : ""}`;
-  };
+  const describe = ({ surahNumber, firstVerse, lastVerse }: PlanPassage) =>
+    describeRange(dataset, { surahNumber, fromVerse: firstVerse, toVerse: lastVerse });
   const toItem = (
     kind: PlanItem["kind"],
     pageNumber: number,

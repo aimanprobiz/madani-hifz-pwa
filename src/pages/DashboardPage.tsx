@@ -81,6 +81,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
         dataset={dataset}
         plan={plan}
         settings={planSettings}
+        progressByVerse={progressByVerse}
         todayEntry={dailyLogsByDate[todayKey]}
         streakDays={streakMetrics.currentStreakDays}
         onSaveSettings={onSavePlanSettings}

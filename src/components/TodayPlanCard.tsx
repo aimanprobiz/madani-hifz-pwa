@@ -4,16 +4,13 @@ import { Bookmark, Check, ChevronRight, Flame, Plus, SlidersHorizontal } from "l
 import type { DailyLogEntry } from "../types/dailyLog";
 import type { DailyPlan, PlanSettings, RevisionItem, RevisionReason } from "../types/plan";
 import type { MadaniDataset } from "../types/quran";
-import {
-  computePlanProgress,
-  getLineSpan,
-  listPlanItems,
-  type PlanItem,
-} from "../domain/dailyPlan";
-import { parseDateKey } from "../domain/dailyLogRollup";
+import type { VerseProgressRecord } from "../types/memorization";
+import { computePlanProgress, listPlanItems, type PlanItem } from "../domain/dailyPlan";
+import { daysBetween } from "../domain/hifzTarget";
 import { formatOneDecimal } from "../domain/pageMastery";
 import { readLastPage } from "../hooks/useLastPage";
 import { usePracticeLog } from "../hooks/usePracticeLog";
+import { HifzTargetPart } from "./HifzTargetPart";
 import { PlanSettingsSheet } from "./PlanSettingsSheet";
 import { ProgressBar } from "./ProgressBar";
 
@@ -21,6 +18,7 @@ interface TodayPlanCardProps {
   dataset: MadaniDataset;
   plan: DailyPlan;
   settings: PlanSettings;
+  progressByVerse: Record<string, VerseProgressRecord>;
   todayEntry: DailyLogEntry | undefined;
   streakDays: number;
   onSaveSettings: (settings: PlanSettings) => void;
@@ -36,9 +34,7 @@ const REASONS: Record<RevisionReason, string> = {
 
 function describeLastPractised(item: RevisionItem, todayKey: string): string {
   if (!item.lastPractised) return "not practised yet";
-  const days = Math.round(
-    (parseDateKey(todayKey).getTime() - parseDateKey(item.lastPractised).getTime()) / 86_400_000
-  );
+  const days = daysBetween(item.lastPractised, todayKey);
   if (days <= 0) return "graded today";
   return days === 1 ? "yesterday" : `${days} days ago`;
 }
@@ -47,6 +43,7 @@ export const TodayPlanCard: React.FC<TodayPlanCardProps> = ({
   dataset,
   plan,
   settings,
+  progressByVerse,
   todayEntry,
   streakDays,
   onSaveSettings,
@@ -58,10 +55,9 @@ export const TodayPlanCard: React.FC<TodayPlanCardProps> = ({
   const progress = computePlanProgress(dataset, plan, todayEntry);
   const items = listPlanItems(dataset, plan);
 
-  const newDone = progress.newLinesDone >= progress.newLinesTotal;
   const revisionDone = progress.revisionPagesDone >= plan.revision.length - 0.01;
   const readingDone = progress.readingPages >= settings.readingPages - 0.01;
-  const hasPlan = plan.newVerses.length + plan.revision.length + settings.readingPages > 0;
+  const hasDailyAmounts = plan.revision.length + settings.readingPages > 0;
   const waiting = plan.dueCount - plan.revision.length;
 
   // Until there's a bookmark, offer the last page opened
@@ -120,40 +116,21 @@ export const TodayPlanCard: React.FC<TodayPlanCardProps> = ({
         )}
       </div>
 
-      {hasPlan && newDone && revisionDone && readingDone && (
+      {hasDailyAmounts && revisionDone && readingDone && (
         <p className="plan-finished" role="status">
-          <Check size={17} strokeWidth={3} aria-hidden="true" /> Today&apos;s plan is done, well done!
+          <Check size={17} strokeWidth={3} aria-hidden="true" /> You reached today&apos;s amounts, well done!
         </p>
       )}
 
-      {plan.newVerses.length > 0 && (
-        <div className="plan-part">
-          <div className="plan-section">
-            <h3>New hifz</h3>
-            <span className="muted">
-              {progress.newLinesDone} of {progress.newLinesTotal}{" "}
-              {progress.newLinesTotal === 1 ? "line" : "lines"}
-            </span>
-          </div>
-          <ProgressBar
-            percent={(progress.newLinesDone / progress.newLinesTotal) * 100}
-            colorHex="var(--log-new)"
-            ariaLabel="New lines memorised today"
-          />
-          <ul className="plan-list">
-            {items
-              .filter((item) => item.kind === "new")
-              .map((item) => {
-                const { first } = getLineSpan(item.verseKeys[0]);
-                const { last } = getLineSpan(item.verseKeys[item.verseKeys.length - 1]);
-                return renderItem(
-                  item,
-                  first === last ? `line ${first}` : `lines ${first}–${last}`
-                );
-              })}
-          </ul>
-        </div>
-      )}
+      <HifzTargetPart
+        dataset={dataset}
+        progressByVerse={progressByVerse}
+        target={settings.hifzTarget}
+        todayKey={plan.dateKey}
+        items={items.filter((item) => item.kind === "new")}
+        renderItem={renderItem}
+        onSave={(hifzTarget) => onSaveSettings({ ...settings, hifzTarget })}
+      />
 
       {settings.revisionPages > 0 && (
         <div className="plan-part">
@@ -259,7 +236,6 @@ export const TodayPlanCard: React.FC<TodayPlanCardProps> = ({
 
       {isEditing && (
         <PlanSettingsSheet
-          dataset={dataset}
           settings={settings}
           onSave={(next) => {
             onSaveSettings(next);

@@ -48,7 +48,10 @@ export const LogSheet: React.FC<LogSheetProps> = ({
   );
   const surah = dataset.surahs.find((s) => s.number === surahNumber) ?? dataset.surahs[0];
   // Kept as text so a number box can be empty while someone is typing
-  const [verses, setVerses] = useState({ from: "1", to: String(surah.verseCount) });
+  const [verses, setVerses] = useState({
+    from: String(preset.fromVerse ?? 1),
+    to: String(preset.toVerse ?? surah.verseCount),
+  });
   const [pages, setPages] = useState(() => {
     const page = String(preset.pageNumber ?? surah.startPage);
     return { from: page, to: page };

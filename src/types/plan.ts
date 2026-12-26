@@ -1,14 +1,21 @@
+/** The verses someone has chosen to memorise next. */
+export interface HifzTarget {
+  surahNumber: number;
+  fromVerse: number;
+  toVerse: number;
+  /** Day it was set. */
+  setOn: string;
+  /** Days until Today asks whether it's memorised, and again after "Not yet". 0 never asks. */
+  checkAfterDays: number;
+  checkOn: string | null;
+}
+
 export interface PlanSettings {
-  /** New Mushaf lines to memorise each day. 0 turns new hifz off. */
-  newLines: number;
+  hifzTarget: HifzTarget | null;
   /** Pages to revise each day. 0 turns revision off. */
   revisionPages: number;
   /** Pages to read each day. 0 means reading without a target. */
   readingPages: number;
-  /** Where new hifz happens. Null carries on from the latest new hifz. */
-  surahNumber: number | null;
-  /** Which surah comes after a finished one. */
-  direction: "forward" | "backward";
 }
 
 /** "new" is hifz from the last week; "ungraded" is older hifz that never got a grade. */
@@ -25,6 +32,7 @@ export interface RevisionItem {
 /** Fixed for the day, so it doesn't shift while verses are being logged and graded. */
 export interface DailyPlan {
   dateKey: string;
+  /** Verses of the hifz target that weren't memorised before today. */
   newVerses: string[];
   revision: RevisionItem[];
   /** All pages that were due, including those that didn't fit in the daily amount. */

@@ -4,8 +4,11 @@ import type { GradedMasteryLevel } from "../types/memorization";
 import type { LogScope } from "../domain/practiceLog";
 
 export interface LogPreset {
+  kind?: LogKind;
   scope?: LogScope;
   surahNumber?: number;
+  fromVerse?: number;
+  toVerse?: number;
   pageNumber?: number;
   juzNumber?: number;
   dateKey?: string;

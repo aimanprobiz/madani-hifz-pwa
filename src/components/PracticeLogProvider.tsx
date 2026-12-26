@@ -191,6 +191,7 @@ export const PracticeLogProvider: React.FC<PracticeLogProviderProps> = ({
       },
       openLog: (next = {}) => {
         setChange(null);
+        if (next.kind) setKindState(next.kind);
         setSheet({ preset: next, screenKey });
       },
     };

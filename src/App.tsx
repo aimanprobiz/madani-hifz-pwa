@@ -219,16 +219,20 @@ export const App: React.FC = () => {
     setAppState((prev) => ({
       ...prev,
       planSettings,
-      todayPlan: buildDailyPlan(
-        {
-          dataset,
-          progress: prev.progressByVerse,
-          logs: prev.dailyLogsByDate,
-          settings: planSettings,
-          todayKey: toLocalDateKey(),
-        },
-        prev.todayPlan
-      ),
+      // Other changes leave today's revision as it is
+      todayPlan:
+        planSettings.revisionPages === prev.planSettings.revisionPages
+          ? prev.todayPlan
+          : buildDailyPlan(
+              {
+                dataset,
+                progress: prev.progressByVerse,
+                logs: prev.dailyLogsByDate,
+                settings: planSettings,
+                todayKey: toLocalDateKey(),
+              },
+              prev.todayPlan
+            ),
     }));
   };
 
