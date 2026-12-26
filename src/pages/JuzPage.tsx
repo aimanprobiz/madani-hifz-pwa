@@ -1,6 +1,6 @@
 ﻿import React, { useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { Check, CheckCheck, Layers, RotateCcw } from "lucide-react";
+import { CheckCheck, Layers, RotateCcw } from "lucide-react";
 import type { MadaniDataset } from "../types/quran";
 import type {
   ArabicScriptMode,
@@ -16,11 +16,19 @@ import {
   getAdjacentVerseKey,
   getNextKeyInList,
 } from "../domain/verseNavigation";
+import {
+  filterByNumber,
+  isNumberSearch,
+  matchesSurahName,
+  normalizeSearch,
+} from "../domain/listSearch";
 import { useSwipeBack } from "../hooks/useSwipeBack";
 import { useRecordLastPage } from "../hooks/useLastPage";
 import { useTodayKey } from "../hooks/useTodayKey";
 import { DetailHeroHeader } from "../components/DetailHeroHeader";
 import { BackToTopButton } from "../components/BackToTopButton";
+import { ListSearch } from "../components/ListSearch";
+import { ProgressListRow } from "../components/ProgressListRow";
 import { ProgressBar } from "../components/ProgressBar";
 import { VerseBoxGrid } from "../components/VerseBoxGrid";
 import { VerseStatusSheet } from "../components/VerseStatusSheet";
@@ -55,6 +63,7 @@ export const JuzPage: React.FC<JuzPageProps> = ({
   const activeJuzNumber = selectedJuzParam ? Number(selectedJuzParam) : null;
   const quickLogMode = searchParams.get("log") === "1";
   const [focusedPageNumber, setFocusedPageNumber] = useState<number | null>(null);
+  const [search, setSearch] = useState("");
   const [openSectionPage, setOpenSectionPage] = useState<number | null>(null);
 
   const loggedTodaySet = useMemo(
@@ -81,6 +90,27 @@ export const JuzPage: React.FC<JuzPageProps> = ({
       return { juz, pagesInJuz, keys, agg };
     });
   }, [dataset.juzList, dataset.pages, progressByVerse]);
+
+  const visibleJuzCards = useMemo(() => {
+    const query = normalizeSearch(search).replace(/^juz(?=\d)/, "");
+    if (!query) return juzCards.map((card) => ({ ...card, foundSurahs: "" }));
+    if (isNumberSearch(query)) {
+      return filterByNumber(juzCards, query, (c) => c.juz.juzNumber).map((card) => ({
+        ...card,
+        foundSurahs: "",
+      }));
+    }
+    const surahs = dataset.surahs.filter((surah) => matchesSurahName(surah, query));
+    return juzCards
+      .map((card) => ({
+        ...card,
+        foundSurahs: surahs
+          .filter((surah) => surah.juzNumbers.includes(card.juz.juzNumber))
+          .map((surah) => surah.nameTransliterated)
+          .join(", "),
+      }))
+      .filter((card) => card.foundSurahs);
+  }, [juzCards, dataset.surahs, search]);
 
   const activeJuzEntry = useMemo(
     () => juzCards.find((entry) => entry.juz.juzNumber === activeJuzNumber) ?? null,
@@ -315,80 +345,27 @@ export const JuzPage: React.FC<JuzPageProps> = ({
   }
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
-      {juzCards.map(({ juz, pagesInJuz, agg }) => {
-        const hasProgress = agg.memorizedCount > 0;
-        const isComplete = agg.completionPercent === 100;
-        const ringPct = hasProgress ? Math.max(8, agg.completionPercent) : 0;
-        const ringColor = hasProgress ? agg.colorHex : "var(--aq-ring-track, var(--border-strong))";
-
-        return (
-          <button
-            key={juz.juzNumber}
-            type="button"
-            className="surah-row-card"
-            onClick={() => openFullScreenJuz(juz.juzNumber)}
-          >
-            <div className="surah-row-top">
-              <div className="surah-row-left">
-                <span
-                  className={`surah-ring-badge ${hasProgress ? "" : "is-muted"}`}
-                  style={
-                    {
-                      "--ring-pct": ringPct,
-                      "--ring-color": ringColor,
-                    } as React.CSSProperties
-                  }
-                >
-                  <span className="surah-ring-number">{juz.juzNumber}</span>
-                  {isComplete && (
-                    <span className="surah-ring-check" aria-hidden="true">
-                      <Check size={10} strokeWidth={3} />
-                    </span>
-                  )}
-                </span>
-
-                <div>
-                  <div className="surah-row-title">Juz&apos; {juz.juzNumber}</div>
-                  <div className="surah-row-meta">
-                    {juz.surahRangeLabel} · Pages {juz.startPage}–{juz.endPage} ({pagesInJuz.length} pages) ·{" "}
-                    {juz.totalVerses} verses
-                  </div>
-                </div>
-              </div>
-
-              <div className="surah-row-right">
-                <span className="surah-row-arabic" lang="ar" dir="rtl">
-                  جزء {juz.juzNumber}
-                </span>
-                <span
-                  className="surah-row-pct"
-                  style={{ color: hasProgress ? agg.colorHex : "var(--text-muted)" }}
-                >
-                  {agg.completionPercent}%
-                </span>
-              </div>
-            </div>
-
-            <div
-              className="surah-row-track"
-              role="progressbar"
-              aria-label={`Juz ${juz.juzNumber} mastery progress`}
-              aria-valuenow={agg.completionPercent}
-              aria-valuemin={0}
-              aria-valuemax={100}
-            >
-              <div
-                className="surah-row-fill"
-                style={{
-                  width: `${agg.completionPercent}%`,
-                  backgroundColor: hasProgress ? agg.colorHex : "transparent",
-                }}
-              />
-            </div>
-          </button>
-        );
-      })}
+    <div className="progress-list">
+      <ListSearch
+        value={search}
+        placeholder="Juz' number, surah or page"
+        resultCount={visibleJuzCards.length}
+        onChange={setSearch}
+      />
+      {visibleJuzCards.map(({ juz, agg, foundSurahs }) => (
+        <ProgressListRow
+          key={juz.juzNumber}
+          number={juz.juzNumber}
+          title={`Juz' ${juz.juzNumber}`}
+          meta={
+            foundSurahs
+              ? `Includes ${foundSurahs}`
+              : `${juz.surahRangeLabel.replace(/ \d+:\d+/g, "").replace(/ –$/, "")} · Page ${juz.startPage}`
+          }
+          agg={agg}
+          onClick={() => openFullScreenJuz(juz.juzNumber)}
+        />
+      ))}
     </div>
   );
 };

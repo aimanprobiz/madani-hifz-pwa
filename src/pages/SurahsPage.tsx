@@ -1,9 +1,16 @@
-import React, { useMemo } from "react";
+import React, { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Check } from "lucide-react";
 import type { MadaniDataset } from "../types/quran";
 import type { VerseProgressRecord } from "../types/memorization";
 import { computeMasteryAggregate } from "../domain/masteryRollup";
+import {
+  filterByNumber,
+  isNumberSearch,
+  matchesSurahName,
+  normalizeSearch,
+} from "../domain/listSearch";
+import { ListSearch } from "../components/ListSearch";
+import { ProgressListRow } from "../components/ProgressListRow";
 
 interface SurahsPageProps {
   dataset: MadaniDataset;
@@ -12,6 +19,7 @@ interface SurahsPageProps {
 
 export const SurahsPage: React.FC<SurahsPageProps> = ({ dataset, progressByVerse }) => {
   const navigate = useNavigate();
+  const [search, setSearch] = useState("");
 
   const surahItems = useMemo(() => {
     return dataset.surahs.map((surah) => {
@@ -21,81 +29,32 @@ export const SurahsPage: React.FC<SurahsPageProps> = ({ dataset, progressByVerse
     });
   }, [dataset.surahs, progressByVerse]);
 
+  const visibleItems = useMemo(() => {
+    const query = normalizeSearch(search);
+    if (!query) return surahItems;
+    if (isNumberSearch(query)) return filterByNumber(surahItems, query, (i) => i.surah.number);
+    return surahItems.filter(({ surah }) => matchesSurahName(surah, query));
+  }, [surahItems, search]);
+
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
-      {surahItems.map(({ surah, agg }) => {
-        const hasProgress = agg.memorizedCount > 0;
-        const isComplete = agg.completionPercent === 100;
-        const ringPct = hasProgress ? Math.max(8, agg.completionPercent) : 0;
-        const ringColor = hasProgress ? agg.colorHex : "var(--aq-ring-track, var(--border-strong))";
-
-        return (
-          <button
-            key={surah.number}
-            type="button"
-            className="surah-row-card"
-            onClick={() => navigate(`/surah/${surah.number}`)}
-          >
-            <div className="surah-row-top">
-              <div className="surah-row-left">
-                <span
-                  className={`surah-ring-badge ${hasProgress ? "" : "is-muted"}`}
-                  style={
-                    {
-                      "--ring-pct": ringPct,
-                      "--ring-color": ringColor,
-                    } as React.CSSProperties
-                  }
-                >
-                  <span className="surah-ring-number">{surah.number}</span>
-                  {isComplete && (
-                    <span className="surah-ring-check" aria-hidden="true">
-                      <Check size={10} strokeWidth={3} />
-                    </span>
-                  )}
-                </span>
-
-                <div>
-                  <div className="surah-row-title">{surah.nameTransliterated}</div>
-                  <div className="surah-row-meta">
-                    {surah.revelationType} · {surah.verseCount} verses · Page {surah.startPage} · Juz&apos;{" "}
-                    {surah.juzNumbers.join(", ")}
-                  </div>
-                </div>
-              </div>
-
-              <div className="surah-row-right">
-                <span className="surah-row-arabic" lang="ar" dir="rtl">
-                  {surah.nameArabic}
-                </span>
-                <span
-                  className="surah-row-pct"
-                  style={{ color: hasProgress ? agg.colorHex : "var(--text-muted)" }}
-                >
-                  {agg.completionPercent}%
-                </span>
-              </div>
-            </div>
-
-            <div
-              className="surah-row-track"
-              role="progressbar"
-              aria-label={`${surah.nameTransliterated} mastery progress`}
-              aria-valuenow={agg.completionPercent}
-              aria-valuemin={0}
-              aria-valuemax={100}
-            >
-              <div
-                className="surah-row-fill"
-                style={{
-                  width: `${agg.completionPercent}%`,
-                  backgroundColor: hasProgress ? agg.colorHex : "transparent",
-                }}
-              />
-            </div>
-          </button>
-        );
-      })}
+    <div className="progress-list">
+      <ListSearch
+        value={search}
+        placeholder="Surah name, number or page"
+        resultCount={visibleItems.length}
+        onChange={setSearch}
+      />
+      {visibleItems.map(({ surah, agg }) => (
+        <ProgressListRow
+          key={surah.number}
+          number={surah.number}
+          title={surah.nameTransliterated}
+          meta={`${surah.verseCount} verses · Page ${surah.startPage}`}
+          arabicLabel={surah.nameArabic}
+          agg={agg}
+          onClick={() => navigate(`/surah/${surah.number}`)}
+        />
+      ))}
     </div>
   );
 };
