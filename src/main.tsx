@@ -1,6 +1,7 @@
 ﻿import React from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App";
+import { allowRotation } from "./services/screenRotation";
 import "./styles/tokens.css";
 import "./styles/global.css";
 import "./styles/carbonCopyVideo1.css";
@@ -26,6 +27,8 @@ if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch((err) => console.warn("[PWA] Service worker registration failed:", err));
   });
 }
+
+allowRotation();
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
