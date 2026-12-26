@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useState } from "react";
+import React, { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { Bookmark } from "lucide-react";
 import type { MadaniDataset } from "../types/quran";
@@ -66,6 +66,13 @@ export const MushafPageView: React.FC<MushafPageViewProps> = ({
   const parsedPage = Math.min(604, Math.max(1, Number(pageNumber) || 1));
   const pageData = dataset.pages[parsedPage - 1] ?? dataset.pages[0];
   useRecordLastPage(pageData.pageNumber);
+
+  // Sideways, the page scrolls, so each new page has to start from its first line
+  const readerRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    readerRef.current?.scrollTo(0, 0);
+  }, [pageData.pageNumber]);
+
   const pageVerseKeys = useMemo(() => pageData.verses.map((v) => v.verseKey), [pageData.verses]);
 
   const loggedOnPage = pageVerseKeys.filter((k) => loggedToday.has(k)).length;
@@ -165,6 +172,7 @@ export const MushafPageView: React.FC<MushafPageViewProps> = ({
 
   return (
     <div
+      ref={readerRef}
       className="is-immersive-reader is-fullscreen-reader"
       onTouchStart={(e) => {
         swipeBackHandlers.onTouchStart(e);
@@ -200,7 +208,7 @@ export const MushafPageView: React.FC<MushafPageViewProps> = ({
       </div>
 
       {quickLogMode ? (
-        <div className="reader-log-bar" data-no-page-swipe="true">
+        <div className="reader-log-bar is-picking" data-no-page-swipe="true">
           <LogKindPicker compact />
           <button type="button" className="btn btn-primary" onClick={toggleQuickLogMode}>
             {loggedOnPage > 0 ? `Done (${loggedOnPage})` : "Done"}

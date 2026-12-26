@@ -1,4 +1,4 @@
-﻿const CACHE_NAME = "madani-hifz-v3";
+﻿const CACHE_NAME = "madani-hifz-v4";
 const CORE_ASSETS = [
   "/",
   "/manifest.webmanifest",

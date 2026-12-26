@@ -137,3 +137,43 @@
   background: linear-gradient(var(--band-line), var(--band-line)) bottom / 100% 2px no-repeat,
     var(--band);
 }
+
+/* Phone held sideways: the page fills the width with big text and scrolls.
+ * Only the bar for picking verses stays in place, to leave the most room for reading.
+ * The query matches SCROLLING_PAGE_QUERY in MushafLinePage. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .is-immersive-reader.is-fullscreen-reader {
+    --side-left: max(10px, env(safe-area-inset-left, 0px));
+    --side-right: max(10px, env(safe-area-inset-right, 0px));
+    max-width: none;
+    overflow: hidden auto;
+  }
+
+  .is-fullscreen-reader .reader-bar {
+    position: static;
+    padding-left: var(--side-left);
+    padding-right: var(--side-right);
+  }
+
+  .is-fullscreen-reader .reader-canvas {
+    flex: 1 0 auto;
+    padding: 6px var(--side-right) 10px var(--side-left);
+    overflow: visible;
+  }
+
+  .is-fullscreen-reader .mushaf-page-frame,
+  .is-fullscreen-reader .mushaf-lines-container {
+    flex: 1 0 auto;
+    overflow: visible;
+  }
+
+  .is-fullscreen-reader .reader-log-bar {
+    padding-left: calc(var(--side-left) + 4px);
+    padding-right: calc(var(--side-right) + 4px);
+  }
+
+  .is-fullscreen-reader .reader-plan-bar,
+  .is-fullscreen-reader .reader-log-bar:not(.is-picking) {
+    position: static;
+  }
+}

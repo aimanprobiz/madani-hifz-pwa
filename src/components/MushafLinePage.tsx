@@ -30,6 +30,9 @@ const PROBE_FONT_PX = 20;
 const MIN_WORD_GAP = 0.12;
 const MAX_FONT_PX = 40;
 const MAX_DECORATED_FONT_PX = 30;
+// A phone held sideways: the page fills the width and scrolls. Matches readerAmbientControls.css
+const SCROLLING_PAGE_QUERY = "(orientation: landscape) and (max-height: 500px)";
+const MAX_SCROLLING_FONT_PX = 64;
 // Size every page aims for, as a share of the line width (about 24px on a phone)
 const TARGET_FONT_RATIO = 0.065;
 // Long lines are narrowed first (letters keep their height), then shrunk a little
@@ -130,7 +133,11 @@ export const MushafLinePage: React.FC<MushafLinePageProps> = ({
     const container = linesContainerRef.current;
     if (!container || !payload || loading) return;
 
+    const scroller = container.closest(".is-fullscreen-reader");
+
     const fitLines = () => {
+      // Measuring makes the page short for a moment, which would lose the place in it
+      const scrollTop = scroller?.scrollTop ?? 0;
       const lines = Array.from(
         container.querySelectorAll<HTMLElement>(".mushaf-word-line")
       );
@@ -155,14 +162,19 @@ export const MushafLinePage: React.FC<MushafLinePageProps> = ({
         }
         return naturalWidth > 0
           ? (PROBE_FONT_PX * (availableWidth - 1)) / naturalWidth
-          : MAX_FONT_PX;
+          : MAX_SCROLLING_FONT_PX;
       });
 
+      const isScrolling = immersive && window.matchMedia(SCROLLING_PAGE_QUERY).matches;
       const height = container.clientHeight;
-      const heightCap =
-        immersive && height > 0
-          ? (height / Math.max(1, payload.rows.length)) * 0.56
-          : MAX_FONT_PX;
+      const maxSize = isScrolling
+        ? MAX_SCROLLING_FONT_PX
+        : Math.min(
+            pageNumber <= 2 ? MAX_DECORATED_FONT_PX : MAX_FONT_PX,
+            immersive && height > 0
+              ? (height / Math.max(1, payload.rows.length)) * 0.56
+              : MAX_FONT_PX
+          );
       const longestLineSize = Math.min(...fittingSizes);
       const pageSize = Math.min(
         Math.max(
@@ -172,8 +184,7 @@ export const MushafLinePage: React.FC<MushafLinePageProps> = ({
             longestLineSize / (MIN_LINE_NARROWING * MIN_LINE_SHRINK)
           )
         ),
-        heightCap,
-        pageNumber <= 2 ? MAX_DECORATED_FONT_PX : MAX_FONT_PX
+        maxSize
       );
 
       container.style.setProperty("--mushaf-font-size", `${pageSize.toFixed(2)}px`);
@@ -183,6 +194,7 @@ export const MushafLinePage: React.FC<MushafLinePageProps> = ({
         line.style.setProperty("--mushaf-font-size", `${lineSize.toFixed(2)}px`);
         line.style.setProperty("--line-scale", (fittingSizes[i] / lineSize).toFixed(4));
       });
+      if (scroller && scroller.scrollTop !== scrollTop) scroller.scrollTop = scrollTop;
     };
 
     fitLines();
