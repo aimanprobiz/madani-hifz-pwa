@@ -4,11 +4,11 @@ import type { MadaniDataset } from "./types/quran";
 import type {
   ArabicScriptMode,
   AyatVisibilityMode,
-  GradedMasteryLevel,
   MasteryLevel,
 } from "./types/memorization";
-import type { DailyLogEntry } from "./types/dailyLog";
 import { toLocalDateKey } from "./domain/dailyLogRollup";
+import { updateLoggedGrades, type DailyLogs } from "./domain/practiceLog";
+import { PracticeLogProvider } from "./components/PracticeLogProvider";
 import { createSeedMadaniDataset } from "./data/seedSample";
 import { loadMadani1440Dataset } from "./data/madani1440Loader";
 import {
@@ -32,42 +32,6 @@ const ReaderOriginRecorder: React.FC = () => {
   useRecordReaderOrigin();
   return null;
 };
-
-function upsertDailyLogVerses(
-  prevLogs: Record<string, DailyLogEntry>,
-  dateKey: string,
-  updates: Record<string, MasteryLevel | null>,
-  nowIso: string
-): Record<string, DailyLogEntry> {
-  const existing = prevLogs[dateKey] ?? {
-    dateKey,
-    loggedVerseKeys: [],
-    statusSnapshot: {},
-    note: "",
-    updatedAt: nowIso,
-  };
-  const nextSet = new Set(existing.loggedVerseKeys);
-  const nextSnap = { ...existing.statusSnapshot };
-
-  for (const [verseKey, status] of Object.entries(updates)) {
-    if (status === null) {
-      nextSet.delete(verseKey);
-      delete nextSnap[verseKey];
-    } else {
-      nextSet.add(verseKey);
-      nextSnap[verseKey] = status;
-    }
-  }
-
-  const nextEntry: DailyLogEntry = {
-    ...existing,
-    loggedVerseKeys: Array.from(nextSet),
-    statusSnapshot: nextSnap,
-    updatedAt: nowIso,
-  };
-
-  return { ...prevLogs, [dateKey]: nextEntry };
-}
 
 export const App: React.FC = () => {
   const [dataset, setDataset] = useState<MadaniDataset>(() => createSeedMadaniDataset());
@@ -138,114 +102,32 @@ export const App: React.FC = () => {
         };
       }
 
-      // Grading a verse counts as today's practice. On past dates, only verses
-      // already in that day's log are updated, so history isn't backfilled.
-      const entry = prev.dailyLogsByDate[dateKey];
-      const isLoggedOnDate = entry?.loggedVerseKeys.includes(verseKey) ?? false;
-      const isToday = dateKey === toLocalDateKey();
-      const wasLoggedWithGrade =
-        isLoggedOnDate && (entry?.statusSnapshot[verseKey] ?? "unmemorized") !== "unmemorized";
-
-      let nextDailyLogs = prev.dailyLogsByDate;
-      if (status === "unmemorized" && isToday && wasLoggedWithGrade) {
-        // Clearing a grade also takes it back out of today's count
-        nextDailyLogs = upsertDailyLogVerses(nextDailyLogs, dateKey, { [verseKey]: null }, nowIso);
-      } else if (isLoggedOnDate || (isToday && status !== "unmemorized")) {
-        nextDailyLogs = upsertDailyLogVerses(nextDailyLogs, dateKey, { [verseKey]: status }, nowIso);
-      }
-
       return {
         ...prev,
         progressByVerse: nextProgress,
-        dailyLogsByDate: nextDailyLogs,
+        // Grading never logs a verse; it only refreshes the grade shown on that day's log
+        dailyLogsByDate: updateLoggedGrades(prev.dailyLogsByDate, dateKey, [verseKey], status),
       };
     });
   };
 
-  const handleToggleQuickLog = (
-    dateKey: string,
-    verseKey: string,
-    strength: GradedMasteryLevel = "weak"
+  const handleUpdateLogs = (
+    update: (logs: DailyLogs, progress: PersistedAppState["progressByVerse"]) => DailyLogs
   ) => {
-    const nowIso = new Date().toISOString();
-
-    setAppState((prev) => {
-      const currentEntry = prev.dailyLogsByDate[dateKey];
-      const isLoggedToday = currentEntry?.loggedVerseKeys.includes(verseKey) ?? false;
-      const existing = prev.progressByVerse[verseKey];
-
-      if (isLoggedToday) {
-        return {
-          ...prev,
-          dailyLogsByDate: upsertDailyLogVerses(
-            prev.dailyLogsByDate,
-            dateKey,
-            { [verseKey]: null },
-            nowIso
-          ),
-        };
-      }
-
-      void strength;
-      const snapshotStatus: MasteryLevel = existing?.status ?? "unmemorized";
-
-      return {
-        ...prev,
-        dailyLogsByDate: upsertDailyLogVerses(
-          prev.dailyLogsByDate,
-          dateKey,
-          { [verseKey]: snapshotStatus },
-          nowIso
-        ),
-      };
-    });
+    setAppState((prev) => ({
+      ...prev,
+      dailyLogsByDate: update(prev.dailyLogsByDate, prev.progressByVerse),
+    }));
   };
 
-  const handleBulkDailyLog = (
-    dateKey: string,
-    verseKeys: string[],
-    mode: "log" | "clear"
-  ) => {
-    if (verseKeys.length === 0) return;
-    const nowIso = new Date().toISOString();
-
-    setAppState((prev) => {
-      const updates: Record<string, MasteryLevel | null> = {};
-      for (const verseKey of verseKeys) {
-        if (mode === "clear") {
-          updates[verseKey] = null;
-        } else {
-          const existing = prev.progressByVerse[verseKey];
-          updates[verseKey] = existing?.status ?? "unmemorized";
-        }
-      }
-
-      return {
-        ...prev,
-        dailyLogsByDate: upsertDailyLogVerses(
-          prev.dailyLogsByDate,
-          dateKey,
-          updates,
-          nowIso
-        ),
-      };
-    });
-  };
-
-  const handleApplyBulkStatus = (
-    verseKeys: string[],
-    status: MasteryLevel,
-    dateKey?: string
-  ) => {
+  const handleApplyBulkStatus = (verseKeys: string[], status: MasteryLevel) => {
     if (verseKeys.length === 0) return;
     const nowIso = new Date().toISOString();
 
     setAppState((prev) => {
       const nextProgress = { ...prev.progressByVerse };
-      const updates: Record<string, MasteryLevel> = {};
 
       for (const verseKey of verseKeys) {
-        updates[verseKey] = status;
         const existing = nextProgress[verseKey];
         if (status === "unmemorized" && !existing?.note) {
           delete nextProgress[verseKey];
@@ -261,32 +143,15 @@ export const App: React.FC = () => {
         }
       }
 
-      let nextDailyLogs = prev.dailyLogsByDate;
-      if (status === "unmemorized") {
-        // As with a single verse, clearing grades takes them back out of today's count
-        const todayKey = toLocalDateKey();
-        const entry = nextDailyLogs[todayKey];
-        const gradedToday = verseKeys.filter(
-          (key) =>
-            entry?.loggedVerseKeys.includes(key) &&
-            (entry.statusSnapshot[key] ?? "unmemorized") !== "unmemorized"
-        );
-        if (gradedToday.length > 0) {
-          nextDailyLogs = upsertDailyLogVerses(
-            nextDailyLogs,
-            todayKey,
-            Object.fromEntries(gradedToday.map((key) => [key, null])),
-            nowIso
-          );
-        }
-      } else if (dateKey) {
-        nextDailyLogs = upsertDailyLogVerses(nextDailyLogs, dateKey, updates, nowIso);
-      }
-
       return {
         ...prev,
         progressByVerse: nextProgress,
-        dailyLogsByDate: nextDailyLogs,
+        dailyLogsByDate: updateLoggedGrades(
+          prev.dailyLogsByDate,
+          toLocalDateKey(),
+          verseKeys,
+          status
+        ),
       };
     });
   };
@@ -342,8 +207,6 @@ export const App: React.FC = () => {
       render: () => (
         <JuzPage
           dataset={dataset}
-          dailyLogsByDate={appState.dailyLogsByDate}
-          onToggleQuickLog={handleToggleQuickLog}
           progressByVerse={appState.progressByVerse}
           defaultAyatVisibility={appState.defaultAyatVisibility}
           onSaveVerseStatus={handleSaveVerseStatus}
@@ -371,6 +234,11 @@ export const App: React.FC = () => {
 
   return (
     <BrowserRouter>
+      <PracticeLogProvider
+        dataset={dataset}
+        dailyLogsByDate={appState.dailyLogsByDate}
+        onUpdateLogs={handleUpdateLogs}
+      >
       <div className="app-shell">
         <ReaderOriginRecorder />
         <TopNavHeader />
@@ -383,8 +251,6 @@ export const App: React.FC = () => {
               element={
                 <SurahViewPage
                   dataset={dataset}
-                  dailyLogsByDate={appState.dailyLogsByDate}
-                  onToggleQuickLog={handleToggleQuickLog}
                   progressByVerse={appState.progressByVerse}
                   defaultAyatVisibility={appState.defaultAyatVisibility}
                   onSaveVerseStatus={handleSaveVerseStatus}
@@ -413,9 +279,6 @@ export const App: React.FC = () => {
               element={
                 <MushafPageView
                   dataset={dataset}
-                  dailyLogsByDate={appState.dailyLogsByDate}
-                  onToggleQuickLog={handleToggleQuickLog}
-                  onApplyBulkDailyLog={handleBulkDailyLog}
                   progressByVerse={appState.progressByVerse}
                   defaultAyatVisibility={appState.defaultAyatVisibility}
                   arabicScriptMode={appState.arabicScriptMode}
@@ -439,7 +302,8 @@ export const App: React.FC = () => {
             <Route path="*" element={<Navigate to="/surahs" replace />} />
           </Routes>
         </main>
-        </div>
+      </div>
+      </PracticeLogProvider>
     </BrowserRouter>
   );
 };

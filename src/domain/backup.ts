@@ -1,4 +1,5 @@
-import type { DailyLogEntry } from "../types/dailyLog";
+import type { DailyLogEntry, LogKind } from "../types/dailyLog";
+import { LOG_KINDS } from "./practiceLog";
 import type { MasteryLevel, VerseProgressRecord } from "../types/memorization";
 import { createDefaultPersistedState, type PersistedAppState } from "../services/storageDb";
 
@@ -21,6 +22,17 @@ function isObject(value: unknown): value is Record<string, unknown> {
 
 function isStatus(value: unknown): value is MasteryLevel {
   return STATUSES.includes(value as MasteryLevel);
+}
+
+function parseKinds(value: unknown): Record<string, LogKind[]> | undefined {
+  if (!isObject(value)) return undefined;
+  const kinds: Record<string, LogKind[]> = {};
+  for (const [verseKey, list] of Object.entries(value)) {
+    if (!VERSE_KEY.test(verseKey) || !Array.isArray(list)) continue;
+    const known = LOG_KINDS.map((k) => k.id).filter((id) => list.includes(id));
+    if (known.length > 0) kinds[verseKey] = known;
+  }
+  return kinds;
 }
 
 function text(value: unknown, fallback = ""): string {
@@ -78,6 +90,7 @@ export function parseBackup(raw: string): BackupResult {
       statusSnapshot: Object.fromEntries(
         Object.entries(snapshot).filter(([, status]) => isStatus(status))
       ) as DailyLogEntry["statusSnapshot"],
+      kinds: parseKinds(entry.kinds),
       activities: Array.isArray(entry.activities)
         ? (entry.activities as DailyLogEntry["activities"])
         : undefined,

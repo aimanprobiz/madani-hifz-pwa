@@ -1,9 +1,10 @@
 ﻿import React, { useEffect, useMemo, useState } from "react";
-import { Calendar as CalendarIcon, ChevronLeft, ChevronRight, FileText } from "lucide-react";
+import { Calendar as CalendarIcon, ChevronLeft, ChevronRight, FileText, Plus } from "lucide-react";
 import type { SurahInfo } from "../types/quran";
 import type { DailyLogEntry } from "../types/dailyLog";
 import type { VerseProgressRecord } from "../types/memorization";
 import { buildMonthCalendarCells, parseDateKey, shiftDateKey } from "../domain/dailyLogRollup";
+import { usePracticeLog } from "../hooks/usePracticeLog";
 import { LoggedVersesSummary } from "./LoggedVersesSummary";
 
 interface MemorizationCalendarProps {
@@ -31,6 +32,7 @@ export const MemorizationCalendar: React.FC<MemorizationCalendarProps> = ({
   onSaveNote,
   onInspectVerse,
 }) => {
+  const { openLog, removeVerses } = usePracticeLog();
   const { monthLabel, cells } = useMemo(
     () => buildMonthCalendarCells(selectedDateKey, dailyLogsByDate),
     [selectedDateKey, dailyLogsByDate]
@@ -175,11 +177,20 @@ export const MemorizationCalendar: React.FC<MemorizationCalendarProps> = ({
           dateKey={selectedDateKey}
           loggedVerseKeys={loggedKeys}
           statusSnapshot={selectedEntry?.statusSnapshot}
+          kinds={selectedEntry?.kinds}
+          onRemove={(verseKeys) => removeVerses(verseKeys, selectedDateKey)}
           progressByVerse={progressByVerse}
           surahs={surahs}
           verseToPage={verseToPage}
           onInspectVerse={onInspectVerse}
         />
+
+        {selectedDateKey <= todayKey && (
+          <button type="button" className="btn" onClick={() => openLog({ dateKey: selectedDateKey })}>
+            <Plus size={16} aria-hidden="true" />
+            <span>{selectedDateKey === todayKey ? "Log for today" : "Add to this day"}</span>
+          </button>
+        )}
 
         <label style={{ display: "block" }}>
           <span style={{ display: "block", fontSize: "12px", fontWeight: 600, marginBottom: "4px" }}>

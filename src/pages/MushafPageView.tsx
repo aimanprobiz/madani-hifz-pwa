@@ -4,11 +4,9 @@ import type { MadaniDataset } from "../types/quran";
 import type {
   ArabicScriptMode,
   AyatVisibilityMode,
-  GradedMasteryLevel,
   MasteryLevel,
   VerseProgressRecord,
 } from "../types/memorization";
-import type { DailyLogEntry } from "../types/dailyLog";
 import { computeMasteryAggregate } from "../domain/masteryRollup";
 import {
   findVerseSlotAcrossDataset,
@@ -19,8 +17,10 @@ import { usePageSwipe } from "../hooks/usePageSwipe";
 import { useSwipeBack } from "../hooks/useSwipeBack";
 import { useRecordLastPage } from "../hooks/useLastPage";
 import { useTodayKey } from "../hooks/useTodayKey";
+import { usePracticeLog } from "../hooks/usePracticeLog";
 import { readReaderOrigin } from "../hooks/useReaderOrigin";
 import { ReaderBar } from "../components/ReaderBar";
+import { LogKindPicker } from "../components/LogKindPicker";
 import { ReaderMenu } from "../components/ReaderMenu";
 import { VerseBoxGrid } from "../components/VerseBoxGrid";
 import { MushafLinePage } from "../components/MushafLinePage";
@@ -30,25 +30,19 @@ import { VERSE_SHEET_STATE } from "../domain/verseNavigation";
 interface MushafPageViewProps {
   dataset: MadaniDataset;
   progressByVerse: Record<string, VerseProgressRecord>;
-  dailyLogsByDate: Record<string, DailyLogEntry>;
   defaultAyatVisibility: AyatVisibilityMode;
   arabicScriptMode: ArabicScriptMode;
   onSaveVerseStatus: (verseKey: string, status: MasteryLevel, note: string, dateKey?: string) => void;
-  onApplyBulkStatus: (verseKeys: string[], status: MasteryLevel, dateKey?: string) => void;
-  onToggleQuickLog: (dateKey: string, verseKey: string, strength?: GradedMasteryLevel) => void;
-  onApplyBulkDailyLog?: (dateKey: string, verseKeys: string[], mode: "log" | "clear") => void;
+  onApplyBulkStatus: (verseKeys: string[], status: MasteryLevel) => void;
 }
 
 export const MushafPageView: React.FC<MushafPageViewProps> = ({
   dataset,
   progressByVerse,
-  dailyLogsByDate,
   defaultAyatVisibility,
   arabicScriptMode,
   onSaveVerseStatus,
   onApplyBulkStatus,
-  onToggleQuickLog,
-  onApplyBulkDailyLog,
 }) => {
   const { pageNumber } = useParams<{ pageNumber: string }>();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -61,27 +55,14 @@ export const MushafPageView: React.FC<MushafPageViewProps> = ({
 
   const [menuOpen, setMenuOpen] = useState(false);
 
-  const loggedTodaySet = useMemo(
-    () => new Set(dailyLogsByDate[todayKey]?.loggedVerseKeys ?? []),
-    [dailyLogsByDate, todayKey]
-  );
+  const { loggedToday, toggleVerse, openLog } = usePracticeLog();
 
   const parsedPage = Math.min(604, Math.max(1, Number(pageNumber) || 1));
   const pageData = dataset.pages[parsedPage - 1] ?? dataset.pages[0];
   useRecordLastPage(pageData.pageNumber);
   const pageVerseKeys = useMemo(() => pageData.verses.map((v) => v.verseKey), [pageData.verses]);
 
-  const allLoggedToday = useMemo(
-    () => pageVerseKeys.length > 0 && pageVerseKeys.every((k) => loggedTodaySet.has(k)),
-    [pageVerseKeys, loggedTodaySet]
-  );
-
-  const loggedOnPage = pageVerseKeys.filter((k) => loggedTodaySet.has(k)).length;
-
-  const handleToggleLogAll = useCallback(() => {
-    if (!onApplyBulkDailyLog || pageVerseKeys.length === 0) return;
-    onApplyBulkDailyLog(todayKey, pageVerseKeys, allLoggedToday ? "clear" : "log");
-  }, [onApplyBulkDailyLog, todayKey, pageVerseKeys, allLoggedToday]);
+  const loggedOnPage = pageVerseKeys.filter((k) => loggedToday.has(k)).length;
 
   const pageSurahLabel = useMemo(() => {
     const names = pageData.banners.map((b) => b.nameTransliterated);
@@ -164,7 +145,7 @@ export const MushafPageView: React.FC<MushafPageViewProps> = ({
   };
 
   const handleBulkPick = (status: MasteryLevel) => {
-    onApplyBulkStatus(pageVerseKeys, status, status === "unmemorized" ? undefined : todayKey);
+    onApplyBulkStatus(pageVerseKeys, status);
   };
 
   return (
@@ -199,12 +180,12 @@ export const MushafPageView: React.FC<MushafPageViewProps> = ({
             surahs={dataset.surahs}
             progressByVerse={progressByVerse}
             arabicScriptMode={arabicScriptMode}
-            loggedTodaySet={quickLogMode ? loggedTodaySet : undefined}
+            loggedTodaySet={quickLogMode ? loggedToday : undefined}
             immersive
             onSelectVerse={handleOpenVerse}
             onToggleQuickLog={
               quickLogMode
-                ? (verseKey) => onToggleQuickLog(todayKey, verseKey, "weak")
+                ? (verseKey) => toggleVerse(verseKey)
                 : undefined
             }
             onSwitchToBoxes={() => setViewMode("boxes")}
@@ -215,10 +196,10 @@ export const MushafPageView: React.FC<MushafPageViewProps> = ({
             verses={pageData.verses}
             progressByVerse={progressByVerse}
             onSelectVerse={handleOpenVerse}
-            loggedTodaySet={quickLogMode ? loggedTodaySet : undefined}
+            loggedTodaySet={quickLogMode ? loggedToday : undefined}
             onToggleQuickLog={
               quickLogMode
-                ? (verseKey) => onToggleQuickLog(todayKey, verseKey, "weak")
+                ? (verseKey) => toggleVerse(verseKey)
                 : undefined
             }
           />
@@ -227,11 +208,9 @@ export const MushafPageView: React.FC<MushafPageViewProps> = ({
 
       {quickLogMode ? (
         <div className="reader-log-bar" data-no-page-swipe="true">
-          <span>
-            <strong>Tap verses to log</strong> · {loggedOnPage} of {pageVerseKeys.length} today
-          </span>
+          <LogKindPicker compact />
           <button type="button" className="btn btn-primary" onClick={toggleQuickLogMode}>
-            Done
+            {loggedOnPage > 0 ? `Done (${loggedOnPage})` : "Done"}
           </button>
         </div>
       ) : (
@@ -251,14 +230,16 @@ export const MushafPageView: React.FC<MushafPageViewProps> = ({
           summary={`${pageSurahLabel} · ${pageAggregate.memorizedCount} of ${pageVerseKeys.length} verses graded`}
           viewMode={viewMode}
           quickLogMode={quickLogMode}
-          allLoggedToday={allLoggedToday}
           verseCount={pageVerseKeys.length}
           gradedCount={pageAggregate.memorizedCount}
           onClose={() => setMenuOpen(false)}
           onGoTo={navigate}
           onJumpPage={goToPage}
           onToggleQuickLog={toggleQuickLogMode}
-          onToggleLogAll={handleToggleLogAll}
+          onLogPage={() => {
+            setMenuOpen(false);
+            openLog({ scope: "page", pageNumber: pageData.pageNumber });
+          }}
           onApplyBulkStatus={handleBulkPick}
           onChangeViewMode={setViewMode}
         />

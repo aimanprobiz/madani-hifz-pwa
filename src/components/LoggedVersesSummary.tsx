@@ -2,16 +2,20 @@
 import { ChevronDown, ChevronUp, Eye } from "lucide-react";
 import type { SurahInfo } from "../types/quran";
 import type { MasteryLevel, VerseProgressRecord } from "../types/memorization";
+import type { LogKind } from "../types/dailyLog";
+import { countKinds } from "../domain/practiceLog";
 import { buildLoggedVersesSummary, resolveLoggedVerseStatus } from "../domain/dailyLogRanges";
 
 interface LoggedVersesSummaryProps {
   dateKey: string;
   loggedVerseKeys: string[];
   statusSnapshot: Record<string, MasteryLevel> | undefined;
+  kinds: Record<string, LogKind[]> | undefined;
   progressByVerse: Record<string, VerseProgressRecord>;
   surahs: SurahInfo[];
   verseToPage?: Record<string, number>;
   onInspectVerse: (verseKey: string) => void;
+  onRemove: (verseKeys: string[]) => void;
 }
 
 const VERSE_PREVIEW_CAP = 24;
@@ -27,10 +31,12 @@ export const LoggedVersesSummary: React.FC<LoggedVersesSummaryProps> = ({
   dateKey,
   loggedVerseKeys,
   statusSnapshot,
+  kinds,
   progressByVerse,
   surahs,
   verseToPage,
   onInspectVerse,
+  onRemove,
 }) => {
   const [expandedSurahs, setExpandedSurahs] = useState<Record<number, boolean>>({});
   const [expandedAllKeys, setExpandedAllKeys] = useState<Record<number, boolean>>({});
@@ -46,6 +52,8 @@ export const LoggedVersesSummary: React.FC<LoggedVersesSummaryProps> = ({
       ),
     [loggedVerseKeys, statusSnapshot, progressByVerse, surahs, verseToPage]
   );
+
+  const kindCounts = countKinds(loggedVerseKeys, kinds);
 
   if (loggedVerseKeys.length === 0) return null;
 
@@ -65,6 +73,13 @@ export const LoggedVersesSummary: React.FC<LoggedVersesSummaryProps> = ({
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+      <div className="log-kind-counts">
+        {kindCounts.map(({ label, count }) => (
+          <span key={label}>
+            <strong>{count}</strong> {label}
+          </span>
+        ))}
+      </div>
       <div
         style={{
           display: "flex",
@@ -255,6 +270,14 @@ export const LoggedVersesSummary: React.FC<LoggedVersesSummaryProps> = ({
                       </button>
                     )}
                   </div>
+                  <button
+                    type="button"
+                    className="btn"
+                    style={{ minHeight: "38px", fontSize: "13px" }}
+                    onClick={() => onRemove(group.verseKeys)}
+                  >
+                    Remove {group.nameTransliterated} from this day
+                  </button>
                 </div>
               )}
             </div>

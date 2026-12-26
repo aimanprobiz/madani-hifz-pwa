@@ -1,6 +1,7 @@
 import React from "react";
-import { Flame } from "lucide-react";
+import { Flame, Plus } from "lucide-react";
 import type { StreakMetrics } from "../domain/streakMetrics";
+import { usePracticeLog } from "../hooks/usePracticeLog";
 import { ProgressBar } from "./ProgressBar";
 
 interface StreakGoalCardProps {
@@ -10,14 +11,15 @@ interface StreakGoalCardProps {
 const days = (n: number) => `${n} ${n === 1 ? "day" : "days"}`;
 
 export const StreakGoalCard: React.FC<StreakGoalCardProps> = ({ metrics }) => {
+  const { openLog } = usePracticeLog();
   const { todayLoggedCount, dailyGoal, currentStreakDays } = metrics;
   const remaining = Math.max(0, dailyGoal - todayLoggedCount);
 
   let message = `${remaining} more to reach today's goal`;
   if (remaining === 0) message = "Goal reached, well done!";
   else if (todayLoggedCount === 0 && currentStreakDays > 0) {
-    message = "Log a verse to keep your streak";
-  } else if (todayLoggedCount === 0) message = "Grade or log a verse to get started";
+    message = "Log something to keep your streak";
+  } else if (todayLoggedCount === 0) message = "Log what you recite to get started";
 
   return (
     <div className="card">
@@ -50,6 +52,11 @@ export const StreakGoalCard: React.FC<StreakGoalCardProps> = ({ metrics }) => {
         {message}
         {metrics.bestStreakDays > 0 && ` · Best: ${days(metrics.bestStreakDays)}`}
       </div>
+
+      <button type="button" className="btn today-log-btn" onClick={() => openLog()}>
+        <Plus size={18} aria-hidden="true" />
+        <span>Log what you recited</span>
+      </button>
     </div>
   );
 };

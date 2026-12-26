@@ -17,6 +17,7 @@ import {
 } from "../domain/reviewQueue";
 import { findVerseSlotAcrossDataset, getNextKeyInList } from "../domain/verseNavigation";
 import { useSwipeBack } from "../hooks/useSwipeBack";
+import { usePracticeLog } from "../hooks/usePracticeLog";
 import { useTodayKey } from "../hooks/useTodayKey";
 import { VersePreview } from "../components/VersePreview";
 import { VerseStatusSheet } from "../components/VerseStatusSheet";
@@ -54,6 +55,7 @@ export const ReviewPage: React.FC<ReviewPageProps> = ({
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const swipeHandlers = useSwipeBack(true);
+  const { isLoggedToday, logVerses } = usePracticeLog();
 
   const rawFilter = searchParams.get("filter");
   const filter: ReviewFilterMode =
@@ -93,6 +95,8 @@ export const ReviewPage: React.FC<ReviewPageProps> = ({
   const nextVerseKey = getNextKeyInList(reviewOrder, activeVerseKey);
 
   const sessionGrades = Object.values(session?.grades ?? {});
+  const sessionKeys = Object.keys(session?.grades ?? {});
+  const isSessionLogged = sessionKeys.every((key) => isLoggedToday(key, "revision"));
   const countGrade = (level: MasteryLevel) => sessionGrades.filter((g) => g === level).length;
 
   const setFilter = (nextFilter: ReviewFilterMode) => {
@@ -178,6 +182,15 @@ export const ReviewPage: React.FC<ReviewPageProps> = ({
           <div style={{ fontSize: "13px", marginTop: "4px" }} className="muted">
             {countGrade("solid")} solid · {countGrade("shaky")} shaky · {countGrade("weak")} weak
           </div>
+          <button
+            type="button"
+            className="btn"
+            style={{ width: "100%", marginTop: "10px" }}
+            disabled={isSessionLogged}
+            onClick={() => logVerses(sessionKeys, "revision")}
+          >
+            {isSessionLogged ? "Logged as Revision today" : "Log these as Revision today"}
+          </button>
         </div>
       )}
 

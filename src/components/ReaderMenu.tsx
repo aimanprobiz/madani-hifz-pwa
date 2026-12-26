@@ -20,14 +20,13 @@ interface ReaderMenuProps {
   summary: string;
   viewMode: "boxes" | "page";
   quickLogMode: boolean;
-  allLoggedToday: boolean;
   verseCount: number;
   gradedCount: number;
   onClose: () => void;
   onGoTo: (path: string) => void;
   onJumpPage: (targetPage: number) => void;
   onToggleQuickLog: () => void;
-  onToggleLogAll: () => void;
+  onLogPage: () => void;
   onApplyBulkStatus: (status: MasteryLevel) => void;
   onChangeViewMode: (mode: "boxes" | "page") => void;
 }
@@ -48,14 +47,13 @@ export const ReaderMenu: React.FC<ReaderMenuProps> = ({
   summary,
   viewMode,
   quickLogMode,
-  allLoggedToday,
   verseCount,
   gradedCount,
   onClose,
   onGoTo,
   onJumpPage,
   onToggleQuickLog,
-  onToggleLogAll,
+  onLogPage,
   onApplyBulkStatus,
   onChangeViewMode,
 }) => {
@@ -139,19 +137,11 @@ export const ReaderMenu: React.FC<ReaderMenuProps> = ({
         </section>
 
         <section>
-          <h2 className="reader-menu-label">Log today&apos;s practice</h2>
+          <h2 className="reader-menu-label">Log what you recited</h2>
           <div className="reader-menu-grid is-two">
-            <button
-              type="button"
-              className={`btn ${allLoggedToday ? "is-on" : ""}`}
-              aria-pressed={allLoggedToday}
-              onClick={() => {
-                onToggleLogAll();
-                setMessage(allLoggedToday ? "Page removed from today" : "Whole page logged today");
-              }}
-            >
+            <button type="button" className="btn" onClick={onLogPage}>
               <CheckCheck size={17} aria-hidden="true" />
-              <span>{allLoggedToday ? "Page logged" : "Log whole page"}</span>
+              <span>Log this page</span>
             </button>
             <button
               type="button"

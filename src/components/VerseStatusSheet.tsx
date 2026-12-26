@@ -9,7 +9,7 @@ import {
   EyeOff,
   RefreshCw,
   RotateCcw,
-  Sparkles,
+  CalendarCheck,
   X,
 } from "lucide-react";
 import type {
@@ -21,6 +21,7 @@ import type {
 } from "../types/memorization";
 import type { PageVerseSlot } from "../types/quran";
 import { fetchArabicVerse, getCachedArabicVerse } from "../services/quranArabicApi";
+import { usePracticeLog } from "../hooks/usePracticeLog";
 import { VersePreview } from "./VersePreview";
 
 interface VerseStatusSheetProps {
@@ -63,6 +64,7 @@ export const VerseStatusSheet: React.FC<VerseStatusSheetProps> = ({
 }) => {
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
+  const { kindLabel, loggedToday, toggleVerse } = usePracticeLog();
   const { state: locationState } = useLocation();
   const isClosingRef = useRef(false);
   const activeKey = searchParams.get("verse");
@@ -451,10 +453,22 @@ export const VerseStatusSheet: React.FC<VerseStatusSheetProps> = ({
               </span>
             </button>
           ) : (
-            <div style={{ fontSize: "12px", display: "inline-flex", alignItems: "center", gap: "4px" }} className="muted">
-              <Sparkles size={13} />
-              <span>Reviews: {record?.reviewCount ?? 0}</span>
-            </div>
+            <button
+              type="button"
+              className="btn"
+              style={{ fontSize: "12px" }}
+              aria-pressed={loggedToday.has(activeKey)}
+              onClick={() => toggleVerse(activeKey)}
+            >
+              <CalendarCheck
+                size={14}
+                style={{ color: loggedToday.has(activeKey) ? "var(--accent-primary)" : undefined }}
+                aria-hidden="true"
+              />
+              <span>
+                {loggedToday.has(activeKey) ? `Logged: ${kindLabel}` : `Log as ${kindLabel}`}
+              </span>
+            </button>
           )}
         </div>
       </div>

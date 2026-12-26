@@ -1,11 +1,11 @@
 ﻿import { useScrollToTopOnKey } from "../hooks/useScrollToTopOnKey";
 import { useRecordLastPage } from "../hooks/useLastPage";
 import { useTodayKey } from "../hooks/useTodayKey";
+import { usePracticeLog } from "../hooks/usePracticeLog";
 import React, { useMemo, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import type { MadaniDataset, PageVerseSlot } from "../types/quran";
-import type { ArabicScriptMode, AyatVisibilityMode, GradedMasteryLevel, MasteryLevel, VerseProgressRecord } from "../types/memorization";
-import type { DailyLogEntry } from "../types/dailyLog";
+import type { ArabicScriptMode, AyatVisibilityMode, MasteryLevel, VerseProgressRecord } from "../types/memorization";
 import { computeMasteryAggregate } from "../domain/masteryRollup";
 import {
   findVerseSlotAcrossDataset,
@@ -21,12 +21,10 @@ import { VERSE_SHEET_STATE } from "../domain/verseNavigation";
 interface SurahViewPageProps {
   dataset: MadaniDataset;
   progressByVerse: Record<string, VerseProgressRecord>;
-  dailyLogsByDate: Record<string, DailyLogEntry>;
   defaultAyatVisibility: AyatVisibilityMode;
   arabicScriptMode: ArabicScriptMode;
   onSaveVerseStatus: (verseKey: string, status: MasteryLevel, note: string, dateKey?: string) => void;
-  onApplyBulkStatus: (verseKeys: string[], status: MasteryLevel, dateKey?: string) => void;
-  onToggleQuickLog: (dateKey: string, verseKey: string, strength?: GradedMasteryLevel) => void;
+  onApplyBulkStatus: (verseKeys: string[], status: MasteryLevel) => void;
 }
 
 interface SurahPageSection {
@@ -38,12 +36,10 @@ interface SurahPageSection {
 export const SurahViewPage: React.FC<SurahViewPageProps> = ({
   dataset,
   progressByVerse,
-  dailyLogsByDate,
   defaultAyatVisibility,
   arabicScriptMode,
   onSaveVerseStatus,
   onApplyBulkStatus,
-  onToggleQuickLog,
 }) => {
   const { surahNumber } = useParams<{ surahNumber: string }>();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -53,10 +49,7 @@ export const SurahViewPage: React.FC<SurahViewPageProps> = ({
 
   const quickLogMode = searchParams.get("log") === "1";
 
-  const loggedTodaySet = useMemo(
-    () => new Set(dailyLogsByDate[todayKey]?.loggedVerseKeys ?? []),
-    [dailyLogsByDate, todayKey]
-  );
+  const { loggedToday, toggleVerse, openLog } = usePracticeLog();
 
   const parsedSurahNum = Math.min(114, Math.max(1, Number(surahNumber) || 1));
   React.useEffect(() => {
@@ -142,7 +135,7 @@ export const SurahViewPage: React.FC<SurahViewPageProps> = ({
   };
 
   const handleBulkPick = (verseKeys: string[], status: MasteryLevel) => {
-    onApplyBulkStatus(verseKeys, status, status === "unmemorized" ? undefined : todayKey);
+    onApplyBulkStatus(verseKeys, status);
   };
 
   if (!surah) return null;
@@ -158,7 +151,10 @@ export const SurahViewPage: React.FC<SurahViewPageProps> = ({
         quickLogMode={quickLogMode}
         pageViewAriaLabel={`Open Page View for Page ${focusedPageNumber ?? surah.startPage}`}
         onBack={() => navigate("/surahs")}
-        onToggleQuickLog={toggleQuickLogMode}
+        onStopPicking={toggleQuickLogMode}
+        onOpenLog={() =>
+          openLog({ scope: "surah", surahNumber: surah.number, onPickVerses: toggleQuickLogMode })
+        }
         onOpenPageView={() => navigate(`/page/${focusedPageNumber ?? surah.startPage}`)}
         onApplyBulkStatus={(status) => handleBulkPick(allSurahVerseKeys, status)}
       />
@@ -171,11 +167,12 @@ export const SurahViewPage: React.FC<SurahViewPageProps> = ({
           progressByVerse={progressByVerse}
           onOpenPage={() => navigate(`/page/${section.pageNumber}`)}
           onSelectVerse={handleOpenVerse}
-          loggedTodaySet={quickLogMode ? loggedTodaySet : undefined}
+          loggedTodaySet={quickLogMode ? loggedToday : undefined}
           onToggleQuickLog={
-            quickLogMode ? (verseKey) => onToggleQuickLog(todayKey, verseKey, "weak") : undefined
+            quickLogMode ? (verseKey) => toggleVerse(verseKey) : undefined
           }
           onApplyBulkStatus={handleBulkPick}
+          onLogPage={() => openLog({ scope: "page", pageNumber: section.pageNumber })}
         />
       ))}
 

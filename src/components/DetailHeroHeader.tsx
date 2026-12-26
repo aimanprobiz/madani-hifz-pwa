@@ -2,6 +2,7 @@
 import { ArrowLeft, BookOpen, CalendarCheck, Check, MoreVertical } from "lucide-react";
 import type { MasteryAggregate, MasteryLevel } from "../types/memorization";
 import { GradeSheet } from "./GradeSheet";
+import { LogKindPicker } from "./LogKindPicker";
 
 interface DetailHeroHeaderProps {
   topLabel: string;
@@ -12,7 +13,8 @@ interface DetailHeroHeaderProps {
   quickLogMode: boolean;
   pageViewAriaLabel: string;
   onBack: () => void;
-  onToggleQuickLog: () => void;
+  onOpenLog: () => void;
+  onStopPicking: () => void;
   onOpenPageView: () => void;
   onApplyBulkStatus: (status: MasteryLevel) => void;
 }
@@ -26,7 +28,8 @@ export const DetailHeroHeader: React.FC<DetailHeroHeaderProps> = ({
   quickLogMode,
   pageViewAriaLabel,
   onBack,
-  onToggleQuickLog,
+  onOpenLog,
+  onStopPicking,
   onOpenPageView,
   onApplyBulkStatus,
 }) => {
@@ -129,15 +132,14 @@ export const DetailHeroHeader: React.FC<DetailHeroHeaderProps> = ({
         <button
           type="button"
           className={`detail-hero-pill-btn ${quickLogMode ? "is-active" : ""}`}
-          aria-pressed={quickLogMode}
-          onClick={onToggleQuickLog}
+          onClick={quickLogMode ? onStopPicking : onOpenLog}
         >
           {quickLogMode ? (
             <Check size={17} strokeWidth={2.4} />
           ) : (
             <CalendarCheck size={17} strokeWidth={2} />
           )}
-          <span>{quickLogMode ? "Done" : "Log today"}</span>
+          <span>{quickLogMode ? "Done" : "Log"}</span>
         </button>
 
         <button
@@ -152,9 +154,12 @@ export const DetailHeroHeader: React.FC<DetailHeroHeaderProps> = ({
       </div>
 
       {quickLogMode && (
-        <p className="detail-hero-hint" role="status">
-          Tap a verse to log it for today. Tap its eye to open it.
-        </p>
+        <>
+          <LogKindPicker />
+          <p className="detail-hero-hint" role="status">
+            Tap a verse to log it for today. Tap its eye to open it.
+          </p>
+        </>
       )}
 
       {gradeOpen && (

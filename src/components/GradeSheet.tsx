@@ -1,6 +1,6 @@
 import React from "react";
 import { createPortal } from "react-dom";
-import { X } from "lucide-react";
+import { CheckCheck, X } from "lucide-react";
 import type { MasteryLevel } from "../types/memorization";
 import { BulkGradeButtons } from "./BulkGradeButtons";
 
@@ -9,6 +9,8 @@ interface GradeSheetProps {
   verseCount: number;
   gradedCount: number;
   confirmGrade?: boolean;
+  /** Adds a button that opens the log sheet instead of grading. */
+  onLog?: () => void;
   onApply: (status: MasteryLevel) => void;
   onClose: () => void;
 }
@@ -19,6 +21,7 @@ export const GradeSheet: React.FC<GradeSheetProps> = ({
   verseCount,
   gradedCount,
   confirmGrade,
+  onLog,
   onApply,
   onClose,
 }) =>
@@ -38,14 +41,32 @@ export const GradeSheet: React.FC<GradeSheetProps> = ({
           <div>
             <div className="reader-menu-heading">{title}</div>
             <div className="reader-menu-summary muted">
-              {gradedCount} of {verseCount} verses graded · Grading also logs them for today
+              {gradedCount} of {verseCount} verses graded
             </div>
           </div>
           <button type="button" className="btn" onClick={onClose} aria-label="Close" autoFocus>
             <X size={18} aria-hidden="true" />
           </button>
         </div>
+        {onLog && (
+          <section>
+            <h2 className="reader-menu-label">Log what you recited</h2>
+            <button
+              type="button"
+              className="btn"
+              style={{ width: "100%" }}
+              onClick={() => {
+                onClose();
+                onLog();
+              }}
+            >
+              <CheckCheck size={17} aria-hidden="true" />
+              <span>Log {title.toLowerCase()}</span>
+            </button>
+          </section>
+        )}
         <section>
+          <h2 className="reader-menu-label">How well do you know it by heart?</h2>
           <BulkGradeButtons
             verseCount={verseCount}
             gradedCount={gradedCount}

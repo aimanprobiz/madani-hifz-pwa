@@ -16,6 +16,7 @@ interface PageSectionCardProps {
   onSelectVerse: (verseKey: string) => void;
   onToggleQuickLog?: (verseKey: string) => void;
   onApplyBulkStatus: (verseKeys: string[], status: MasteryLevel) => void;
+  onLogPage: () => void;
 }
 
 /** The verses of one Mushaf page, on the surah and juz' screens. */
@@ -29,6 +30,7 @@ export const PageSectionCard: React.FC<PageSectionCardProps> = ({
   onSelectVerse,
   onToggleQuickLog,
   onApplyBulkStatus,
+  onLogPage,
 }) => {
   const [gradeOpen, setGradeOpen] = useState(false);
   const verseKeys = verses.map((v) => v.verseKey);
@@ -55,7 +57,7 @@ export const PageSectionCard: React.FC<PageSectionCardProps> = ({
           type="button"
           className="page-section-menu"
           onClick={() => setGradeOpen(true)}
-          aria-label={`Grade all of page ${pageNumber}`}
+          aria-label={`Log or grade page ${pageNumber}`}
           aria-haspopup="dialog"
         >
           <MoreVertical size={20} aria-hidden="true" />
@@ -73,10 +75,11 @@ export const PageSectionCard: React.FC<PageSectionCardProps> = ({
 
       {gradeOpen && (
         <GradeSheet
-          title={`Grade page ${pageNumber}`}
+          title={`Page ${pageNumber}`}
           verseCount={verses.length}
           gradedCount={agg.memorizedCount}
           onApply={(status) => onApplyBulkStatus(verseKeys, status)}
+          onLog={onLogPage}
           onClose={() => setGradeOpen(false)}
         />
       )}

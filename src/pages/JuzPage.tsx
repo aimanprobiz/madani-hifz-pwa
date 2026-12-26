@@ -4,11 +4,9 @@ import type { MadaniDataset } from "../types/quran";
 import type {
   ArabicScriptMode,
   AyatVisibilityMode,
-  GradedMasteryLevel,
   MasteryLevel,
   VerseProgressRecord,
 } from "../types/memorization";
-import type { DailyLogEntry } from "../types/dailyLog";
 import { computeMasteryAggregate } from "../domain/masteryRollup";
 import {
   findVerseSlotAcrossDataset,
@@ -24,6 +22,7 @@ import {
 import { useSwipeBack } from "../hooks/useSwipeBack";
 import { useRecordLastPage } from "../hooks/useLastPage";
 import { useTodayKey } from "../hooks/useTodayKey";
+import { usePracticeLog } from "../hooks/usePracticeLog";
 import { DetailHeroHeader } from "../components/DetailHeroHeader";
 import { BackToTopButton } from "../components/BackToTopButton";
 import { ListSearch } from "../components/ListSearch";
@@ -35,23 +34,19 @@ import { VERSE_SHEET_STATE } from "../domain/verseNavigation";
 interface JuzPageProps {
   dataset: MadaniDataset;
   progressByVerse: Record<string, VerseProgressRecord>;
-  dailyLogsByDate: Record<string, DailyLogEntry>;
   defaultAyatVisibility: AyatVisibilityMode;
   arabicScriptMode: ArabicScriptMode;
   onSaveVerseStatus: (verseKey: string, status: MasteryLevel, note: string, dateKey?: string) => void;
-  onApplyBulkStatus: (verseKeys: string[], status: MasteryLevel, dateKey?: string) => void;
-  onToggleQuickLog: (dateKey: string, verseKey: string, strength?: GradedMasteryLevel) => void;
+  onApplyBulkStatus: (verseKeys: string[], status: MasteryLevel) => void;
 }
 
 export const JuzPage: React.FC<JuzPageProps> = ({
   dataset,
   progressByVerse,
-  dailyLogsByDate,
   defaultAyatVisibility,
   arabicScriptMode,
   onSaveVerseStatus,
   onApplyBulkStatus,
-  onToggleQuickLog,
 }) => {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -63,10 +58,7 @@ export const JuzPage: React.FC<JuzPageProps> = ({
   const [focusedPageNumber, setFocusedPageNumber] = useState<number | null>(null);
   const [search, setSearch] = useState("");
 
-  const loggedTodaySet = useMemo(
-    () => new Set(dailyLogsByDate[todayKey]?.loggedVerseKeys ?? []),
-    [dailyLogsByDate, todayKey]
-  );
+  const { loggedToday, toggleVerse, openLog } = usePracticeLog();
 
   React.useEffect(() => {
     setFocusedPageNumber(null);
@@ -158,7 +150,7 @@ export const JuzPage: React.FC<JuzPageProps> = ({
   };
 
   const handleBulkSelect = (keys: string[], status: MasteryLevel) => {
-    onApplyBulkStatus(keys, status, status === "unmemorized" ? undefined : todayKey);
+    onApplyBulkStatus(keys, status);
   };
 
   if (activeJuzEntry) {
@@ -179,7 +171,10 @@ export const JuzPage: React.FC<JuzPageProps> = ({
           quickLogMode={quickLogMode}
           pageViewAriaLabel={`Open Page View for Page ${focusedPageNumber ?? juz.startPage}`}
           onBack={closeFullScreenJuz}
-          onToggleQuickLog={toggleQuickLogMode}
+          onStopPicking={toggleQuickLogMode}
+          onOpenLog={() =>
+            openLog({ scope: "juz", juzNumber: juz.juzNumber, onPickVerses: toggleQuickLogMode })
+          }
           onOpenPageView={() => navigate(`/page/${focusedPageNumber ?? juz.startPage}`)}
           onApplyBulkStatus={(status) => handleBulkSelect(keys, status)}
         />
@@ -199,16 +194,17 @@ export const JuzPage: React.FC<JuzPageProps> = ({
               next.set("verse", verseKey);
               setSearchParams(next, { state: VERSE_SHEET_STATE });
             }}
-            loggedTodaySet={quickLogMode ? loggedTodaySet : undefined}
+            loggedTodaySet={quickLogMode ? loggedToday : undefined}
             onToggleQuickLog={
               quickLogMode
                 ? (verseKey) => {
                     setFocusedPageNumber(page.pageNumber);
-                    onToggleQuickLog(todayKey, verseKey, "weak");
+                    toggleVerse(verseKey);
                   }
                 : undefined
             }
             onApplyBulkStatus={handleBulkSelect}
+            onLogPage={() => openLog({ scope: "page", pageNumber: page.pageNumber })}
           />
         ))}
 

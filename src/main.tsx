@@ -13,6 +13,7 @@ import "./styles/extensionSlots.css";
 import "./styles/quickLogFix.css";
 import "./styles/detailHero.css";
 import "./styles/settings.css";
+import "./styles/logSheet.css";
 import "./styles/mushafLinePage.css";
 import "./styles/immersiveReader.css";
 import "./styles/readerFullscreenHud.css";
