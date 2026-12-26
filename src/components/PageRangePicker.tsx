@@ -15,7 +15,10 @@ interface PageRangePickerProps {
   onChange: (value: PageSpan) => void;
 }
 
-/** Works like choosing dates on a calendar: one Juz' at a time, tap the first page, then the last. */
+/**
+ * Works like choosing dates on a calendar: tap a box to open the pages, one Juz' at a time,
+ * then tap the first page and the last. Choosing the last one closes them again.
+ */
 export const PageRangePicker: React.FC<PageRangePickerProps> = ({
   dataset,
   value,
@@ -24,7 +27,7 @@ export const PageRangePicker: React.FC<PageRangePickerProps> = ({
 }) => {
   const getJuz = (pageNumber: number) => dataset.pages[pageNumber - 1].juzNumbers[0];
   const [juz, setJuz] = useState(() => getJuz(value.first));
-  const [picking, setPicking] = useState<keyof PageSpan>("first");
+  const [picking, setPicking] = useState<keyof PageSpan | null>(null);
 
   const juzList = useMemo(
     () =>
@@ -46,7 +49,7 @@ export const PageRangePicker: React.FC<PageRangePickerProps> = ({
   const pick = (pageNumber: number) => {
     if (picking === "last" && pageNumber >= value.first) {
       onChange({ first: value.first, last: pageNumber });
-      setPicking("first");
+      setPicking(null);
     } else {
       onChange({ first: pageNumber, last: pageNumber });
       setPicking("last");
@@ -57,9 +60,9 @@ export const PageRangePicker: React.FC<PageRangePickerProps> = ({
     <button
       type="button"
       className={`btn page-picker-end ${picking === id ? "is-on" : ""}`}
-      aria-pressed={picking === id}
+      aria-expanded={picking === id}
       onClick={() => {
-        setPicking(id);
+        setPicking(picking === id ? null : id);
         setJuz(getJuz(value[id]));
       }}
     >
@@ -75,63 +78,69 @@ export const PageRangePicker: React.FC<PageRangePickerProps> = ({
         {end("last", "To page")}
       </div>
 
-      <div className="page-picker-juz">
-        <button
-          type="button"
-          className="btn"
-          aria-label="Previous Juz'"
-          disabled={juz === 1}
-          onClick={() => setJuz(juz - 1)}
-        >
-          <ChevronLeft size={18} aria-hidden="true" />
-        </button>
-        <select
-          className="log-select"
-          aria-label="Juz' to choose pages from"
-          value={juz}
-          onChange={(e) => setJuz(Number(e.target.value))}
-        >
-          {juzList.map(({ number, label }) => (
-            <option key={number} value={number}>
-              {label}
-            </option>
-          ))}
-        </select>
-        <button
-          type="button"
-          className="btn"
-          aria-label="Next Juz'"
-          disabled={juz === 30}
-          onClick={() => setJuz(juz + 1)}
-        >
-          <ChevronRight size={18} aria-hidden="true" />
-        </button>
-      </div>
-
-      <div className="page-picker-grid" role="group" aria-label={`Pages in Juz' ${juz}`}>
-        {juzList[juz - 1].pageNumbers.map((pageNumber) => {
-          const isEnd = pageNumber === value.first || pageNumber === value.last;
-          const isChosen = pageNumber >= value.first && pageNumber <= value.last;
-          return (
+      {picking && (
+        <>
+          <div className="page-picker-juz">
             <button
-              key={pageNumber}
               type="button"
-              className={isEnd ? "is-end" : isChosen ? "is-between" : ""}
-              aria-label={`Page ${pageNumber}`}
-              aria-pressed={isChosen}
-              onClick={() => pick(pageNumber)}
+              className="btn"
+              aria-label="Previous Juz'"
+              disabled={juz === 1}
+              onClick={() => setJuz(juz - 1)}
             >
-              {pageNumber}
+              <ChevronLeft size={18} aria-hidden="true" />
             </button>
-          );
-        })}
-      </div>
+            <select
+              className="log-select"
+              aria-label="Juz' to choose pages from"
+              value={juz}
+              onChange={(e) => setJuz(Number(e.target.value))}
+            >
+              {juzList.map(({ number, label }) => (
+                <option key={number} value={number}>
+                  {label}
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              className="btn"
+              aria-label="Next Juz'"
+              disabled={juz === 30}
+              onClick={() => setJuz(juz + 1)}
+            >
+              <ChevronRight size={18} aria-hidden="true" />
+            </button>
+          </div>
+
+          <div className="page-picker-grid" role="group" aria-label={`Pages in Juz' ${juz}`}>
+            {juzList[juz - 1].pageNumbers.map((pageNumber) => {
+              const isEnd = pageNumber === value.first || pageNumber === value.last;
+              const isChosen = pageNumber >= value.first && pageNumber <= value.last;
+              return (
+                <button
+                  key={pageNumber}
+                  type="button"
+                  className={isEnd ? "is-end" : isChosen ? "is-between" : ""}
+                  aria-label={`Page ${pageNumber}`}
+                  aria-pressed={isChosen}
+                  onClick={() => pick(pageNumber)}
+                >
+                  {pageNumber}
+                </button>
+              );
+            })}
+          </div>
+        </>
+      )}
 
       <p className="page-picker-contents">
         <strong>{contents}</strong>
-        <span className="muted">
-          {picking === "first" ? "Tap the first page." : "Now tap the last page, or keep just this one."}
-        </span>
+        {picking && (
+          <span className="muted">
+            {picking === "first" ? "Tap the first page." : "Now tap the last page."}
+          </span>
+        )}
       </p>
     </div>
   );
