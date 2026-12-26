@@ -51,92 +51,101 @@ export const VerseBoxGrid: React.FC<VerseBoxGridProps> = ({
 }) => {
   const quickLogEnabled = Boolean(onToggleQuickLog);
 
+  // Verse numbers restart with each surah, so name the surahs when a page has several
+  const groups: PageVerseSlot[][] = [];
+  for (const slot of verses) {
+    const current = groups[groups.length - 1];
+    if (current?.[0].surahNumber === slot.surahNumber) current.push(slot);
+    else groups.push([slot]);
+  }
+
+  const renderBox = (slot: PageVerseSlot) => {
+    const rec = progressByVerse[slot.verseKey];
+    const status: MasteryLevel = rec?.status ?? "unmemorized";
+    const isLoggedToday = loggedTodaySet?.has(slot.verseKey) ?? false;
+    const base = getBaseBoxStyle(status);
+
+    const style: React.CSSProperties = quickLogEnabled
+      ? {
+          ...base,
+          width: "100%",
+          borderWidth: "1.5px",
+          borderStyle: isLoggedToday ? "solid" : "dotted",
+          backgroundColor:
+            isLoggedToday && status === "unmemorized"
+              ? "color-mix(in srgb, var(--mastery-logged-unmem, #2563eb) 18%, var(--bg-surface))"
+              : base.backgroundColor,
+          borderColor:
+            isLoggedToday && status === "unmemorized"
+              ? "var(--mastery-logged-unmem, #2563eb)"
+              : base.borderColor,
+        }
+      : {
+          ...base,
+          width: "100%",
+        };
+
+    return (
+      <div key={slot.verseKey} style={{ position: "relative", width: "100%" }}>
+        <button
+          type="button"
+          className={`verse-box ed-verse-box ${
+            quickLogEnabled ? (isLoggedToday ? "is-logged" : "is-unlogged") : ""
+          }`}
+          data-mastery-status={status}
+          style={style}
+          onClick={() =>
+            onToggleQuickLog
+              ? onToggleQuickLog(slot.verseKey)
+              : onSelectVerse(slot.verseKey)
+          }
+          aria-label={
+            quickLogEnabled
+              ? `Verse ${slot.verseKey}, ${
+                  isLoggedToday ? "logged today" : "not logged today"
+                }, status ${status}`
+              : `Verse ${slot.verseKey}, status ${status}`
+          }
+        >
+          {slot.verseNumber}
+        </button>
+
+        {quickLogEnabled && (
+          <button
+            type="button"
+            className="log-eye-chip"
+            onClick={(e) => {
+              e.stopPropagation();
+              onSelectVerse(slot.verseKey);
+            }}
+            aria-label={`Peek and grade verse ${slot.verseKey}`}
+            title={`Peek ${slot.verseKey}`}
+          >
+            <Eye size={15} aria-hidden="true" />
+          </button>
+        )}
+      </div>
+    );
+  };
+
   return (
     <section aria-label="Page verse boxes">
-      {banners.length > 0 && (
-        <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", marginBottom: "12px" }}>
-          {banners.map((b) => (
-            <span key={`${b.surahNumber}-${b.startsOnPage}`} className="pill">
-              <span>{b.nameTransliterated}</span>
-              <span style={{ fontWeight: 700 }}>{b.nameArabic}</span>
-            </span>
-          ))}
-        </div>
-      )}
-
-      <div className="verse-box-grid">
-        {verses.map((slot) => {
-          const rec = progressByVerse[slot.verseKey];
-          const status: MasteryLevel = rec?.status ?? "unmemorized";
-          const isLoggedToday = loggedTodaySet?.has(slot.verseKey) ?? false;
-          const base = getBaseBoxStyle(status);
-
-          const style: React.CSSProperties = quickLogEnabled
-            ? {
-                ...base,
-                width: "100%",
-                borderWidth: "1.5px",
-                borderStyle: isLoggedToday ? "solid" : "dotted",
-                backgroundColor:
-                  isLoggedToday && status === "unmemorized"
-                    ? "color-mix(in srgb, var(--mastery-logged-unmem, #2563eb) 18%, var(--bg-surface))"
-                    : base.backgroundColor,
-                borderColor:
-                  isLoggedToday && status === "unmemorized"
-                    ? "var(--mastery-logged-unmem, #2563eb)"
-                    : base.borderColor,
-              }
-            : {
-                ...base,
-                width: "100%",
-              };
-
-          return (
-            <div key={slot.verseKey} style={{ position: "relative", width: "100%" }}>
-              <button
-                type="button"
-                className={`verse-box ed-verse-box ${
-                  quickLogEnabled ? (isLoggedToday ? "is-logged" : "is-unlogged") : ""
-                }`}
-                data-mastery-status={status}
-                style={style}
-                onClick={() =>
-                  onToggleQuickLog
-                    ? onToggleQuickLog(slot.verseKey)
-                    : onSelectVerse(slot.verseKey)
-                }
-                aria-label={
-                  quickLogEnabled
-                    ? `Verse ${slot.verseKey}, ${
-                        isLoggedToday ? "logged today" : "not logged today"
-                      }, status ${status}`
-                    : `Verse ${slot.verseKey}, status ${status}`
-                }
-              >
-                <span style={{ fontSize: "15px", fontWeight: 700, lineHeight: 1.1 }}>
-                  {slot.verseNumber}
+      {groups.map((group) => {
+        const banner = banners.find((b) => b.surahNumber === group[0].surahNumber);
+        return (
+          <React.Fragment key={group[0].verseKey}>
+            {groups.length > 1 && banner && (
+              <h3 className="verse-box-heading">
+                <span>{banner.nameTransliterated}</span>
+                <span lang="ar" dir="rtl">
+                  {banner.nameArabic}
                 </span>
-                <span style={{ fontSize: "10px", opacity: 0.9 }}>{slot.verseKey}</span>
-              </button>
-
-              {quickLogEnabled && (
-                <button
-                  type="button"
-                  className="log-eye-chip"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onSelectVerse(slot.verseKey);
-                  }}
-                  aria-label={`Peek and grade verse ${slot.verseKey}`}
-                  title={`Peek ${slot.verseKey}`}
-                >
-                  <Eye size={12} />
-                </button>
-              )}
-            </div>
-          );
-        })}
-      </div>
+              </h3>
+            )}
+            <div className="verse-box-grid">{group.map(renderBox)}</div>
+          </React.Fragment>
+        );
+      })}
     </section>
   );
 };

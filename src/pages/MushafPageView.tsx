@@ -252,6 +252,7 @@ export const MushafPageView: React.FC<MushafPageViewProps> = ({
           viewMode={viewMode}
           quickLogMode={quickLogMode}
           allLoggedToday={allLoggedToday}
+          verseCount={pageVerseKeys.length}
           gradedCount={pageAggregate.memorizedCount}
           onClose={() => setMenuOpen(false)}
           onGoTo={navigate}

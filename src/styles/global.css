@@ -141,12 +141,75 @@ select,
 
 .verse-box-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(56px, 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(auto-fill, minmax(54px, 1fr));
+  gap: 8px;
+}
+
+.verse-box-heading {
+  display: flex;
+  justify-content: space-between;
+  margin: 14px 0 8px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.verse-box-heading:first-child {
+  margin-top: 0;
+}
+
+.page-section {
+  padding: 8px 14px 14px;
+}
+
+.page-section-head {
+  display: flex;
+  align-items: center;
+  margin-bottom: 6px;
+}
+
+.page-section-open,
+.page-section-menu {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  cursor: pointer;
+}
+
+.page-section-open {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+}
+
+.page-section-title {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.page-section-count {
+  font-size: 13px;
+}
+
+.page-section-menu {
+  width: 44px;
+  margin-right: -12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .verse-box {
-  min-height: 56px;
+  font-size: 16px;
+  font-weight: 700;
+  min-height: 48px;
   border-radius: 12px;
   border: 1.5px solid var(--mastery-unmem-border);
   background: var(--mastery-unmem-bg);

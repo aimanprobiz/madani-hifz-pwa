@@ -1,6 +1,7 @@
-﻿import React, { useEffect, useRef, useState } from "react";
-import { ArrowLeft, BookOpen, CalendarCheck, MoreVertical, RotateCcw } from "lucide-react";
+﻿import React, { useState } from "react";
+import { ArrowLeft, BookOpen, CalendarCheck, Check, MoreVertical } from "lucide-react";
 import type { MasteryAggregate, MasteryLevel } from "../types/memorization";
+import { GradeSheet } from "./GradeSheet";
 
 interface DetailHeroHeaderProps {
   topLabel: string;
@@ -29,23 +30,7 @@ export const DetailHeroHeader: React.FC<DetailHeroHeaderProps> = ({
   onOpenPageView,
   onApplyBulkStatus,
 }) => {
-  const [menuOpen, setMenuOpen] = useState(false);
-  const menuRef = useRef<HTMLDivElement | null>(null);
-
-  useEffect(() => {
-    if (!menuOpen) return;
-    const handleOutside = (e: MouseEvent | TouchEvent) => {
-      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
-        setMenuOpen(false);
-      }
-    };
-    document.addEventListener("mousedown", handleOutside);
-    document.addEventListener("touchstart", handleOutside);
-    return () => {
-      document.removeEventListener("mousedown", handleOutside);
-      document.removeEventListener("touchstart", handleOutside);
-    };
-  }, [menuOpen]);
+  const [gradeOpen, setGradeOpen] = useState(false);
 
   const total = Math.max(1, agg.totalVerses);
   const weakPct = (agg.weakCount / total) * 100;
@@ -54,11 +39,6 @@ export const DetailHeroHeader: React.FC<DetailHeroHeaderProps> = ({
   const hasProgress = agg.memorizedCount > 0;
   const ringPct = hasProgress ? Math.max(4, agg.completionPercent) : 0;
   const ringColor = hasProgress ? agg.colorHex : "var(--aq-ring-track, var(--border-strong))";
-
-  const handleBulk = (status: MasteryLevel) => {
-    onApplyBulkStatus(status);
-    setMenuOpen(false);
-  };
 
   return (
     <section className="detail-hero-card" aria-label={`${title} overview`}>
@@ -74,61 +54,15 @@ export const DetailHeroHeader: React.FC<DetailHeroHeaderProps> = ({
 
         <span className="detail-hero-top-label">{topLabel}</span>
 
-        <div className="detail-hero-menu-wrap" ref={menuRef}>
-          <button
-            type="button"
-            className="detail-hero-icon-btn"
-            onClick={() => setMenuOpen((prev) => !prev)}
-            aria-label="Apply status to all verses"
-            aria-expanded={menuOpen}
-            aria-haspopup="menu"
-          >
-            <MoreVertical size={20} strokeWidth={2.2} />
-          </button>
-
-          {menuOpen && (
-            <div className="detail-hero-menu" role="menu">
-              <div className="detail-hero-menu-title">Apply to All</div>
-              <button
-                type="button"
-                role="menuitem"
-                className="detail-hero-menu-item"
-                onClick={() => handleBulk("weak")}
-              >
-                <span className="detail-hero-dot is-weak" />
-                <span>Red (Weak)</span>
-              </button>
-              <button
-                type="button"
-                role="menuitem"
-                className="detail-hero-menu-item"
-                onClick={() => handleBulk("shaky")}
-              >
-                <span className="detail-hero-dot is-shaky" />
-                <span>Orange (Shaky)</span>
-              </button>
-              <button
-                type="button"
-                role="menuitem"
-                className="detail-hero-menu-item"
-                onClick={() => handleBulk("solid")}
-              >
-                <span className="detail-hero-dot is-solid" />
-                <span>Green (Solid)</span>
-              </button>
-              <div className="detail-hero-menu-divider" />
-              <button
-                type="button"
-                role="menuitem"
-                className="detail-hero-menu-item is-muted"
-                onClick={() => handleBulk("unmemorized")}
-              >
-                <RotateCcw size={13} />
-                <span>Clear All</span>
-              </button>
-            </div>
-          )}
-        </div>
+        <button
+          type="button"
+          className="detail-hero-icon-btn"
+          onClick={() => setGradeOpen(true)}
+          aria-label={`Grade all of ${topLabel}`}
+          aria-haspopup="dialog"
+        >
+          <MoreVertical size={20} strokeWidth={2.2} />
+        </button>
       </div>
 
       <div className="detail-hero-identity">
@@ -198,8 +132,12 @@ export const DetailHeroHeader: React.FC<DetailHeroHeaderProps> = ({
           aria-pressed={quickLogMode}
           onClick={onToggleQuickLog}
         >
-          <CalendarCheck size={17} strokeWidth={2} />
-          <span>{quickLogMode ? "Quick Log" : "Log Today"}</span>
+          {quickLogMode ? (
+            <Check size={17} strokeWidth={2.4} />
+          ) : (
+            <CalendarCheck size={17} strokeWidth={2} />
+          )}
+          <span>{quickLogMode ? "Done" : "Log today"}</span>
         </button>
 
         <button
@@ -209,9 +147,26 @@ export const DetailHeroHeader: React.FC<DetailHeroHeaderProps> = ({
           aria-label={pageViewAriaLabel}
         >
           <BookOpen size={17} strokeWidth={2} />
-          <span>Page View</span>
+          <span>Open Mushaf</span>
         </button>
       </div>
+
+      {quickLogMode && (
+        <p className="detail-hero-hint" role="status">
+          Tap a verse to log it for today. Tap its eye to open it.
+        </p>
+      )}
+
+      {gradeOpen && (
+        <GradeSheet
+          title={`Grade all of ${topLabel}`}
+          verseCount={agg.totalVerses}
+          gradedCount={agg.memorizedCount}
+          confirmGrade
+          onApply={onApplyBulkStatus}
+          onClose={() => setGradeOpen(false)}
+        />
+      )}
     </section>
   );
 };

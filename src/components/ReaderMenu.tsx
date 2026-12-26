@@ -10,10 +10,10 @@ import {
   List,
   Minus,
   Plus,
-  RotateCcw,
   X,
 } from "lucide-react";
-import type { GradedMasteryLevel, MasteryLevel } from "../types/memorization";
+import type { MasteryLevel } from "../types/memorization";
+import { BulkGradeButtons } from "./BulkGradeButtons";
 
 interface ReaderMenuProps {
   pageNumber: number;
@@ -21,6 +21,7 @@ interface ReaderMenuProps {
   viewMode: "boxes" | "page";
   quickLogMode: boolean;
   allLoggedToday: boolean;
+  verseCount: number;
   gradedCount: number;
   onClose: () => void;
   onGoTo: (path: string) => void;
@@ -37,12 +38,6 @@ const PLACES = [
   { path: "/dashboard", label: "Today", icon: Home },
 ];
 
-const GRADES: { id: GradedMasteryLevel; label: string }[] = [
-  { id: "weak", label: "Weak" },
-  { id: "shaky", label: "Shaky" },
-  { id: "solid", label: "Solid" },
-];
-
 const VIEWS = [
   { id: "page", label: "Mushaf page", icon: BookOpen },
   { id: "boxes", label: "Verse boxes", icon: Grid },
@@ -54,6 +49,7 @@ export const ReaderMenu: React.FC<ReaderMenuProps> = ({
   viewMode,
   quickLogMode,
   allLoggedToday,
+  verseCount,
   gradedCount,
   onClose,
   onGoTo,
@@ -65,24 +61,16 @@ export const ReaderMenu: React.FC<ReaderMenuProps> = ({
 }) => {
   // While dragging, the slider shows a draft page; the reader moves on release
   const [draftPage, setDraftPage] = useState<number | null>(null);
-  const [confirmingClear, setConfirmingClear] = useState(false);
   const [message, setMessage] = useState("");
   const shownPage = draftPage ?? pageNumber;
 
   const jumpTo = (target: number) => {
     setDraftPage(null);
     setMessage("");
-    setConfirmingClear(false);
     if (target !== pageNumber) onJumpPage(target);
   };
   const commitDraft = () => {
     if (draftPage !== null) jumpTo(draftPage);
-  };
-
-  const applyGrade = (status: MasteryLevel, done: string) => {
-    onApplyBulkStatus(status);
-    setConfirmingClear(false);
-    setMessage(done);
   };
 
   return createPortal(
@@ -182,46 +170,17 @@ export const ReaderMenu: React.FC<ReaderMenuProps> = ({
 
         <section>
           <h2 className="reader-menu-label">Grade the whole page</h2>
-          <div className="reader-menu-grid">
-            {GRADES.map(({ id, label }) => (
-              <button
-                key={id}
-                type="button"
-                className="btn"
-                onClick={() => applyGrade(id, `Whole page graded ${label}`)}
-              >
-                <span className={`reader-dot is-${id}`} aria-hidden="true" />
-                <span>{label}</span>
-              </button>
-            ))}
-          </div>
-          {gradedCount > 0 &&
-            (confirmingClear ? (
-              <div className="reader-menu-confirm">
-                <span>
-                  Clear {gradedCount} {gradedCount === 1 ? "grade" : "grades"}?
-                </span>
-                <button type="button" className="btn" onClick={() => setConfirmingClear(false)}>
-                  Keep
-                </button>
-                <button
-                  type="button"
-                  className="btn is-danger"
-                  onClick={() => applyGrade("unmemorized", "Grades cleared")}
-                >
-                  Clear
-                </button>
-              </div>
-            ) : (
-              <button
-                type="button"
-                className="reader-menu-clear"
-                onClick={() => setConfirmingClear(true)}
-              >
-                <RotateCcw size={14} aria-hidden="true" />
-                <span>Clear this page&apos;s grades</span>
-              </button>
-            ))}
+          <BulkGradeButtons
+            key={pageNumber}
+            verseCount={verseCount}
+            gradedCount={gradedCount}
+            onApply={(status, label) => {
+              onApplyBulkStatus(status);
+              setMessage(
+                status === "unmemorized" ? "Grades cleared" : `Whole page graded ${label}`
+              );
+            }}
+          />
         </section>
 
         <section>

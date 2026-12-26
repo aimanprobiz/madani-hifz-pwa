@@ -49,15 +49,13 @@
   color: var(--text-secondary) !important;
 }
 
+/* Bottom strip of a verse box while logging, clear of the verse number */
 .log-eye-chip {
   position: absolute;
-  right: 4px;
-  bottom: 4px;
-  width: 24px;
-  height: 24px;
-  border-radius: 999px;
-  border: 1px solid var(--border-subtle);
-  background: color-mix(in srgb, var(--bg-surface) 92%, transparent);
+  inset: auto 0 0;
+  height: 28px;
+  border: 0;
+  background: transparent;
   color: var(--text-secondary);
   display: inline-flex;
   align-items: center;
@@ -66,6 +64,12 @@
   cursor: pointer;
   z-index: 2;
   touch-action: manipulation;
+}
+
+.verse-box:has(+ .log-eye-chip),
+[data-theme="light"][data-ui-variant="al-quran"] .ed-verse-box[data-mastery-status]:not(.is-x):not(.is-y):has(+ .log-eye-chip) {
+  min-height: 62px !important;
+  padding-bottom: 24px;
 }
 
 .log-eye-chip:hover,
@@ -99,7 +103,6 @@
   --mastery-logged-unmem-bg: rgba(59, 130, 246, 0.22);
 }
 
-.ed-apply-all-btn.btn-primary,
 .btn.btn-primary[aria-pressed="true"] {
   background-color: var(--accent-primary) !important;
   border-color: var(--accent-primary) !important;

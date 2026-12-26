@@ -1,6 +1,5 @@
 ﻿import React, { useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { CheckCheck, Layers, RotateCcw } from "lucide-react";
 import type { MadaniDataset } from "../types/quran";
 import type {
   ArabicScriptMode,
@@ -29,8 +28,7 @@ import { DetailHeroHeader } from "../components/DetailHeroHeader";
 import { BackToTopButton } from "../components/BackToTopButton";
 import { ListSearch } from "../components/ListSearch";
 import { ProgressListRow } from "../components/ProgressListRow";
-import { ProgressBar } from "../components/ProgressBar";
-import { VerseBoxGrid } from "../components/VerseBoxGrid";
+import { PageSectionCard } from "../components/PageSectionCard";
 import { VerseStatusSheet } from "../components/VerseStatusSheet";
 import { VERSE_SHEET_STATE } from "../domain/verseNavigation";
 
@@ -64,7 +62,6 @@ export const JuzPage: React.FC<JuzPageProps> = ({
   const quickLogMode = searchParams.get("log") === "1";
   const [focusedPageNumber, setFocusedPageNumber] = useState<number | null>(null);
   const [search, setSearch] = useState("");
-  const [openSectionPage, setOpenSectionPage] = useState<number | null>(null);
 
   const loggedTodaySet = useMemo(
     () => new Set(dailyLogsByDate[todayKey]?.loggedVerseKeys ?? []),
@@ -73,7 +70,6 @@ export const JuzPage: React.FC<JuzPageProps> = ({
 
   React.useEffect(() => {
     setFocusedPageNumber(null);
-    setOpenSectionPage(null);
   }, [activeJuzNumber]);
   const swipeHandlers = useSwipeBack(activeJuzNumber !== null, () => navigate("/juz"));
 
@@ -165,11 +161,6 @@ export const JuzPage: React.FC<JuzPageProps> = ({
     onApplyBulkStatus(keys, status, status === "unmemorized" ? undefined : todayKey);
   };
 
-  const handleSectionBulkPick = (pKeys: string[], status: MasteryLevel) => {
-    onApplyBulkStatus(pKeys, status, status === "unmemorized" ? undefined : todayKey);
-    setOpenSectionPage(null);
-  };
-
   if (activeJuzEntry) {
     const { juz, pagesInJuz, keys, agg } = activeJuzEntry;
 
@@ -193,138 +184,33 @@ export const JuzPage: React.FC<JuzPageProps> = ({
           onApplyBulkStatus={(status) => handleBulkSelect(keys, status)}
         />
 
-        <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
-          {pagesInJuz.map((page) => {
-            const pKeys = page.verses.map((v) => v.verseKey);
-            const pAgg = computeMasteryAggregate(pKeys, progressByVerse);
-            const isSectionBulkOpen = openSectionPage === page.pageNumber;
-
-            return (
-              <div
-                key={page.pageNumber}
-                className="card ed-page-section"
-                style={{ borderLeft: `4px solid ${pAgg.colorHex}` }}
-              >
-                <div className="row-between" style={{ marginBottom: "10px", gap: "8px" }}>
-                  <div style={{ display: "flex", alignItems: "center", gap: "8px", minWidth: 0 }}>
-                    <Layers size={16} style={{ color: pAgg.colorHex, flexShrink: 0 }} />
-                    <div style={{ minWidth: 0 }}>
-                      <strong style={{ fontSize: "15px" }}>Page {page.pageNumber}</strong>
-                      <div style={{ fontSize: "11px" }} className="muted">
-                        {page.banners.map((b) => b.nameTransliterated).join(", ")} · {page.verses.length} verses
-                      </div>
-                    </div>
-                  </div>
-
-                  <div style={{ display: "flex", alignItems: "center", gap: "6px", flexShrink: 0 }}>
-                    <button
-                      type="button"
-                      className="btn ed-apply-all-btn"
-                      onClick={() =>
-                        setOpenSectionPage((prev) =>
-                          prev === page.pageNumber ? null : page.pageNumber
-                        )
-                      }
-                    >
-                      <CheckCheck size={13} />
-                      <span>Apply to All</span>
-                    </button>
-
-                    <span
-                      className={`pill ${pAgg.completionPercent === 0 ? "ed-pct-pill" : ""}`}
-                      style={{
-                        color: pAgg.completionPercent === 0 ? "var(--text-muted)" : pAgg.colorHex,
-                        border: `1px solid ${pAgg.borderHex}`,
-                        background: pAgg.softBgHex,
-                        fontSize: "11px",
-                      }}
-                    >
-                      {pAgg.completionPercent}%
-                    </span>
-                  </div>
-                </div>
-
-                {isSectionBulkOpen && (
-                  <div
-                    style={{
-                      marginBottom: "10px",
-                      paddingTop: "10px",
-                      borderTop: "1px solid var(--border-subtle)",
-                      display: "grid",
-                      gridTemplateColumns: "repeat(2, 1fr)",
-                      gap: "8px",
-                    }}
-                  >
-                    <button
-                      type="button"
-                      className="btn"
-                      style={{ fontSize: "12px", borderColor: "var(--mastery-weak)", color: "var(--mastery-weak)" }}
-                      onClick={() => handleSectionBulkPick(pKeys, "weak")}
-                    >
-                      Red (Weak)
-                    </button>
-                    <button
-                      type="button"
-                      className="btn"
-                      style={{ fontSize: "12px", borderColor: "var(--mastery-shaky)", color: "var(--mastery-shaky)" }}
-                      onClick={() => handleSectionBulkPick(pKeys, "shaky")}
-                    >
-                      Orange (Shaky)
-                    </button>
-                    <button
-                      type="button"
-                      className="btn"
-                      style={{ fontSize: "12px", borderColor: "var(--mastery-solid)", color: "var(--mastery-solid)" }}
-                      onClick={() => handleSectionBulkPick(pKeys, "solid")}
-                    >
-                      Green (Solid)
-                    </button>
-                    <button
-                      type="button"
-                      className="btn"
-                      style={{ fontSize: "12px" }}
-                      onClick={() => handleSectionBulkPick(pKeys, "unmemorized")}
-                    >
-                      <RotateCcw size={14} />
-                      <span>Clear All</span>
-                    </button>
-                  </div>
-                )}
-
-                <div style={{ marginBottom: "10px" }}>
-                  <ProgressBar
-                    percent={pAgg.completionPercent}
-                    colorHex={pAgg.colorHex}
-                    height={6}
-                    ariaLabel={`Page ${page.pageNumber} progress`}
-                  />
-                </div>
-
-                <VerseBoxGrid
-                  banners={[]}
-                  verses={page.verses}
-                  progressByVerse={progressByVerse}
-                  onSelectVerse={(verseKey) => {
+        {pagesInJuz.map((page) => (
+          <PageSectionCard
+            key={page.pageNumber}
+            pageNumber={page.pageNumber}
+            verses={page.verses}
+            banners={page.banners}
+            progressByVerse={progressByVerse}
+            onOpenPage={() => navigate(`/page/${page.pageNumber}`)}
+            onSelectVerse={(verseKey) => {
+              setFocusedPageNumber(page.pageNumber);
+              const next = new URLSearchParams(searchParams);
+              next.set("juz", String(juz.juzNumber));
+              next.set("verse", verseKey);
+              setSearchParams(next, { state: VERSE_SHEET_STATE });
+            }}
+            loggedTodaySet={quickLogMode ? loggedTodaySet : undefined}
+            onToggleQuickLog={
+              quickLogMode
+                ? (verseKey) => {
                     setFocusedPageNumber(page.pageNumber);
-                    const next = new URLSearchParams(searchParams);
-                    next.set("juz", String(juz.juzNumber));
-                    next.set("verse", verseKey);
-                    setSearchParams(next, { state: VERSE_SHEET_STATE });
-                  }}
-                  loggedTodaySet={quickLogMode ? loggedTodaySet : undefined}
-                  onToggleQuickLog={
-                    quickLogMode
-                      ? (verseKey) => {
-                          setFocusedPageNumber(page.pageNumber);
-                          onToggleQuickLog(todayKey, verseKey, "weak");
-                        }
-                      : undefined
+                    onToggleQuickLog(todayKey, verseKey, "weak");
                   }
-                />
-              </div>
-            );
-          })}
-        </div>
+                : undefined
+            }
+            onApplyBulkStatus={handleBulkSelect}
+          />
+        ))}
 
         <VerseStatusSheet
           verseSlot={selectedSlot}

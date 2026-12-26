@@ -261,9 +261,27 @@ export const App: React.FC = () => {
         }
       }
 
-      const nextDailyLogs = dateKey
-        ? upsertDailyLogVerses(prev.dailyLogsByDate, dateKey, updates, nowIso)
-        : prev.dailyLogsByDate;
+      let nextDailyLogs = prev.dailyLogsByDate;
+      if (status === "unmemorized") {
+        // As with a single verse, clearing grades takes them back out of today's count
+        const todayKey = toLocalDateKey();
+        const entry = nextDailyLogs[todayKey];
+        const gradedToday = verseKeys.filter(
+          (key) =>
+            entry?.loggedVerseKeys.includes(key) &&
+            (entry.statusSnapshot[key] ?? "unmemorized") !== "unmemorized"
+        );
+        if (gradedToday.length > 0) {
+          nextDailyLogs = upsertDailyLogVerses(
+            nextDailyLogs,
+            todayKey,
+            Object.fromEntries(gradedToday.map((key) => [key, null])),
+            nowIso
+          );
+        }
+      } else if (dateKey) {
+        nextDailyLogs = upsertDailyLogVerses(nextDailyLogs, dateKey, updates, nowIso);
+      }
 
       return {
         ...prev,
