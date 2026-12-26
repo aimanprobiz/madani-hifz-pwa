@@ -2,10 +2,12 @@
   MushafLineRow,
   MushafPageLayoutPayload,
   MushafWordToken,
+  PrintGlyph,
   QuranApiPageVerseRaw,
   QuranApiWordRaw,
 } from "../types/mushafLayout";
 import { BROKEN_SAJDAH_WORD, buildMushafPageRows } from "../domain/mushafLineLayout";
+import { listPrintFonts, PRINT_SOURCE } from "./printFonts";
 import {
   makeMushafCacheKey,
   readCachedMushafPage,
@@ -48,8 +50,6 @@ interface Qcf4PageRaw {
 }
 
 const DEFAULT_MUSHAF_ID = 1441;
-const QCF4_RAW_BASE =
-  "https://raw.githubusercontent.com/MohamadHajjRabee/quran-qcf4/main/pages";
 const WORD_FIELDS =
   "text_uthmani,text_qpc_hafs,text_imlaei,page_number,line_number,code_v2";
 
@@ -76,7 +76,7 @@ async function fetchQcf4Page(
   signal?: AbortSignal
 ): Promise<Qcf4PageRaw> {
   const padded = String(pageNumber).padStart(3, "0");
-  const res = await fetch(`${QCF4_RAW_BASE}/${padded}.json`, {
+  const res = await fetch(`${PRINT_SOURCE}/pages/${padded}.json`, {
     method: "GET",
     headers: { Accept: "application/json" },
     signal,
@@ -155,6 +155,9 @@ async function fetchVerseByKey(
   return data.verse ?? null;
 }
 
+const getGlyph = ({ char, font }: Qcf4WordRaw): PrintGlyph | undefined =>
+  char && font ? { char, font } : undefined;
+
 function build1441Rows(
   qcfPage: Qcf4PageRaw,
   verses: QuranApiPageVerseRaw[]
@@ -203,10 +206,29 @@ function build1441Rows(
     for (const w of lineWords) {
       if (w.type === "surah_header" || w.type === "bismillah") continue;
 
-      if (w.text === BROKEN_SAJDAH_WORD) continue;
-
       const verseKey = w.verse_key ?? "1:1";
       const parsed = parseVerseKey(verseKey);
+      // The prostration and quarter signs are words of their own in the print. In the
+      // other scripts they come attached to a word, so there they have no text.
+      const signOnly: MushafWordToken = {
+        id: syntheticId--,
+        verseKey,
+        surahNumber: parsed.surahNumber,
+        verseNumber: parsed.verseNumber,
+        lineNumber: line.line,
+        position: w.position ?? 0,
+        charTypeName: "sign",
+        textUthmani: "",
+        textQpcHafs: "",
+        textImlaei: "",
+        codeV2: "",
+        glyph: getGlyph(w),
+      };
+      if (w.text === BROKEN_SAJDAH_WORD) {
+        tokens.push(signOnly);
+        continue;
+      }
+
       const isEnd = w.type === "end";
       const matched = isEnd
         ? endByVerseKey.get(verseKey)
@@ -217,7 +239,10 @@ function build1441Rows(
         : (w.text ?? "").trim();
 
       const candidateText = (matched?.text_qpc_hafs ?? matched?.text_uthmani ?? fallbackText).trim();
-      if (!isEnd && /^[A-Za-z]+$/.test(candidateText)) continue;
+      if (!isEnd && /^[A-Za-z]+$/.test(candidateText)) {
+        tokens.push(signOnly);
+        continue;
+      }
 
       tokens.push({
         id: matched?.id ?? syntheticId--,
@@ -231,6 +256,7 @@ function build1441Rows(
         textQpcHafs: (matched?.text_qpc_hafs ?? fallbackText).trim(),
         textImlaei: (matched?.text_imlaei ?? fallbackText).trim(),
         codeV2: (matched?.code_v2 ?? "").trim(),
+        glyph: getGlyph(w),
       });
     }
 
@@ -255,15 +281,17 @@ export async function fetchMushafPageLayout(
     mushafId?: number;
     signal?: AbortSignal;
     forceRefresh?: boolean;
+    /** Pages saved before the print's lettering was added have to be fetched again. */
+    needsGlyphs?: boolean;
   }
 ): Promise<MushafPageLayoutPayload> {
   const clampedPage = Math.min(604, Math.max(1, Math.floor(pageNumber)));
   const mushafId = options?.mushafId ?? DEFAULT_MUSHAF_ID;
   const key = makeMushafCacheKey(clampedPage, mushafId);
 
+  const cached = await readCachedMushafPage(clampedPage, mushafId);
   if (!options?.forceRefresh) {
-    const cached = await readCachedMushafPage(clampedPage, mushafId);
-    if (cached && cached.rows.length > 0) {
+    if (cached && cached.rows.length > 0 && (!options?.needsGlyphs || listPrintFonts(cached.rows))) {
       return cached;
     }
 
@@ -319,6 +347,7 @@ export async function fetchMushafPageLayout(
           return payload;
         } catch (err) {
           if (options?.signal?.aborted) throw err;
+          if (cached && cached.rows.length > 0) return cached;
           // Graceful fallback to 1421H API layout if GitHub raw is unreachable
           const fallbackVerses = await fetchAllPageVerses(clampedPage, 1, options?.signal);
           if (fallbackVerses.length === 0) throw err;

@@ -2,7 +2,7 @@
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import type { MadaniDataset } from "./types/quran";
 import type {
-  ArabicScriptMode,
+  MushafScript,
   AyatVisibilityMode,
   MasteryLevel,
 } from "./types/memorization";
@@ -12,6 +12,7 @@ import { buildDailyPlan } from "./domain/dailyPlan";
 import { updateLoggedGrades, type DailyLogs } from "./domain/practiceLog";
 import { PracticeLogProvider } from "./components/PracticeLogProvider";
 import { createSeedMadaniDataset } from "./data/seedSample";
+import { getVerseScript } from "./domain/mushafLineLayout";
 import { loadMadani1440Dataset } from "./data/madani1440Loader";
 import {
   createDefaultPersistedState,
@@ -202,7 +203,8 @@ export const App: React.FC = () => {
     setAppState((prev) => ({ ...prev, defaultAyatVisibility: mode }));
   };
 
-  const handleChangeArabicScriptMode = (mode: ArabicScriptMode) => {
+  const verseScript = getVerseScript(appState.arabicScriptMode);
+  const handleChangeArabicScriptMode = (mode: MushafScript) => {
     setAppState((prev) => ({ ...prev, arabicScriptMode: mode }));
   };
 
@@ -277,7 +279,7 @@ export const App: React.FC = () => {
             defaultAyatVisibility={appState.defaultAyatVisibility}
             onSaveVerseStatus={handleSaveVerseStatus}
             onApplyBulkStatus={handleApplyBulkStatus}
-            arabicScriptMode={appState.arabicScriptMode}
+            arabicScriptMode={verseScript}
           />
         ) : (
           <SurahsPage dataset={dataset} progressByVerse={appState.progressByVerse} />
@@ -291,7 +293,7 @@ export const App: React.FC = () => {
           progressByVerse={appState.progressByVerse}
           dailyLogsByDate={appState.dailyLogsByDate}
           defaultAyatVisibility={appState.defaultAyatVisibility}
-          arabicScriptMode={appState.arabicScriptMode}
+          arabicScriptMode={verseScript}
           onSaveVerseStatus={handleSaveVerseStatus}
           onSaveDailyNote={handleSaveDailyNote}
         />
@@ -329,7 +331,7 @@ export const App: React.FC = () => {
                   defaultAyatVisibility={appState.defaultAyatVisibility}
                   onSaveVerseStatus={handleSaveVerseStatus}
                   onApplyBulkStatus={handleApplyBulkStatus}
-                  arabicScriptMode={appState.arabicScriptMode}
+                  arabicScriptMode={verseScript}
                 />
               }
             />
@@ -346,7 +348,7 @@ export const App: React.FC = () => {
                   dailyLogsByDate={appState.dailyLogsByDate}
                   plan={appState.todayPlan}
                   defaultAyatVisibility={appState.defaultAyatVisibility}
-                  arabicScriptMode={appState.arabicScriptMode}
+                  arabicScriptMode={verseScript}
                   onSaveVerseStatus={handleSaveVerseStatus}
                 />
               }
@@ -360,7 +362,7 @@ export const App: React.FC = () => {
                   progressByVerse={appState.progressByVerse}
                   plan={appState.todayPlan}
                   defaultAyatVisibility={appState.defaultAyatVisibility}
-                  arabicScriptMode={appState.arabicScriptMode}
+                  mushafScript={appState.arabicScriptMode}
                   onSaveVerseStatus={handleSaveVerseStatus}
                   onApplyBulkStatus={handleApplyBulkStatus}
                 />

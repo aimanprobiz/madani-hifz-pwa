@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import type { LucideIcon } from "lucide-react";
 import { Eye, EyeOff, Moon, Sun } from "lucide-react";
-import type { ArabicScriptMode, AyatVisibilityMode } from "../types/memorization";
+import type { AyatVisibilityMode, MushafScript } from "../types/memorization";
 import type { PersistedAppState } from "../services/storageDb";
 import { readLastBackup, saveBackup } from "../services/backupFile";
 import { BackupCard } from "../components/BackupCard";
@@ -11,11 +11,18 @@ interface SettingsPageProps {
   state: PersistedAppState;
   onToggleTheme: () => void;
   onChangeAyatVisibility: (mode: AyatVisibilityMode) => void;
-  onChangeArabicScriptMode: (mode: ArabicScriptMode) => void;
+  onChangeArabicScriptMode: (mode: MushafScript) => void;
   onRestore: (state: PersistedAppState) => void;
   onClearData: () => void;
   onUndoClear: (cleared: PersistedAppState) => void;
 }
+
+const SCRIPT_NOTES: Record<MushafScript, string> = {
+  uthmani: "Clear Uthmani letters. The lightest to download.",
+  "print-1441":
+    "The lettering of the 1441 Madinah Mushaf. New pages need internet the first time, and download about 0.8 MB for every 13 pages (37 MB for the whole Quran). Single verses still use Standard.",
+  imlaei: "Everyday Arabic spelling.",
+};
 
 interface ChoiceCardProps<T extends string> {
   title: string;
@@ -36,7 +43,7 @@ function ChoiceCard<T extends string>({
     <section className="card settings-card">
       <h2>{title}</h2>
       {description && <p className="muted">{description}</p>}
-      <div className="settings-options">
+      <div className={`settings-options ${options.length === 3 ? "is-three" : ""}`}>
         {options.map(({ id, label, icon: Icon }) => (
           <button
             key={id}
@@ -93,11 +100,12 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
         onChange={onChangeAyatVisibility}
       />
       <ChoiceCard
-        title="Arabic script"
-        description="Uthmani is the script of the printed Mushaf. Simple uses everyday Arabic spelling."
+        title="Mushaf script"
+        description={SCRIPT_NOTES[state.arabicScriptMode]}
         value={state.arabicScriptMode}
         options={[
-          { id: "uthmani", label: "Uthmani" },
+          { id: "uthmani", label: "Standard" },
+          { id: "print-1441", label: "1441 print" },
           { id: "imlaei", label: "Simple" },
         ]}
         onChange={onChangeArabicScriptMode}

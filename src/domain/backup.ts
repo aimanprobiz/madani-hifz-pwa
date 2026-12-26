@@ -1,3 +1,4 @@
+import { parseMushafScript } from "./mushafLineLayout";
 import type { DailyLogEntry, LogKind } from "../types/dailyLog";
 import { LOG_KINDS } from "./practiceLog";
 import { parsePlanSettings } from "./dailyPlan";
@@ -116,7 +117,7 @@ export function parseBackup(raw: string): BackupResult {
       dailyLogsByDate,
       theme: data.theme === "dark" ? "dark" : "light",
       defaultAyatVisibility: data.defaultAyatVisibility === "revealed" ? "revealed" : "hidden",
-      arabicScriptMode: data.arabicScriptMode === "imlaei" ? "imlaei" : "uthmani",
+      arabicScriptMode: parseMushafScript(data.arabicScriptMode),
       remoteSyncEndpoint: text(data.remoteSyncEndpoint),
       planSettings: parsePlanSettings(data.planSettings),
       readingPage: parseReadingPage(data.readingPage),

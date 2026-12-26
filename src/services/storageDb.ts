@@ -1,8 +1,9 @@
-﻿import { parseReadingPage } from "../domain/readingBookmark";
+﻿import { parseMushafScript } from "../domain/mushafLineLayout";
+import { parseReadingPage } from "../domain/readingBookmark";
 import { openDB, type DBSchema } from "idb";
 import type {
   AppThemeMode,
-  ArabicScriptMode,
+  MushafScript,
   AyatVisibilityMode,
   VerseProgressRecord,
 } from "../types/memorization";
@@ -20,7 +21,7 @@ export interface PersistedAppState {
   dailyLogsByDate: Record<string, DailyLogEntry>;
   theme: AppThemeMode;
   defaultAyatVisibility: AyatVisibilityMode;
-  arabicScriptMode: ArabicScriptMode;
+  arabicScriptMode: MushafScript;
   remoteSyncEndpoint: string;
   planSettings: PlanSettings;
   todayPlan: DailyPlan | null;
@@ -90,8 +91,7 @@ export async function loadPersistedState(): Promise<PersistedAppState> {
       theme: saved.theme === "dark" ? "dark" : "light",
       defaultAyatVisibility:
         saved.defaultAyatVisibility === "revealed" ? "revealed" : "hidden",
-      arabicScriptMode:
-        saved.arabicScriptMode === "imlaei" ? "imlaei" : "uthmani",
+      arabicScriptMode: parseMushafScript(saved.arabicScriptMode),
       remoteSyncEndpoint: saved.remoteSyncEndpoint ?? "",
       planSettings: parsePlanSettings(saved.planSettings),
       todayPlan: saved.todayPlan ?? null,

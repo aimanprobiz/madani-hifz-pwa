@@ -1,4 +1,5 @@
-﻿import type {
+﻿import type { ArabicScriptMode, MushafScript } from "../types/memorization";
+import type {
   MushafLineRow,
   MushafWordToken,
   QuranApiPageVerseRaw,
@@ -24,6 +25,15 @@ export function removeBrokenSajdahWords(rows: MushafLineRow[]): MushafLineRow[] 
       ? { ...row, words: row.words.filter((w) => w.textQpcHafs !== BROKEN_SAJDAH_WORD) }
       : row
   );
+}
+
+export function parseMushafScript(value: unknown): MushafScript {
+  return value === "imlaei" || value === "print-1441" ? value : "uthmani";
+}
+
+/** Single verses can't be drawn in the print's lettering, so they use the Uthmani script. */
+export function getVerseScript(script: MushafScript): ArabicScriptMode {
+  return script === "imlaei" ? "imlaei" : "uthmani";
 }
 
 function hasBismillahPre(surahNumber: number): boolean {

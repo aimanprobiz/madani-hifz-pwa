@@ -1,5 +1,11 @@
 ﻿import type { ArabicScriptMode } from "./memorization";
 
+/** A word as drawn in the 1441H print: one character of one of its fonts. */
+export interface PrintGlyph {
+  char: string;
+  font: string;
+}
+
 export interface MushafWordToken {
   id: number;
   verseKey: string;
@@ -12,6 +18,8 @@ export interface MushafWordToken {
   textQpcHafs: string;
   textImlaei: string;
   codeV2: string;
+  /** Missing on pages saved before the print's lettering was added. */
+  glyph?: PrintGlyph;
 }
 
 export type MushafLineRow =

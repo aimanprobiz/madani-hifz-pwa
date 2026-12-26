@@ -3,7 +3,7 @@ import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { Bookmark } from "lucide-react";
 import type { MadaniDataset } from "../types/quran";
 import type {
-  ArabicScriptMode,
+  MushafScript,
   AyatVisibilityMode,
   MasteryLevel,
   VerseProgressRecord,
@@ -28,6 +28,7 @@ import { ReadingBar } from "../components/ReadingBar";
 import { ReaderBar } from "../components/ReaderBar";
 import { LogKindPicker } from "../components/LogKindPicker";
 import { ReaderMenu } from "../components/ReaderMenu";
+import { getVerseScript } from "../domain/mushafLineLayout";
 import { MushafLinePage } from "../components/MushafLinePage";
 import { VerseStatusSheet } from "../components/VerseStatusSheet";
 import { VERSE_SHEET_STATE } from "../domain/verseNavigation";
@@ -38,7 +39,7 @@ interface MushafPageViewProps {
   plan: DailyPlan | null;
   readingTarget: number;
   defaultAyatVisibility: AyatVisibilityMode;
-  arabicScriptMode: ArabicScriptMode;
+  mushafScript: MushafScript;
   onSaveVerseStatus: (verseKey: string, status: MasteryLevel, note: string, dateKey?: string) => void;
   onApplyBulkStatus: (verseKeys: string[], status: MasteryLevel) => void;
 }
@@ -49,7 +50,7 @@ export const MushafPageView: React.FC<MushafPageViewProps> = ({
   plan,
   readingTarget,
   defaultAyatVisibility,
-  arabicScriptMode,
+  mushafScript,
   onSaveVerseStatus,
   onApplyBulkStatus,
 }) => {
@@ -199,7 +200,7 @@ export const MushafPageView: React.FC<MushafPageViewProps> = ({
           juzNumbers={pageData.juzNumbers}
           surahs={dataset.surahs}
           progressByVerse={progressByVerse}
-          arabicScriptMode={arabicScriptMode}
+          script={mushafScript}
           immersive
           onSelectVerse={handleOpenVerse}
           onToggleQuickLog={quickLogMode ? (verseKey) => toggleVerse(verseKey) : undefined}
@@ -274,7 +275,7 @@ export const MushafPageView: React.FC<MushafPageViewProps> = ({
         verseSlot={selectedSlot}
         record={selectedSlot ? progressByVerse[selectedSlot.verseKey] : undefined}
         defaultAyatVisibility={defaultAyatVisibility}
-        arabicScriptMode={arabicScriptMode}
+        arabicScriptMode={getVerseScript(mushafScript)}
         prevVerseKey={prevVerseKey}
         nextVerseKey={nextVerseKey}
         advanceToVerseKey={getNextKeyInList(pageVerseKeys, activeVerseKey)}

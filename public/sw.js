@@ -1,4 +1,6 @@
 ﻿const CACHE_NAME = "madani-hifz-v5";
+// Mushaf fonts saved by src/services/printFonts.ts, kept when the app updates
+const PRINT_FONT_CACHE = "madani-hifz-print-fonts";
 const CORE_ASSETS = [
   "/",
   "/manifest.webmanifest",
@@ -15,7 +17,7 @@ self.addEventListener("install", (event) => {
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
+      Promise.all(keys.filter((k) => k !== CACHE_NAME && k !== PRINT_FONT_CACHE).map((k) => caches.delete(k)))
     ).then(() => self.clients.claim())
   );
 });

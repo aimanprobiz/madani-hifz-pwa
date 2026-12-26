@@ -331,3 +331,58 @@
   font-weight: 600;
 }
 
+/* The 1441H print's own lettering. The fonts are set per word, in MushafLinePage */
+.mushaf-lines-container.is-print :is(.mushaf-word-btn, .mushaf-bismillah, .mushaf-ayah-end) {
+  font-weight: 400;
+  font-synthesis: none;
+}
+
+.mushaf-lines-container.is-print .mushaf-word-btn {
+  padding-inline: 0;
+}
+
+/* Matches MIN_PRINT_WORD_GAP in MushafLinePage */
+.mushaf-lines-container.is-print .mushaf-word-line .mushaf-gap {
+  min-width: calc(var(--mushaf-font-size) * 0.06);
+}
+
+.mushaf-lines-container.is-print .mushaf-word-line.is-short {
+  justify-content: center;
+}
+
+.mushaf-lines-container.is-print .mushaf-word-line.is-short .mushaf-gap {
+  flex: 0 0 auto;
+}
+
+/* The print has its own verse marker, already holding the number */
+.mushaf-lines-container.is-print .mushaf-word-line .mushaf-ayah-end.mushaf-ayah-end {
+  min-width: 0;
+  height: auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-size: var(--mushaf-font-size);
+  line-height: 1.5;
+  transform: none;
+}
+
+.mushaf-print-notice {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+.mushaf-print-notice button {
+  min-height: 44px;
+  padding: 0 8px;
+  border: 0;
+  background: transparent;
+  color: var(--accent-primary);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}

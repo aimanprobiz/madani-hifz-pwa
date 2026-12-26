@@ -3,11 +3,17 @@ import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useSta
 import { Grid, RefreshCw } from "lucide-react";
 import type { SurahInfo } from "../types/quran";
 import type {
-  ArabicScriptMode,
+  MushafScript,
   VerseProgressRecord,
 } from "../types/memorization";
 import type { MushafPageLayoutPayload, MushafWordToken } from "../types/mushafLayout";
 import { fetchMushafPageLayout } from "../services/quranMushafApi";
+import {
+  arePrintFontsLoaded,
+  listPrintFonts,
+  loadPrintFonts,
+  PRINT_BISMILLAH,
+} from "../services/printFonts";
 import { readMemoryMushafPage } from "../services/mushafPageCache";
 import { toArabicIndicDigits } from "../utils/arabicDigits";
 
@@ -16,7 +22,7 @@ interface MushafLinePageProps {
   juzNumbers: number[];
   surahs: SurahInfo[];
   progressByVerse: Record<string, VerseProgressRecord>;
-  arabicScriptMode: ArabicScriptMode;
+  script: MushafScript;
   immersive?: boolean;
   onSelectVerse: (verseKey: string) => void;
   onToggleQuickLog?: (verseKey: string) => void;
@@ -25,6 +31,10 @@ interface MushafLinePageProps {
 
 const BISMILLAH_TEXT = "بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ";
 const ACTIVE_MUSHAF_ID = 1441;
+// The print's glyphs already include most of the space around each word
+const MIN_PRINT_WORD_GAP = 0.06;
+// Lines the print leaves shorter than this share of the page are centred, not stretched
+const SHORT_PRINT_LINE = 0.9;
 const PROBE_FONT_PX = 20;
 // Smallest space between words, as a share of the font size
 const MIN_WORD_GAP = 0.12;
@@ -41,7 +51,7 @@ const MIN_LINE_SHRINK = 0.94;
 // Pages already above the target only get this much from their longest line
 const MIN_LARGE_PAGE_NARROWING = 0.92;
 
-function pickWordText(word: MushafWordToken, script: ArabicScriptMode): string {
+function pickWordText(word: MushafWordToken, script: MushafScript): string {
   const raw =
     script === "imlaei"
       ? word.textImlaei || word.textUthmani || word.textQpcHafs
@@ -57,7 +67,7 @@ export const MushafLinePage: React.FC<MushafLinePageProps> = ({
   juzNumbers,
   surahs,
   progressByVerse,
-  arabicScriptMode,
+  script,
   immersive = false,
   onSelectVerse,
   onToggleQuickLog,
@@ -71,19 +81,23 @@ export const MushafLinePage: React.FC<MushafLinePageProps> = ({
     [surahs]
   );
 
+  const wantsPrint = script === "print-1441";
+  const readReadyPage = useCallback(
+    (targetPage: number) => {
+      const page = readMemoryMushafPage(targetPage, ACTIVE_MUSHAF_ID);
+      return page && wantsPrint && !listPrintFonts(page.rows) ? null : page;
+    },
+    [wantsPrint]
+  );
   const [payload, setPayload] = useState<MushafPageLayoutPayload | null>(() =>
-    readMemoryMushafPage(pageNumber, ACTIVE_MUSHAF_ID)
+    readReadyPage(pageNumber)
   );
-  const [loading, setLoading] = useState<boolean>(
-    () => !readMemoryMushafPage(pageNumber, ACTIVE_MUSHAF_ID)
-  );
+  const [loading, setLoading] = useState<boolean>(() => !readReadyPage(pageNumber));
   const [error, setError] = useState<string | null>(null);
 
   const loadPage = useCallback(
     async (targetPage: number, signal?: AbortSignal, forceRefresh = false) => {
-      const memHit = !forceRefresh
-        ? readMemoryMushafPage(targetPage, ACTIVE_MUSHAF_ID)
-        : null;
+      const memHit = !forceRefresh ? readReadyPage(targetPage) : null;
       if (memHit) {
         setPayload(memHit);
         setLoading(false);
@@ -99,6 +113,7 @@ export const MushafLinePage: React.FC<MushafLinePageProps> = ({
           mushafId: ACTIVE_MUSHAF_ID,
           signal,
           forceRefresh,
+          needsGlyphs: wantsPrint,
         });
         if (!signal?.aborted) {
           setPayload(result);
@@ -118,7 +133,7 @@ export const MushafLinePage: React.FC<MushafLinePageProps> = ({
         }
       }
     },
-    []
+    [readReadyPage, wantsPrint]
   );
 
   useEffect(() => {
@@ -127,11 +142,38 @@ export const MushafLinePage: React.FC<MushafLinePageProps> = ({
     return () => controller.abort();
   }, [pageNumber, loadPage]);
 
+  const printFonts = useMemo(
+    () => (wantsPrint && payload ? listPrintFonts(payload.rows) : null),
+    [wantsPrint, payload]
+  );
+  // The fonts that finished loading, or failed to, most recently
+  const [fontResult, setFontResult] = useState<{ fonts: string[]; ok: boolean } | null>(null);
+  useEffect(() => {
+    if (!printFonts || arePrintFontsLoaded(printFonts)) return;
+    let isCurrent = true;
+    const finish = (ok: boolean) => isCurrent && setFontResult({ fonts: printFonts, ok });
+    loadPrintFonts(printFonts).then(
+      () => finish(true),
+      () => finish(false)
+    );
+    return () => {
+      isCurrent = false;
+    };
+  }, [printFonts]);
+
+  const showsPrint = printFonts !== null && arePrintFontsLoaded(printFonts);
+  const printFailed =
+    wantsPrint &&
+    !showsPrint &&
+    payload !== null &&
+    (!printFonts || (fontResult?.fonts === printFonts && !fontResult.ok));
+  const isPreparing = loading || (wantsPrint && !showsPrint && !printFailed && !error);
+
   // Size the text to fill the page. Long lines are narrowed to fit, so that one
   // of them doesn't make the whole page small.
   useLayoutEffect(() => {
     const container = linesContainerRef.current;
-    if (!container || !payload || loading) return;
+    if (!container || !payload || isPreparing) return;
 
     const scroller = container.closest(".is-fullscreen-reader");
 
@@ -144,6 +186,7 @@ export const MushafLinePage: React.FC<MushafLinePageProps> = ({
       for (const line of lines) {
         line.style.removeProperty("--mushaf-font-size");
         line.style.removeProperty("--line-scale");
+        line.classList.remove("is-short");
       }
       const availableWidth = lines[0]?.clientWidth ?? 0;
       if (!availableWidth) return;
@@ -152,12 +195,13 @@ export const MushafLinePage: React.FC<MushafLinePageProps> = ({
       // once at a known size gives the exact size at which each line fits.
       container.style.setProperty("--mushaf-font-size", `${PROBE_FONT_PX}px`);
 
+      const minWordGap = showsPrint ? MIN_PRINT_WORD_GAP : MIN_WORD_GAP;
       const fittingSizes = lines.map((line) => {
         let naturalWidth = 0;
         for (const child of Array.from(line.children)) {
           // Gaps stretch to fill the line, so count them at their smallest
           naturalWidth += child.classList.contains("mushaf-gap")
-            ? PROBE_FONT_PX * MIN_WORD_GAP
+            ? PROBE_FONT_PX * minWordGap
             : child.getBoundingClientRect().width;
         }
         return naturalWidth > 0
@@ -189,6 +233,7 @@ export const MushafLinePage: React.FC<MushafLinePageProps> = ({
 
       container.style.setProperty("--mushaf-font-size", `${pageSize.toFixed(2)}px`);
       lines.forEach((line, i) => {
+        line.classList.toggle("is-short", showsPrint && longestLineSize / fittingSizes[i] < SHORT_PRINT_LINE);
         if (fittingSizes[i] >= pageSize) return;
         const lineSize = Math.min(pageSize, fittingSizes[i] / MIN_LINE_NARROWING);
         line.style.setProperty("--mushaf-font-size", `${lineSize.toFixed(2)}px`);
@@ -210,7 +255,7 @@ export const MushafLinePage: React.FC<MushafLinePageProps> = ({
 
     window.addEventListener("resize", fitLines);
     return () => window.removeEventListener("resize", fitLines);
-  }, [payload, loading, arabicScriptMode, immersive, pageNumber]);
+  }, [payload, isPreparing, showsPrint, script, immersive, pageNumber]);
 
   const skeletonLines = pageNumber <= 2 ? 8 : 15;
 
@@ -242,7 +287,16 @@ export const MushafLinePage: React.FC<MushafLinePageProps> = ({
         </div>
       )}
 
-      {loading ? (
+      {printFailed && !loading && (
+        <div className="mushaf-print-notice" role="status">
+          <span>The 1441 lettering couldn&apos;t load, so this is the standard one.</span>
+          <button type="button" onClick={() => void loadPage(pageNumber, undefined, true)}>
+            Retry
+          </button>
+        </div>
+      )}
+
+      {isPreparing ? (
         <div className="mushaf-skeleton-wrap" aria-busy="true" aria-label="Loading Mushaf page">
           {Array.from({ length: skeletonLines }, (_, i) => (
             <div key={i} className="mushaf-skeleton-line" />
@@ -278,8 +332,8 @@ export const MushafLinePage: React.FC<MushafLinePageProps> = ({
         <div
           ref={linesContainerRef}
           className={`mushaf-lines-container ${pageNumber <= 2 ? "is-decorated-page" : ""} ${
-            arabicScriptMode === "imlaei" ? "is-imlaei" : ""
-          }`}
+            script === "imlaei" ? "is-imlaei" : ""
+          } ${showsPrint ? "is-print" : ""}`}
           dir="rtl"
           lang="ar"
         >
@@ -308,14 +362,20 @@ export const MushafLinePage: React.FC<MushafLinePageProps> = ({
                 <div
                   key={`line-${row.lineNumber}-bismillah-${row.surahNumber}`}
                   className="mushaf-line-row mushaf-bismillah"
+                  style={showsPrint ? { fontFamily: PRINT_BISMILLAH.font } : undefined}
+                  role="img"
+                  aria-label={BISMILLAH_TEXT}
                 >
-                  {BISMILLAH_TEXT}
+                  {showsPrint
+                    ? PRINT_BISMILLAH.words.map((word) => <span key={word}>{word}</span>)
+                    : BISMILLAH_TEXT}
                 </div>
               );
             }
 
             const tokens = row.words.filter(
-              (word) => word.charTypeName === "end" || pickWordText(word, arabicScriptMode)
+              (word) =>
+                showsPrint || word.charTypeName === "end" || pickWordText(word, script)
             );
 
             return (
@@ -358,11 +418,16 @@ export const MushafLinePage: React.FC<MushafLinePageProps> = ({
                           type="button"
                           className={`mushaf-ayah-end ${logClass}`}
                           data-mastery-status={status}
+                          style={showsPrint ? { fontFamily: word.glyph?.font } : undefined}
                           onClick={() => onSelectVerse(word.verseKey)}
                           aria-label={`Grade verse ${word.verseKey}, status ${status}`}
                           title={`Grade ${word.verseKey}`}
                         >
-                          {immersive ? toArabicIndicDigits(word.verseNumber) : word.verseNumber}
+                          {showsPrint
+                            ? word.glyph?.char
+                            : immersive
+                              ? toArabicIndicDigits(word.verseNumber)
+                              : word.verseNumber}
                         </button>
                       </React.Fragment>
                     );
@@ -377,12 +442,13 @@ export const MushafLinePage: React.FC<MushafLinePageProps> = ({
                           joinsPrevious ? "" : "is-band-start"
                         } ${joinsNext ? "" : "is-band-end"}`}
                         data-mastery-status={status}
+                        style={showsPrint ? { fontFamily: word.glyph?.font } : undefined}
                         onClick={() => handleTokenTap(word.verseKey)}
                         aria-label={`Verse ${word.verseKey}${
                           isLogged ? ", logged today" : quickLogEnabled ? ", not logged today" : ""
                         }, status ${status}`}
                       >
-                        {pickWordText(word, arabicScriptMode)}
+                        {showsPrint ? word.glyph?.char : pickWordText(word, script)}
                       </button>
                     </React.Fragment>
                   );
