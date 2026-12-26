@@ -27,10 +27,17 @@ interface MushafLinePageProps {
 const BISMILLAH_TEXT = "بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ";
 const ACTIVE_MUSHAF_ID = 1441;
 const PROBE_FONT_PX = 20;
+// Smallest space between words, as a share of the font size
+const MIN_WORD_GAP = 0.12;
 const MAX_FONT_PX = 40;
 const MAX_DECORATED_FONT_PX = 30;
-// Longest line may be at most 8% smaller than the rest of the page
-const MAX_LINE_SQUEEZE = 0.92;
+// Size every page aims for, as a share of the line width (about 24px on a phone)
+const TARGET_FONT_RATIO = 0.065;
+// Long lines are narrowed first (letters keep their height), then shrunk a little
+const MIN_LINE_NARROWING = 0.86;
+const MIN_LINE_SHRINK = 0.94;
+// Pages already above the target only get this much from their longest line
+const MIN_LARGE_PAGE_NARROWING = 0.92;
 
 function pickWordText(word: MushafWordToken, script: ArabicScriptMode): string {
   const raw =
@@ -119,8 +126,8 @@ export const MushafLinePage: React.FC<MushafLinePageProps> = ({
     return () => controller.abort();
   }, [pageNumber, loadPage]);
 
-  // Size the text to fill the page. The longest line sets the limit; it may be
-  // squeezed slightly below the shared size so the other lines can be larger.
+  // Size the text to fill the page. Long lines are narrowed to fit, so that one
+  // of them doesn't make the whole page small.
   useLayoutEffect(() => {
     const container = linesContainerRef.current;
     if (!container || !payload || loading) return;
@@ -129,19 +136,24 @@ export const MushafLinePage: React.FC<MushafLinePageProps> = ({
       const lines = Array.from(
         container.querySelectorAll<HTMLElement>(".mushaf-word-line")
       );
+      for (const line of lines) {
+        line.style.removeProperty("--mushaf-font-size");
+        line.style.removeProperty("--line-scale");
+      }
       const availableWidth = lines[0]?.clientWidth ?? 0;
       if (!availableWidth) return;
 
       // Everything in a line is sized in proportion to the font, so measuring
       // once at a known size gives the exact size at which each line fits.
       container.style.setProperty("--mushaf-font-size", `${PROBE_FONT_PX}px`);
-      for (const line of lines) line.style.removeProperty("--mushaf-font-size");
 
       const fittingSizes = lines.map((line) => {
-        const gap = parseFloat(getComputedStyle(line).columnGap) || 0;
-        let naturalWidth = gap * Math.max(0, line.children.length - 1);
+        let naturalWidth = 0;
         for (const child of Array.from(line.children)) {
-          naturalWidth += child.getBoundingClientRect().width;
+          // Gaps stretch to fill the line, so count them at their smallest
+          naturalWidth += child.classList.contains("mushaf-gap")
+            ? PROBE_FONT_PX * MIN_WORD_GAP
+            : child.getBoundingClientRect().width;
         }
         return naturalWidth > 0
           ? (PROBE_FONT_PX * (availableWidth - 1)) / naturalWidth
@@ -153,17 +165,25 @@ export const MushafLinePage: React.FC<MushafLinePageProps> = ({
         immersive && height > 0
           ? (height / Math.max(1, payload.rows.length)) * 0.56
           : MAX_FONT_PX;
+      const longestLineSize = Math.min(...fittingSizes);
       const pageSize = Math.min(
-        Math.min(...fittingSizes) / MAX_LINE_SQUEEZE,
+        Math.max(
+          longestLineSize / MIN_LARGE_PAGE_NARROWING,
+          Math.min(
+            availableWidth * TARGET_FONT_RATIO,
+            longestLineSize / (MIN_LINE_NARROWING * MIN_LINE_SHRINK)
+          )
+        ),
         heightCap,
         pageNumber <= 2 ? MAX_DECORATED_FONT_PX : MAX_FONT_PX
       );
 
       container.style.setProperty("--mushaf-font-size", `${pageSize.toFixed(2)}px`);
       lines.forEach((line, i) => {
-        if (fittingSizes[i] < pageSize) {
-          line.style.setProperty("--mushaf-font-size", `${fittingSizes[i].toFixed(2)}px`);
-        }
+        if (fittingSizes[i] >= pageSize) return;
+        const lineSize = Math.min(pageSize, fittingSizes[i] / MIN_LINE_NARROWING);
+        line.style.setProperty("--mushaf-font-size", `${lineSize.toFixed(2)}px`);
+        line.style.setProperty("--line-scale", (fittingSizes[i] / lineSize).toFixed(4));
       });
     };
 
@@ -280,50 +300,76 @@ export const MushafLinePage: React.FC<MushafLinePageProps> = ({
               );
             }
 
+            const tokens = row.words.filter(
+              (word) => word.charTypeName === "end" || pickWordText(word, arabicScriptMode)
+            );
+
             return (
               <div key={`line-${row.lineNumber}`} className="mushaf-line-row mushaf-word-line">
-                {row.words.map((word) => {
+                {tokens.map((word, index) => {
                   const status: MasteryLevel =
                     progressByVerse[word.verseKey]?.status ?? "unmemorized";
                   const isLogged = loggedTodaySet?.has(word.verseKey) ?? false;
                   const isEnd = word.charTypeName === "end";
+                  const logClass = quickLogEnabled ? (isLogged ? "is-logged" : "is-unlogged") : "";
+
+                  // Neighbouring words of a verse share one highlight, joined across the gap
+                  const isSameVerseWord = (other: MushafWordToken | undefined) =>
+                    other?.verseKey === word.verseKey && other.charTypeName !== "end";
+                  const joinsPrevious = !isEnd && isSameVerseWord(tokens[index - 1]);
+                  const joinsNext = !isEnd && isSameVerseWord(tokens[index + 1]);
+
+                  const gap = index > 0 && (
+                    <span
+                      className={`mushaf-gap ${joinsPrevious ? `is-joined ${logClass}` : ""}`}
+                      data-mastery-status={joinsPrevious ? status : undefined}
+                      aria-hidden="true"
+                      onClick={
+                        joinsPrevious
+                          ? (e) => {
+                              e.stopPropagation();
+                              handleTokenTap(word.verseKey);
+                            }
+                          : undefined
+                      }
+                    />
+                  );
 
                   if (isEnd) {
                     return (
-                      <button
-                        key={word.id}
-                        type="button"
-                        className={`mushaf-ayah-end ${
-                          quickLogEnabled ? (isLogged ? "is-logged" : "is-unlogged") : ""
-                        }`}
-                        data-mastery-status={status}
-                        onClick={() => onSelectVerse(word.verseKey)}
-                        aria-label={`Grade verse ${word.verseKey}, status ${status}`}
-                        title={`Grade ${word.verseKey}`}
-                      >
-                        {immersive ? toArabicIndicDigits(word.verseNumber) : word.verseNumber}
-                      </button>
+                      <React.Fragment key={word.id}>
+                        {gap}
+                        <button
+                          type="button"
+                          className={`mushaf-ayah-end ${logClass}`}
+                          data-mastery-status={status}
+                          onClick={() => onSelectVerse(word.verseKey)}
+                          aria-label={`Grade verse ${word.verseKey}, status ${status}`}
+                          title={`Grade ${word.verseKey}`}
+                        >
+                          {immersive ? toArabicIndicDigits(word.verseNumber) : word.verseNumber}
+                        </button>
+                      </React.Fragment>
                     );
                   }
 
-                  const text = pickWordText(word, arabicScriptMode);
-                  if (!text) return null;
-
                   return (
-                    <button
-                      key={word.id}
-                      type="button"
-                      className={`mushaf-word-btn ${
-                        quickLogEnabled ? (isLogged ? "is-logged" : "is-unlogged") : ""
-                      }`}
-                      data-mastery-status={status}
-                      onClick={() => handleTokenTap(word.verseKey)}
-                      aria-label={`Verse ${word.verseKey}${
-                        quickLogEnabled ? (isLogged ? ", logged today" : ", not logged today") : ""
-                      }, status ${status}`}
-                    >
-                      {text}
-                    </button>
+                    <React.Fragment key={word.id}>
+                      {gap}
+                      <button
+                        type="button"
+                        className={`mushaf-word-btn ${logClass} ${
+                          joinsPrevious ? "" : "is-band-start"
+                        } ${joinsNext ? "" : "is-band-end"}`}
+                        data-mastery-status={status}
+                        onClick={() => handleTokenTap(word.verseKey)}
+                        aria-label={`Verse ${word.verseKey}${
+                          quickLogEnabled ? (isLogged ? ", logged today" : ", not logged today") : ""
+                        }, status ${status}`}
+                      >
+                        {pickWordText(word, arabicScriptMode)}
+                      </button>
+                    </React.Fragment>
                   );
                 })}
               </div>

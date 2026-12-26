@@ -139,10 +139,6 @@
   padding-inline: 3px;
 }
 
-.is-fullscreen-reader .mushaf-word-line {
-  column-gap: calc(var(--mushaf-font-size) * 0.1);
-}
-
 .is-fullscreen-reader .mushaf-word-btn {
   padding: 0 calc(var(--mushaf-font-size) * 0.04);
 }
@@ -158,4 +154,90 @@
 .is-fullscreen-reader .mushaf-bismillah,
 .is-fullscreen-reader .mushaf-surah-banner-ar {
   font-size: var(--mushaf-font-size);
+}
+
+/* Long lines are laid out wider than the page, then narrowed to fit it.
+ * Verse circles are widened back so they stay round. */
+.is-fullscreen-reader .mushaf-word-line {
+  width: calc(100% / var(--line-scale, 1));
+  flex-shrink: 0;
+  transform: scaleX(var(--line-scale, 1));
+  transform-origin: right center;
+}
+
+.is-fullscreen-reader .mushaf-word-line .mushaf-ayah-end {
+  transform: scaleX(calc(1 / var(--line-scale, 1)));
+}
+
+/* Calm verse highlights: one soft band per verse instead of a box per word.
+ * The minimum gap matches MIN_WORD_GAP in MushafLinePage. */
+.is-fullscreen-reader .mushaf-gap {
+  flex: 1 1 0;
+  min-width: calc(var(--mushaf-font-size) * 0.12);
+  height: calc(var(--mushaf-font-size) * 1.5);
+}
+
+.is-fullscreen-reader .mushaf-gap.is-joined {
+  cursor: pointer;
+}
+
+.is-fullscreen-reader .mushaf-word-btn,
+.is-fullscreen-reader .mushaf-gap {
+  --band: transparent;
+  --band-line: transparent;
+  border: 0;
+  border-radius: 0;
+  background: linear-gradient(var(--band-line), var(--band-line)) bottom / 100% 2px no-repeat,
+    var(--band);
+}
+
+.is-fullscreen-reader .mushaf-word-btn {
+  height: calc(var(--mushaf-font-size) * 1.5);
+  line-height: calc(var(--mushaf-font-size) * 1.5);
+}
+
+.is-fullscreen-reader .mushaf-word-btn.is-band-start {
+  border-start-start-radius: 7px;
+  border-end-start-radius: 7px;
+}
+
+.is-fullscreen-reader .mushaf-word-btn.is-band-end {
+  border-start-end-radius: 7px;
+  border-end-end-radius: 7px;
+}
+
+.is-fullscreen-reader .mushaf-line-row [data-mastery-status="weak"] {
+  --tone: var(--mastery-weak);
+}
+
+.is-fullscreen-reader .mushaf-line-row [data-mastery-status="shaky"] {
+  --tone: var(--mastery-shaky);
+}
+
+.is-fullscreen-reader .mushaf-line-row [data-mastery-status="solid"] {
+  --tone: var(--mastery-solid);
+}
+
+.is-fullscreen-reader .mushaf-word-line :is(.mushaf-word-btn, .mushaf-gap):is([data-mastery-status="weak"], [data-mastery-status="shaky"]) {
+  --band: color-mix(in srgb, var(--tone) 11%, transparent);
+}
+
+/* Solid verses need the least attention, so they get the faintest band */
+.is-fullscreen-reader .mushaf-word-line :is(.mushaf-word-btn, .mushaf-gap)[data-mastery-status="solid"] {
+  --band: color-mix(in srgb, var(--tone) 7%, transparent);
+}
+
+/* Quick Log: an underline means logged today */
+.is-fullscreen-reader .mushaf-word-line :is(.mushaf-word-btn, .mushaf-gap).is-logged {
+  --band-line: var(--tone, var(--mastery-logged-unmem));
+}
+
+.is-fullscreen-reader .mushaf-word-line :is(.mushaf-word-btn, .mushaf-gap).is-logged[data-mastery-status="unmemorized"] {
+  --band: var(--mastery-logged-unmem-bg);
+}
+
+/* Beats the older per-word background rules in mushafLinePage and immersiveReader */
+.is-immersive-reader.is-fullscreen-reader .mushaf-word-line .mushaf-word-btn[data-mastery-status] {
+  background: linear-gradient(var(--band-line), var(--band-line)) bottom / 100% 2px no-repeat,
+    var(--band);
 }
